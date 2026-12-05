@@ -1,0 +1,12 @@
+{
+  "name": "embed-hub",
+  "version": "1.0.0",
+  "description": "A simple site with an admin panel for adding embeddable links",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
