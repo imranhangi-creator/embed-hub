@@ -98,7 +98,7 @@ const app = express();
 if (SCORES_ONLY) {
   const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config']);
   app.use((req, res, next) => {
-    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/')) return res.status(404).send('Not found');
+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
     next();
   });
@@ -137,58 +137,123 @@ app.delete('/api/links/:id', requireAdmin, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
-// ---------- Scores & fixtures (data from football-data.org) ----------
-const FD_KEY = process.env.FOOTBALL_DATA_KEY;
-const FD_BASE = process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4';
-const COMPETITIONS = new Set(['PL', 'PD', 'BL1', 'SA', 'FL1', 'CL', 'DED', 'PPL', 'ELC', 'BSA', 'WC', 'EC']);
-const cache = new Map();
+// ---------- Scores, fixtures, lineups & ratings (data from API-Football) ----------
+const AF_KEY = process.env.API_FOOTBALL_KEY;
+const AF_BASE = process.env.API_FOOTBALL_URL || 'https://v3.football.api-sports.io';
+const DAILY_LIMIT = Number(process.env.API_DAILY_LIMIT) || 90; // the free plan allows 100 requests a day
+const LEAGUES = new Set((process.env.LEAGUES ||
+  '39,40,140,135,78,61,88,94,2,3,848,1,4,5,6,45,48,143,137,81,66,253,307,71').split(',').map((x) => x.trim()).filter(Boolean));
+const LIVE = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'];
+const DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'];
 
-// One shared cache keeps us far below the provider's request limit, however many visitors there are.
-async function fdGet(pathAndQuery, ttlMs) {
-  const hit = cache.get(pathAndQuery);
-  if (hit && Date.now() - hit.at < ttlMs) return hit.data;
+const cache = new Map();
+const inflight = new Map();
+let budget = { day: '', used: 0 };
+const todayStr = () => new Date().toISOString().slice(0, 10);
+function spend() {
+  if (budget.day !== todayStr()) budget = { day: todayStr(), used: 0 };
+  if (budget.used >= DAILY_LIMIT) return false;
+  budget.used++;
+  return true;
+}
+
+// One shared cache plus a daily request budget keeps us inside the provider's limit however many visitors come.
+async function afFetch(key, ttl) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < hit.ttl) return hit.data;
   try {
-    const r = await fetch(FD_BASE + pathAndQuery, { headers: { 'X-Auth-Token': FD_KEY } });
+    if (!spend()) throw new Error('Daily request budget used up');
+    const r = await fetch(AF_BASE + key, { headers: { 'x-apisports-key': AF_KEY } });
     if (!r.ok) throw new Error('Data provider returned ' + r.status);
-    const data = await r.json();
-    cache.set(pathAndQuery, { data, at: Date.now() });
-    return data;
+    const lim = Number(r.headers.get('x-ratelimit-requests-limit')), rem = Number(r.headers.get('x-ratelimit-requests-remaining'));
+    if (lim && rem >= 0) budget.used = Math.max(budget.used, lim - rem);
+    const body = await r.json();
+    const errs = body.errors && (Array.isArray(body.errors) ? body.errors : Object.values(body.errors));
+    if (errs && errs.length) throw new Error('Data provider said: ' + errs.join('; '));
+    const rows = body.response || [];
+    cache.set(key, { data: rows, at: Date.now(), ttl: typeof ttl === 'function' ? ttl(rows) : ttl });
+    return rows;
   } catch (e) {
     if (hit) return hit.data; // better slightly old data than an error page
     throw e;
   }
 }
+function afGet(key, ttl) {
+  if (!inflight.has(key)) inflight.set(key, afFetch(key, ttl).finally(() => inflight.delete(key)));
+  return inflight.get(key);
+}
 
-const day = (offset) => new Date(Date.now() + offset * 864e5).toISOString().slice(0, 10);
-const team = (t) => ({ name: t.shortName || t.name || 'TBD', crest: t.crest || null });
-
-app.get('/api/matches', wrap(async (_req, res) => {
-  if (!FD_KEY) return res.status(503).json({ error: 'not_configured' });
+app.get('/api/matches', wrap(async (req, res) => {
+  if (!AF_KEY) return res.status(503).json({ error: 'not_configured' });
+  const date = String(req.query.date || todayStr());
+  const diff = (new Date(date) - new Date(todayStr())) / 864e5;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(diff) || Math.abs(diff) > 14) return res.status(400).json({ error: 'Bad date.' });
   try {
-    const data = await fdGet(`/matches?dateFrom=${day(-3)}&dateTo=${day(6)}`, 60 * 1000);
-    res.json((data.matches || []).map((m) => ({
-      id: m.id, utcDate: m.utcDate, status: m.status, matchday: m.matchday,
-      competition: { code: m.competition.code, name: m.competition.name },
-      home: team(m.homeTeam), away: team(m.awayTeam),
-      score: { home: m.score.fullTime.home, away: m.score.fullTime.away },
+    const rows = await afGet('/fixtures?date=' + date, (list) => {
+      if (date < todayStr()) return 24 * 36e5;
+      if (date > todayStr()) return 3 * 36e5;
+      return list.some((f) => LIVE.includes(f.fixture.status.short)) ? 5 * 6e4 : 20 * 6e4;
+    });
+    res.json(rows.filter((f) => LEAGUES.has(String(f.league.id))).map((f) => ({
+      id: f.fixture.id, utcDate: f.fixture.date, status: f.fixture.status.short, minute: f.fixture.status.elapsed,
+      competition: { id: f.league.id, name: f.league.name, logo: f.league.logo, round: f.league.round },
+      home: { name: f.teams.home.name, crest: f.teams.home.logo },
+      away: { name: f.teams.away.name, crest: f.teams.away.logo },
+      score: { home: f.goals.home, away: f.goals.away },
     })));
   } catch (e) { console.error(e.message); res.status(502).json({ error: 'unavailable' }); }
 }));
 
-app.get('/api/standings/:code', wrap(async (req, res) => {
-  const code = req.params.code.toUpperCase();
-  if (!COMPETITIONS.has(code)) return res.status(404).json({ error: 'Unknown competition.' });
-  if (!FD_KEY) return res.status(503).json({ error: 'not_configured' });
+app.get('/api/match/:id', wrap(async (req, res) => {
+  if (!AF_KEY) return res.status(503).json({ error: 'not_configured' });
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'Bad match id.' });
+  const ttl = DONE.includes(String(req.query.s)) ? 12 * 36e5 : 5 * 6e4;
+  const [l, p] = await Promise.allSettled([
+    afGet(`/fixtures/lineups?fixture=${id}`, ttl), afGet(`/fixtures/players?fixture=${id}`, ttl)]);
+  if (l.status === 'rejected' && p.status === 'rejected') { console.error(l.reason.message); return res.status(502).json({ error: 'unavailable' }); }
+  const lineups = l.status === 'fulfilled' ? l.value : [];
+  const players = p.status === 'fulfilled' ? p.value : [];
+
+  const ratings = new Map();
+  players.forEach((t) => (t.players || []).forEach((x) => {
+    const g = (x.statistics && x.statistics[0] && x.statistics[0].games) || {};
+    ratings.set(x.player.id, { rating: g.rating ? Number(g.rating) : null, pos: g.position, number: g.number, sub: g.substitute });
+  }));
+  const pl = (x) => {
+    const r = ratings.get(x.id) || {};
+    return { id: x.id, name: x.name, number: x.number != null ? x.number : r.number, pos: x.pos || r.pos || '', rating: r.rating != null && !isNaN(r.rating) ? r.rating : null };
+  };
+  const side = (t) => ({ name: t.name, crest: t.logo || null });
+  let teams = lineups.map((t) => ({
+    team: side(t.team), formation: t.formation || null, coach: (t.coach && t.coach.name) || null,
+    startXI: (t.startXI || []).map((x) => pl(x.player)), subs: (t.substitutes || []).map((x) => pl(x.player)),
+  }));
+  if (!teams.length && players.length) { // no official lineup yet, but we do have match stats
+    teams = players.map((t) => ({
+      team: side(t.team), formation: null, coach: null,
+      startXI: t.players.filter((x) => ratings.get(x.player.id).sub === false).map((x) => pl(x.player)),
+      subs: t.players.filter((x) => ratings.get(x.player.id).sub !== false).map((x) => pl(x.player)),
+    })).filter((t) => t.startXI.length || t.subs.length);
+  }
+  res.json({ teams });
+}));
+
+app.get('/api/standings/:league/:season', wrap(async (req, res) => {
+  const season = parseInt(req.params.season, 10), yr = new Date().getFullYear();
+  if (!LEAGUES.has(req.params.league) || !(season >= yr - 2 && season <= yr + 1)) return res.status(404).json({ error: 'Unknown competition.' });
+  if (!AF_KEY) return res.status(503).json({ error: 'not_configured' });
   try {
-    const data = await fdGet(`/competitions/${code}/standings`, 10 * 60 * 1000);
-    const groups = (data.standings || []).filter((s) => s.type === 'TOTAL').map((s) => ({
-      group: s.group || null,
-      table: s.table.map((t) => ({
-        position: t.position, team: team(t.team), played: t.playedGames, won: t.won,
-        draw: t.draw, lost: t.lost, gd: t.goalDifference, points: t.points,
+    const rows = await afGet(`/standings?league=${req.params.league}&season=${season}`, 6 * 36e5);
+    const lg = rows[0] && rows[0].league;
+    const groups = ((lg && lg.standings) || []).map((g) => ({
+      group: g[0] && g[0].group && g[0].group !== lg.name ? g[0].group : null,
+      table: g.map((t) => ({
+        position: t.rank, team: { name: t.team.name, crest: t.team.logo || null }, played: t.all.played,
+        won: t.all.win, draw: t.all.draw, lost: t.all.lose, gd: t.goalsDiff, points: t.points,
       })),
     }));
-    res.json({ competition: (data.competition && data.competition.name) || code, groups });
+    res.json({ competition: lg ? lg.name : '', groups });
   } catch (e) { console.error(e.message); res.status(502).json({ error: 'unavailable' }); }
 }));
 
