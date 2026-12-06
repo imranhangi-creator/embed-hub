@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Embed Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090a12; --surface: #141728; --surface2: #1b1f35; --line: rgba(255,255,255,.1);
+    --text: #f2f3f8; --muted: #a0a5bd; --accent: #ff6b3d; --accent2: #ffc24d; --accent-ink: #1a0d06;
+    --glow: rgba(255,107,61,.35); --glow2: rgba(99,102,241,.28);
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #faf7f2; --surface: #ffffff; --surface2: #f3eee6; --line: rgba(28,23,18,.12);
+      --text: #1c1712; --muted: #685f53; --accent: #c93a08; --accent2: #e08a00; --accent-ink: #ffffff;
+      --glow: rgba(228,71,15,.22); --glow2: rgba(99,102,241,.16);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--text); background: var(--bg);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background: radial-gradient(55% 45% at 85% -8%, var(--glow), transparent 70%),
+                radial-gradient(45% 40% at -5% 12%, var(--glow2), transparent 70%); }
+  body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .5;
+    background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 56px 56px; -webkit-mask-image: radial-gradient(70% 50% at 50% 0%, #000, transparent); mask-image: radial-gradient(70% 50% at 50% 0%, #000, transparent); }
+  h1, h2, .brand { font-family: 'Sora', 'Inter', system-ui, sans-serif; }
+  .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 1.25rem; }
+  :focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
+
+  .top { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(14px); }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: .8rem; padding-bottom: .8rem; }
+  .brand { display: flex; align-items: center; gap: .7rem; font-weight: 700; font-size: 1.15rem; letter-spacing: -.02em; }
+  .logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: var(--accent-ink);
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 20px -4px var(--glow); }
+  .navmeta { color: var(--muted); font-size: .88rem; }
+
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2.5rem; align-items: center; padding: 3.2rem 0 1.5rem; }
+  .pill { display: inline-flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 500; color: var(--muted);
+    border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: .3rem .8rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--glow); animation: pulse 2s infinite; }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  h1 { margin: 1rem 0 .7rem; font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.04; letter-spacing: -.04em; font-weight: 800;
+    background: linear-gradient(120deg, var(--text) 30%, var(--accent) 75%, var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { margin: 0 0 1.6rem; color: var(--muted); font-size: 1.1rem; max-width: 34rem; }
+  .search { position: relative; max-width: 30rem; }
+  .search svg { position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search input { width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: .9rem 1rem .9rem 2.9rem; box-shadow: 0 10px 30px -14px var(--glow); }
+  .search input::placeholder { color: var(--muted); }
+  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--glow); }
+  .stats { display: flex; gap: 2rem; margin-top: 1.6rem; }
+  .stat b { display: block; font-family: 'Sora', sans-serif; font-size: 1.6rem; line-height: 1.1; }
+  .stat span { color: var(--muted); font-size: .85rem; }
+
+  .art { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 2px, transparent 2px 16px),
+    linear-gradient(135deg, hsl(var(--h) 72% 46%), hsl(calc(var(--h) + 50) 78% 19%)); }
+  .spot { position: relative; aspect-ratio: 16 / 11; padding: 0; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; cursor: pointer;
+    color: #fff; text-align: left; font: inherit; box-shadow: 0 40px 80px -30px var(--glow); transition: transform .25s ease; }
+  .spot:hover { transform: translateY(-4px) rotate(-.4deg); }
+  .spot .art { position: absolute; inset: 0; }
+  .spot .big { position: absolute; right: 1.2rem; top: -1.5rem; font: 800 11rem/1 'Sora', sans-serif; opacity: .15; }
+  .spot .info { position: absolute; inset: auto 0 0 0; padding: 3rem 1.4rem 1.3rem; background: linear-gradient(transparent, rgba(0,0,0,.72)); }
+  .tag { display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-ink);
+    background: var(--accent2); border-radius: 6px; padding: .12rem .5rem; margin-bottom: .5rem; }
+  .spot h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; letter-spacing: -.02em; }
+  .spot p { margin: .2rem 0 0; opacity: .8; font-size: .9rem; }
+  .bigplay { position: absolute; left: 50%; top: 42%; width: 74px; height: 74px; margin: -37px 0 0 -37px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 10px rgba(255,255,255,.14), 0 12px 40px var(--glow); transition: transform .2s; }
+  .spot:hover .bigplay { transform: scale(1.1); }
+
+  .player { display: none; margin: 1.5rem 0 .5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
+    box-shadow: 0 40px 90px -30px var(--glow); }
+  .player.open { display: block; }
+  .pbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: .9rem 1.1rem; }
+  .pbar h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.01em; }
+  .pbar small { color: var(--muted); }
+  .pbtns { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: .86rem; font-weight: 500; cursor: pointer; text-decoration: none; color: var(--text);
+    background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: .4rem .85rem; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .frame { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .chip { font: inherit; font-size: .88rem; font-weight: 500; cursor: pointer; color: var(--text); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 999px; padding: .4rem 1rem; transition: border-color .15s; }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .chip em { font-style: normal; opacity: .65; margin-left: .4rem; font-size: .78rem; }
+  #count { color: var(--muted); font-size: .88rem; }
+
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.4rem; padding: 1.3rem 0 3.5rem; }
+  .card { display: flex; flex-direction: column; text-align: left; padding: 0; cursor: pointer; font: inherit; color: inherit; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 45ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  .card:hover { transform: translateY(-5px); border-color: var(--accent); box-shadow: 0 22px 44px -18px var(--glow); }
+  .card[aria-current="true"] { border-color: var(--accent2); box-shadow: 0 0 0 2px var(--accent2); }
+  .thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; color: #fff; }
+  .thumb .art { position: absolute; inset: 0; transition: transform .35s ease; }
+  .card:hover .thumb .art { transform: scale(1.08); }
+  .thumb .ini { position: absolute; left: 1rem; bottom: -.9rem; font: 800 5.5rem/1 'Sora', sans-serif; opacity: .2; }
+  .chipcat { position: absolute; left: .7rem; top: .7rem; font-size: .7rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    background: rgba(0,0,0,.5); backdrop-filter: blur(6px); border-radius: 999px; padding: .2rem .65rem; }
+  .newtag { position: absolute; right: .7rem; top: .7rem; font-size: .68rem; font-weight: 700; letter-spacing: .08em; background: var(--accent2); color: var(--accent-ink); border-radius: 6px; padding: .15rem .5rem; }
+  .play { position: absolute; right: .8rem; bottom: .8rem; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(255,255,255,.93); color: #0b0c14; transition: transform .2s, background .2s; }
+  .card:hover .play { transform: scale(1.14); background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 24px var(--glow); }
+  .body { display: grid; gap: .25rem; padding: .95rem 1.1rem 1.1rem; }
+  .title { font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .meta { color: var(--muted); font-size: .82rem; }
+
+  .note { grid-column: 1 / -1; padding: 3rem 1.5rem; text-align: center; background: var(--surface); border: 1px dashed var(--line); border-radius: 18px; }
+  .note h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
+  .note p { margin: 0; color: var(--muted); }
+  .note a { color: var(--accent); font-weight: 600; }
+  .sk { aspect-ratio: 16 / 12; border-radius: 18px; border: 1px solid var(--line); background-size: 300% 100%; animation: sh 1.4s linear infinite;
+    background-image: linear-gradient(100deg, var(--surface) 30%, var(--surface2) 50%, var(--surface) 70%); }
+  @keyframes sh { to { background-position: -150% 0; } }
+
+  footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+  footer .wrap { padding-top: 1.3rem; padding-bottom: 1.3rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 2rem; } .navmeta { display: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="logo" id="logo">E</span><span id="site-name">Embed Hub</span></div>
+    <span class="navmeta" id="navmeta"></span>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div>
+      <span class="pill"><i class="dot"></i><span id="pill">Loading</span></span>
+      <h1 id="headline">Embed Hub</h1>
+      <p class="lede">Choose anything below and it opens right here on the page.</p>
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search" aria-label="Search">
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+    <button class="spot" id="spot" type="button" hidden></button>
+  </section>
+
+  <section class="player" id="player" aria-label="Player">
+    <div class="pbar">
+      <div><h2 id="p-title"></h2><small id="p-cat"></small></div>
+      <div class="pbtns">
+        <button class="btn pri" id="p-full" type="button">Fullscreen</button>
+        <a class="btn" id="p-open" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+        <button class="btn" id="p-close" type="button">Close</button>
+      </div>
+    </div>
+    <div class="frame" id="frame"></div>
+  </section>
+
+  <div class="bar"><div class="chips" id="chips" aria-label="Categories"></div><span id="count"></span></div>
+  <main id="grid" aria-live="polite"></main>
+</div>
+
+<footer><div class="wrap"><span id="foot"></span><span>Pick a card to start</span></div></footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const grid = $('grid'), chips = $('chips'), player = $('player'), frame = $('frame');
+  const PLAY = (n) => '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  let links = [], category = 'All', query = '', activeId = null, siteName = 'Embed Hub';
+
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
+  const hue = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
+  const initial = (s) => s.trim().charAt(0).toUpperCase() || '?';
+  const ago = (iso) => {
+    const m = Math.floor((Date.now() - new Date(iso)) / 60000);
+    if (isNaN(m)) return '';
+    if (m < 1) return 'just now';
+    if (m < 60) return m + ' min ago';
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+    const d = Math.floor(h / 24);
+    return d < 30 ? d + (d === 1 ? ' day ago' : ' days ago') : new Date(iso).toLocaleDateString();
+  };
+  const isNew = (iso) => Date.now() - new Date(iso) < 48 * 3600 * 1000;
+  const art = (title) => { const a = el('div', { className: 'art' }); a.style.setProperty('--h', hue(title)); return a; };
+
+  function renderHero() {
+    const cats = new Set(links.map((l) => l.category)).size;
+    $('pill').textContent = links.length ? 'Updated ' + ago(links[0].added) : 'Ready for your first link';
+    $('stats').replaceChildren(
+      el('div', { className: 'stat' }, el('b', { textContent: links.length }), el('span', { textContent: links.length === 1 ? 'Link' : 'Links' })),
+      el('div', { className: 'stat' }, el('b', { textContent: cats }), el('span', { textContent: cats === 1 ? 'Category' : 'Categories' })));
+    $('navmeta').textContent = links.length ? links.length + (links.length === 1 ? ' link' : ' links') + ' available' : '';
+    const spot = $('spot');
+    spot.hidden = !links.length;
+    if (!links.length) return;
+    const l = links[0];
+    spot.replaceChildren(art(l.title), el('span', { className: 'big', textContent: initial(l.title) }),
+      el('span', { className: 'bigplay', innerHTML: PLAY(30) }),
+      el('div', { className: 'info' }, el('span', { className: 'tag', textContent: 'Latest' }),
+        el('h2', { textContent: l.title }), el('p', { textContent: l.category + ' \u00b7 ' + ago(l.added) })));
+    spot.setAttribute('aria-label', 'Open ' + l.title);
+    spot.onclick = () => play(l);
+  }
+
+  function renderChips() {
+    const cats = [...new Set(links.map((l) => l.category))];
+    chips.hidden = cats.length < 2;
+    chips.replaceChildren(...['All', ...cats].map((c) => {
+      const n = c === 'All' ? links.length : links.filter((l) => l.category === c).length;
+      const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
+      b.setAttribute('aria-pressed', String(c === category));
+      b.onclick = () => { category = c; renderChips(); renderGrid(); };
+      return b;
+    }));
+  }
+
+  function renderGrid() {
+    if (!links.length) {
+      $('count').textContent = '';
+      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
+        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
+      return;
+    }
+    const q = query.trim().toLowerCase();
+    const shown = links.filter((l) => (category === 'All' || l.category === category) && (!q || (l.title + ' ' + l.category).toLowerCase().includes(q)));
+    $('count').textContent = 'Showing ' + shown.length + ' of ' + links.length;
+    if (!shown.length) {
+      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'No matches' }), el('p', { textContent: 'Try a different search or category.' })));
+      return;
+    }
+    grid.replaceChildren(...shown.map((l, i) => {
+      const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
+        el('span', { className: 'chipcat', textContent: l.category }));
+      if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
+      thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
+      const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
+        el('span', { className: 'meta', textContent: 'Added ' + ago(l.added) }));
+      const card = el('button', { className: 'card', type: 'button' }, thumb, body);
+      card.style.setProperty('--i', Math.min(i, 12));
+      card.setAttribute('aria-label', 'Open ' + l.title);
+      if (l.id === activeId) card.setAttribute('aria-current', 'true');
+      card.onclick = () => play(l);
+      return card;
+    }));
+  }
+
+  function play(l) {
+    activeId = l.id;
+    const f = el('iframe', { src: l.url, title: l.title, allowFullscreen: true, referrerPolicy: 'no-referrer' });
+    f.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture');
+    frame.replaceChildren(f);
+    $('p-title').textContent = l.title;
+    $('p-cat').textContent = l.category;
+    $('p-open').href = l.url;
+    player.classList.add('open');
+    player.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    renderGrid();
+  }
+
+  function closePlayer() { frame.replaceChildren(); player.classList.remove('open'); activeId = null; renderGrid(); }
+  $('p-close').onclick = closePlayer;
+  $('p-full').onclick = () => { const r = frame.requestFullscreen || frame.webkitRequestFullscreen; if (r) r.call(frame); };
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
+  $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
+
+  grid.replaceChildren(...Array.from({ length: 6 }, () => el('div', { className: 'sk' })));
+
+  (async () => {
+    try {
+      const [cfg, data] = await Promise.all([fetch('/api/config').then((r) => r.json()), fetch('/api/links').then((r) => r.json())]);
+      siteName = cfg.siteName;
+      links = Array.isArray(data) ? data : [];
+    } catch (e) {
+      $('pill').textContent = 'Waking up';
+      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
+        el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
+      return;
+    }
+    $('site-name').textContent = siteName;
+    $('logo').textContent = initial(siteName);
+    $('headline').textContent = siteName;
+    $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
+    document.title = siteName;
+    renderHero(); renderChips(); renderGrid();
+  })();
+</script>
+</body>
+</html>
