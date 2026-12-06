@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scores &amp; Fixtures</title>
+<meta name="description" content="Football fixtures, results and league tables.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#090a12; --surface:#141728; --surface2:#1b1f35; --line:rgba(255,255,255,.1); --text:#f2f3f8; --muted:#a0a5bd;
+    --accent:#ff6b3d; --accent2:#ffc24d; --accent-ink:#1a0d06; --glow:rgba(255,107,61,.35); --glow2:rgba(99,102,241,.28); --live:#ff4d4d; }
+  @media (prefers-color-scheme: light) { :root { --bg:#faf7f2; --surface:#fff; --surface2:#f3eee6; --line:rgba(28,23,18,.12); --text:#1c1712;
+    --muted:#685f53; --accent:#c93a08; --accent2:#e08a00; --accent-ink:#fff; --glow:rgba(228,71,15,.22); --glow2:rgba(99,102,241,.16); --live:#d11f1f; } }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:radial-gradient(55% 45% at 85% -8%,var(--glow),transparent 70%),radial-gradient(45% 40% at -5% 12%,var(--glow2),transparent 70%); }
+  h1,h2,.brand { font-family:'Sora','Inter',system-ui,sans-serif; }
+  .wrap { width:100%; max-width:960px; margin:0 auto; padding:0 1.25rem; }
+  :focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }
+  .top { position:sticky; top:0; z-index:30; border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--bg) 80%,transparent); backdrop-filter:blur(14px); }
+  .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-top:.8rem; padding-bottom:.8rem; }
+  .brand { display:flex; align-items:center; gap:.7rem; font-weight:700; font-size:1.15rem; letter-spacing:-.02em; color:inherit; text-decoration:none; }
+  .logo { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-weight:800; color:var(--accent-ink);
+    background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 6px 20px -4px var(--glow); }
+  nav a { color:var(--muted); text-decoration:none; font-weight:500; margin-left:1.2rem; padding:.2rem 0; border-bottom:2px solid transparent; }
+  nav a:hover { color:var(--text); } nav a[aria-current] { color:var(--text); border-color:var(--accent); }
+  h1 { margin:2.2rem 0 .3rem; font-size:clamp(1.9rem,5vw,2.8rem); letter-spacing:-.03em; line-height:1.1; font-weight:800; }
+  .sub { margin:0 0 1.4rem; color:var(--muted); }
+  .tabs { display:inline-flex; padding:.25rem; gap:.25rem; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+  .tab { font:inherit; font-weight:600; font-size:.92rem; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:9px; padding:.45rem 1.1rem; }
+  .tab[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }
+  .chip { font:inherit; font-size:.85rem; font-weight:500; cursor:pointer; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:.3rem .9rem; }
+  .chip:hover { border-color:var(--accent); }
+  .chip[aria-pressed="true"] { background:var(--text); color:var(--bg); border-color:var(--text); }
+  main { padding:1.2rem 0 3rem; }
+  .day { margin:1.6rem 0 .6rem; font-size:.8rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+  .list { background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .row { display:grid; grid-template-columns:62px 1fr auto 1fr; align-items:center; gap:.6rem; padding:.8rem 1rem; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; }
+  .when { font-size:.82rem; font-weight:600; color:var(--muted); line-height:1.2; }
+  .when small { display:block; font-weight:500; font-size:.68rem; opacity:.8; }
+  .live { color:var(--live); display:inline-flex; align-items:center; gap:.3rem; }
+  .live::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--live); animation:blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  .team { display:flex; align-items:center; gap:.55rem; font-weight:500; min-width:0; }
+  .team span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .team.h { justify-content:flex-end; text-align:right; } .team.h { flex-direction:row; }
+  .team img { width:24px; height:24px; object-fit:contain; flex:none; }
+  .sc { font-family:'Sora',sans-serif; font-weight:700; min-width:64px; text-align:center; padding:.2rem .5rem; border-radius:8px; background:var(--surface2); }
+  .comp { grid-column:1 / -1; font-size:.72rem; color:var(--muted); margin-top:-.2rem; padding-left:calc(62px + .6rem); }
+  table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  th,td { padding:.6rem .5rem; text-align:center; font-size:.9rem; } th { color:var(--muted); font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; }
+  tr+tr td { border-top:1px solid var(--line); } td.t { text-align:left; } td b { font-weight:700; }
+  td.t div { display:flex; align-items:center; gap:.6rem; } td.t img { width:22px; height:22px; object-fit:contain; }
+  .tw { overflow-x:auto; } .grp { margin:1.4rem 0 .5rem; font-weight:700; font-family:'Sora',sans-serif; }
+  .note { padding:2.5rem 1.5rem; text-align:center; background:var(--surface); border:1px dashed var(--line); border-radius:16px; color:var(--muted); }
+  .note h2 { margin:0 0 .3rem; color:var(--text); font-size:1.2rem; }
+  .sk { height:64px; border-radius:14px; margin-bottom:.6rem; background-size:300% 100%; animation:sh 1.4s linear infinite;
+    background-image:linear-gradient(100deg,var(--surface) 30%,var(--surface2) 50%,var(--surface) 70%); }
+  @keyframes sh { to { background-position:-150% 0; } }
+  .ad { text-align:center; margin:1rem 0; } .ad:empty { display:none; }
+  .ad small { display:block; color:var(--muted); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:.25rem; }
+  footer a { color:var(--muted); }
+  footer { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
+  footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; }
+  @media (max-width:600px) { .row { grid-template-columns:48px 1fr auto 1fr; padding:.7rem .6rem; gap:.4rem; } .team { font-size:.88rem; } .team img { width:20px; height:20px; }
+    .sc { min-width:52px; } .comp { padding-left:calc(48px + .4rem); } th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/"><span class="logo" id="logo">E</span><span id="site-name">Embed Hub</span></a>
+  <nav><a href="/">Home</a><a href="/scores.html" aria-current="page">Scores</a></nav>
+</div></header>
+
+<div class="wrap">
+  <h1>Scores &amp; Fixtures</h1>
+  <p class="sub">Football results, upcoming matches and league tables. Times are shown in your local time.</p>
+  <div class="tabs" role="group" aria-label="View">
+    <button class="tab" data-v="fixtures" type="button">Fixtures</button>
+    <button class="tab" data-v="results" type="button">Results</button>
+    <button class="tab" data-v="tables" type="button">Tables</button>
+  </div>
+  <div class="chips" id="chips" aria-label="Competition"></div>
+  <div class="ad" id="ad-top"></div>
+  <main id="out" aria-live="polite"></main>
+  <div class="ad" id="ad-bottom"></div>
+</div>
+<footer><div class="wrap">Football data provided by football-data.org. Scores update about once a minute and may be delayed. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const out = $('out'), chipsEl = $('chips');
+  const NAMES = { PL:'Premier League', PD:'La Liga', BL1:'Bundesliga', SA:'Serie A', FL1:'Ligue 1', CL:'Champions League',
+    DED:'Eredivisie', PPL:'Primeira Liga', ELC:'Championship', BSA:'Brasileirao', WC:'World Cup', EC:'Euros' };
+  let matches = [], view = 'fixtures', comp = 'ALL', tableComp = 'PL', loaded = false, failed = null;
+
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
+  const note = (h, p) => el('div', { className: 'note' }, el('h2', { textContent: h }), el('p', { textContent: p }));
+  const crest = (c) => { if (!c) return el('span'); const i = el('img', { src: c, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }); i.onerror = () => i.remove(); return i; };
+  const time = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const key = (d) => d.toLocaleDateString('en-CA');
+  function dayLabel(d) {
+    const t = new Date(), diff = Math.round((new Date(key(d)) - new Date(key(t))) / 864e5);
+    if (diff === 0) return 'Today'; if (diff === 1) return 'Tomorrow'; if (diff === -1) return 'Yesterday';
+    return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+  }
+  const LIVE = ['IN_PLAY', 'PAUSED'], DONE = ['FINISHED', 'AWARDED'];
+
+  function row(m) {
+    const d = new Date(m.utcDate), s = m.score, live = LIVE.includes(m.status), done = DONE.includes(m.status);
+    const when = el('div', { className: 'when' });
+    if (live) when.append(el('span', { className: 'live', textContent: m.status === 'PAUSED' ? 'HT' : 'LIVE' }));
+    else if (done) when.textContent = 'FT';
+    else if (m.status === 'POSTPONED') when.textContent = 'PP';
+    else if (m.status === 'CANCELLED' || m.status === 'SUSPENDED') when.textContent = m.status === 'CANCELLED' ? 'CAN' : 'SUSP';
+    else when.textContent = time(d);
+    const showScore = live || done;
+    return el('div', { className: 'row' }, when,
+      el('div', { className: 'team h' }, el('span', { textContent: m.home.name }), crest(m.home.crest)),
+      el('div', { className: 'sc', textContent: showScore ? (s.home ?? 0) + ' - ' + (s.away ?? 0) : 'vs' }),
+      el('div', { className: 'team' }, crest(m.away.crest), el('span', { textContent: m.away.name })),
+      el('div', { className: 'comp', textContent: m.competition.name + (m.matchday ? ' \u00b7 Matchday ' + m.matchday : '') }));
+  }
+
+  function renderMatches() {
+    const wantResults = view === 'results';
+    let list = matches.filter((m) => (comp === 'ALL' || m.competition.code === comp) && (wantResults ? DONE.includes(m.status) : !DONE.includes(m.status)));
+    list.sort((a, b) => (wantResults ? -1 : 1) * (new Date(a.utcDate) - new Date(b.utcDate)));
+    if (!list.length) { out.replaceChildren(note(wantResults ? 'No recent results' : 'No fixtures coming up', 'Check back soon, or try another competition.')); return; }
+    const groups = new Map();
+    list.forEach((m) => { const k = key(new Date(m.utcDate)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
+    const nodes = [];
+    groups.forEach((ms) => { nodes.push(el('div', { className: 'day', textContent: dayLabel(new Date(ms[0].utcDate)) }), el('div', { className: 'list' }, ...ms.map(row))); });
+    out.replaceChildren(...nodes);
+  }
+
+  async function renderTable() {
+    out.replaceChildren(el('div', { className: 'sk' }), el('div', { className: 'sk' }), el('div', { className: 'sk' }));
+    const code = tableComp;
+    try {
+      const r = await fetch('/api/standings/' + code);
+      if (!r.ok) throw new Error();
+      const data = await r.json();
+      if (code !== tableComp || view !== 'tables') return;
+      if (!data.groups.length) { out.replaceChildren(note('No table available', 'This competition has no league table right now.')); return; }
+      const nodes = [];
+      data.groups.forEach((g) => {
+        if (g.group) nodes.push(el('div', { className: 'grp', textContent: g.group.replace('_', ' ') }));
+        const head = el('tr', {}, ...['#', 'Team', 'P', 'W', 'D', 'L', 'GD', 'Pts'].map((h) => el('th', { textContent: h })));
+        const body = g.table.map((t) => el('tr', {}, el('td', { textContent: t.position }),
+          el('td', { className: 't' }, el('div', {}, crest(t.team.crest), el('span', { textContent: t.team.name }))),
+          el('td', { textContent: t.played }), el('td', { textContent: t.won }), el('td', { textContent: t.draw }), el('td', { textContent: t.lost }),
+          el('td', { textContent: t.gd > 0 ? '+' + t.gd : t.gd }), el('td', {}, el('b', { textContent: t.points }))));
+        nodes.push(el('div', { className: 'tw' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body))));
+      });
+      out.replaceChildren(...nodes);
+    } catch (e) { out.replaceChildren(note('Table unavailable', 'We could not load this table right now. Please try again shortly.')); }
+  }
+
+  function renderChips() {
+    let items;
+    if (view === 'tables') items = Object.keys(NAMES).map((c) => [c, NAMES[c]]);
+    else {
+      const seen = new Map(); matches.forEach((m) => seen.set(m.competition.code, m.competition.name));
+      items = [['ALL', 'All'], ...seen];
+    }
+    chipsEl.hidden = items.length < 3 && view !== 'tables';
+    chipsEl.replaceChildren(...items.map(([c, n]) => {
+      const b = el('button', { className: 'chip', type: 'button', textContent: n });
+      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? tableComp : comp)));
+      b.onclick = () => { if (view === 'tables') tableComp = c; else comp = c; render(); };
+      return b;
+    }));
+  }
+
+  function render() {
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.v === view)));
+    renderChips();
+    if (view === 'tables') return renderTable();
+    if (!loaded) return out.replaceChildren(...(failed ? [failed] : [1, 2, 3, 4].map(() => el('div', { className: 'sk' }))));
+    renderMatches();
+  }
+
+  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; comp = 'ALL'; render(); }; });
+
+  async function loadMatches() {
+    try {
+      const r = await fetch('/api/matches');
+      if (r.status === 503) { failed = note('Scores are not switched on yet', 'Check back soon.'); loaded = false; }
+      else if (!r.ok) throw new Error();
+      else { matches = await r.json(); loaded = true; failed = null; }
+    } catch (e) { if (!loaded) { failed = note('Could not load scores', 'The server may be waking up. Wait a few seconds and refresh.'); } }
+    if (view !== 'tables') render();
+  }
+
+  // Ads appear only on this page, and only once ADSENSE_CLIENT is set on the server.
+  function loadAds(client, slot) {
+    const s = el('script', { async: true, crossOrigin: 'anonymous', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-' + client });
+    document.head.append(s);
+    if (!slot) return; // no slot ID: Google's automatic ads decide placement
+    ['ad-top', 'ad-bottom'].forEach((id) => {
+      const ins = el('ins', { className: 'adsbygoogle' });
+      ins.style.display = 'block';
+      ins.setAttribute('data-ad-client', 'ca-pub-' + client);
+      ins.setAttribute('data-ad-slot', slot);
+      ins.setAttribute('data-ad-format', 'auto');
+      ins.setAttribute('data-full-width-responsive', 'true');
+      $(id).append(el('small', { textContent: 'Advertisement' }), ins);
+      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+    });
+  }
+
+  fetch('/api/config').then((r) => r.json()).then((c) => {
+    $('site-name').textContent = c.siteName; $('logo').textContent = c.siteName.trim().charAt(0).toUpperCase() || 'E';
+    document.title = 'Scores & Fixtures \u00b7 ' + c.siteName;
+    if (c.scoresOnly) document.querySelector('nav').hidden = true;
+    if (c.adsClient) loadAds(c.adsClient, c.adsSlot);
+  }).catch(() => {});
+  render(); loadMatches();
+  setInterval(() => { if (!document.hidden) loadMatches(); }, 60000);
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy, About &amp; Contact</title>
+<style>
+  :root { --bg:#faf7f2; --text:#1c1712; --muted:#685f53; --accent:#c93a08; --line:rgba(28,23,18,.14); }
+  @media (prefers-color-scheme: dark) { :root { --bg:#090a12; --text:#f2f3f8; --muted:#a0a5bd; --accent:#ff6b3d; --line:rgba(255,255,255,.12); } }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,-apple-system,'Segoe UI',sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+  h1 { font-size: 2rem; letter-spacing: -.02em; margin: 0 0 .3rem; } h2 { margin: 2rem 0 .4rem; font-size: 1.2rem; }
+  p, li { color: var(--muted); } a { color: var(--accent); font-weight: 600; } .back { display:inline-block; margin-bottom:1rem; }
+  hr { border:0; border-top:1px solid var(--line); margin:2rem 0 1rem; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/scores.html">&larr; Back to scores</a>
+  <h1>Privacy, About &amp; Contact</h1>
+  <p>Last updated: <span id="d"></span></p>
+
+  <h2>About this site</h2>
+  <p><span class="n">This site</span> shows football fixtures, results and league tables. Match data is provided by football-data.org and is refreshed about once a minute, so scores can be slightly delayed.</p>
+
+  <h2>What we collect</h2>
+  <p>You do not need an account to use this site and we do not ask for your name or email address. Like most websites, our server may keep standard technical logs, such as your IP address, browser type and the pages requested, to keep the site running and secure.</p>
+
+  <h2>Advertising and cookies</h2>
+  <p>We may show ads served by Google AdSense. Google and its partners use cookies and similar technologies to show ads based on your visits to this and other websites, and to measure how ads perform. Visitors in the European Economic Area, the United Kingdom and Switzerland are asked for consent before personalised ads are shown.</p>
+  <ul>
+    <li>You can manage or turn off personalised ads at <a href="https://adssettings.google.com" rel="noopener">Google Ad Settings</a>.</li>
+    <li>You can learn how Google uses data from sites that use its services at <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">policies.google.com</a>.</li>
+  </ul>
+
+  <h2>Third-party links</h2>
+  <p>This site may link to other websites. We are not responsible for their content or privacy practices.</p>
+
+  <h2>Contact</h2>
+  <p id="contact">Use the email address below to reach us with questions, corrections or requests about your data.</p>
+  <hr>
+  <p><small>This page is a general template. Please review it and adjust it to your own situation and the laws that apply to you.</small></p>
+</main>
+<script>
+  document.getElementById('d').textContent = new Date().toLocaleDateString([], { year: 'numeric', month: 'long', day: 'numeric' });
+  fetch('/api/config').then((r) => r.json()).then((c) => {
+    document.title = 'Privacy, About & Contact \u00b7 ' + c.siteName;
+    document.querySelector('.n').textContent = c.siteName;
+    const p = document.getElementById('contact');
+    if (c.contactEmail) { p.textContent = 'Questions, corrections or requests about your data: '; const a = document.createElement('a'); a.href = 'mailto:' + c.contactEmail; a.textContent = c.contactEmail; p.append(a, '.'); }
+  }).catch(() => {});
+</script>
+</body>
+</html>
