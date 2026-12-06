@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scores &amp; Fixtures</title>
-<meta name="description" content="Football fixtures, results and league tables.">
+<meta name="description" content="Football fixtures, live scores, lineups, player ratings and league tables.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
     --accent:#ff6b3d; --accent2:#ffc24d; --accent-ink:#1a0d06; --glow:rgba(255,107,61,.35); --glow2:rgba(99,102,241,.28); --live:#ff4d4d; }
   @media (prefers-color-scheme: light) { :root { --bg:#faf7f2; --surface:#fff; --surface2:#f3eee6; --line:rgba(28,23,18,.12); --text:#1c1712;
     --muted:#685f53; --accent:#c93a08; --accent2:#e08a00; --accent-ink:#fff; --glow:rgba(228,71,15,.22); --glow2:rgba(99,102,241,.16); --live:#d11f1f; } }
-  * { box-sizing: border-box; }
+  * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text);
     font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; line-height:1.5; -webkit-font-smoothing:antialiased; }
   body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
@@ -21,6 +21,7 @@
   h1,h2,.brand { font-family:'Sora','Inter',system-ui,sans-serif; }
   .wrap { width:100%; max-width:960px; margin:0 auto; padding:0 1.25rem; }
   :focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }
+  button { font:inherit; color:inherit; }
   .top { position:sticky; top:0; z-index:30; border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--bg) 80%,transparent); backdrop-filter:blur(14px); }
   .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-top:.8rem; padding-bottom:.8rem; }
   .brand { display:flex; align-items:center; gap:.7rem; font-weight:700; font-size:1.15rem; letter-spacing:-.02em; color:inherit; text-decoration:none; }
@@ -31,28 +32,32 @@
   h1 { margin:2.2rem 0 .3rem; font-size:clamp(1.9rem,5vw,2.8rem); letter-spacing:-.03em; line-height:1.1; font-weight:800; }
   .sub { margin:0 0 1.4rem; color:var(--muted); }
   .tabs { display:inline-flex; padding:.25rem; gap:.25rem; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
-  .tab { font:inherit; font-weight:600; font-size:.92rem; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:9px; padding:.45rem 1.1rem; }
+  .tab { font-weight:600; font-size:.92rem; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:9px; padding:.45rem 1.1rem; }
   .tab[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); }
+  .dn { display:flex; align-items:center; gap:.5rem; margin-top:1.1rem; flex-wrap:wrap; }
+  .dn .lab { font-family:'Sora',sans-serif; font-weight:700; min-width:11rem; text-align:center; }
+  .ib { cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.4rem .8rem; }
+  .ib:hover:not(:disabled) { border-color:var(--accent); } .ib:disabled { opacity:.35; cursor:default; }
   .chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }
-  .chip { font:inherit; font-size:.85rem; font-weight:500; cursor:pointer; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:.3rem .9rem; }
+  .chip { font-size:.85rem; font-weight:500; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:.3rem .9rem; }
   .chip:hover { border-color:var(--accent); }
   .chip[aria-pressed="true"] { background:var(--text); color:var(--bg); border-color:var(--text); }
-  main { padding:1.2rem 0 3rem; }
-  .day { margin:1.6rem 0 .6rem; font-size:.8rem; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+  main { padding:1rem 0 3rem; }
+  .cg { display:flex; align-items:center; gap:.6rem; margin:1.6rem 0 .6rem; font-size:.8rem; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  .cg img { width:20px; height:20px; object-fit:contain; }
   .list { background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
-  .row { display:grid; grid-template-columns:62px 1fr auto 1fr; align-items:center; gap:.6rem; padding:.8rem 1rem; border-top:1px solid var(--line); }
-  .row:first-child { border-top:0; }
+  .row { display:grid; grid-template-columns:62px 1fr auto 1fr; align-items:center; gap:.6rem; width:100%; text-align:left; cursor:pointer;
+    padding:.8rem 1rem; background:none; border:0; border-top:1px solid var(--line); }
+  .row:first-child { border-top:0; } .row:hover { background:var(--surface2); }
   .when { font-size:.82rem; font-weight:600; color:var(--muted); line-height:1.2; }
-  .when small { display:block; font-weight:500; font-size:.68rem; opacity:.8; }
   .live { color:var(--live); display:inline-flex; align-items:center; gap:.3rem; }
   .live::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--live); animation:blink 1.2s infinite; }
   @keyframes blink { 50% { opacity:.25; } }
   .team { display:flex; align-items:center; gap:.55rem; font-weight:500; min-width:0; }
   .team span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .team.h { justify-content:flex-end; text-align:right; } .team.h { flex-direction:row; }
+  .team.h { justify-content:flex-end; text-align:right; }
   .team img { width:24px; height:24px; object-fit:contain; flex:none; }
   .sc { font-family:'Sora',sans-serif; font-weight:700; min-width:64px; text-align:center; padding:.2rem .5rem; border-radius:8px; background:var(--surface2); }
-  .comp { grid-column:1 / -1; font-size:.72rem; color:var(--muted); margin-top:-.2rem; padding-left:calc(62px + .6rem); }
   table { width:100%; border-collapse:collapse; background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
   th,td { padding:.6rem .5rem; text-align:center; font-size:.9rem; } th { color:var(--muted); font-weight:600; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em; }
   tr+tr td { border-top:1px solid var(--line); } td.t { text-align:left; } td b { font-weight:700; }
@@ -65,11 +70,29 @@
   @keyframes sh { to { background-position:-150% 0; } }
   .ad { text-align:center; margin:1rem 0; } .ad:empty { display:none; }
   .ad small { display:block; color:var(--muted); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:.25rem; }
-  footer a { color:var(--muted); }
+  dialog { border:1px solid var(--line); border-radius:20px; background:var(--surface); color:var(--text); width:min(780px,94vw); max-height:88vh; overflow:auto; padding:0; box-shadow:0 40px 100px -20px rgba(0,0,0,.6); }
+  dialog::backdrop { background:rgba(5,6,12,.7); backdrop-filter:blur(3px); }
+  .dh { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.9rem 1.2rem; border-bottom:1px solid var(--line); color:var(--muted); font-size:.85rem; }
+  .big { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:1rem; padding:1.4rem 1.2rem .6rem; }
+  .big .team { font-size:1.05rem; font-weight:600; } .big .team img { width:38px; height:38px; }
+  .big .sc { font-size:1.6rem; min-width:96px; }
+  .st { text-align:center; color:var(--muted); font-size:.85rem; padding-bottom:.8rem; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; padding:.6rem 1.2rem 1.4rem; }
+  .cols h3 { margin:0; font-family:'Sora',sans-serif; font-size:1rem; display:flex; align-items:center; gap:.5rem; }
+  .cols h3 img { width:22px; height:22px; object-fit:contain; } .cols small { color:var(--muted); display:block; margin:.15rem 0 .5rem; }
+  .cols h4 { margin:1rem 0 .2rem; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+  .pl { list-style:none; margin:0; padding:0; }
+  .pl li { display:flex; align-items:center; gap:.6rem; padding:.38rem 0; border-top:1px solid var(--line); }
+  .pl .n { width:1.7rem; text-align:right; color:var(--muted); font-size:.85rem; flex:none; }
+  .pl .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pl .ps { color:var(--muted); font-size:.72rem; }
+  .rt { font-family:'Sora',sans-serif; font-weight:700; font-size:.8rem; color:#fff; border-radius:7px; padding:.1rem .45rem; flex:none; }
+  .r3 { background:#15803d; } .r2 { background:#b45309; } .r1 { background:#b91c1c; }
   footer { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
-  footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; }
+  footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; } footer a { color:var(--muted); }
   @media (max-width:600px) { .row { grid-template-columns:48px 1fr auto 1fr; padding:.7rem .6rem; gap:.4rem; } .team { font-size:.88rem; } .team img { width:20px; height:20px; }
-    .sc { min-width:52px; } .comp { padding-left:calc(48px + .4rem); } th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } }
+    .sc { min-width:52px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
+    th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
 </style>
 </head>
@@ -81,83 +104,140 @@
 
 <div class="wrap">
   <h1>Scores &amp; Fixtures</h1>
-  <p class="sub">Football results, upcoming matches and league tables. Times are shown in your local time.</p>
+  <p class="sub">Live scores, lineups, player ratings and league tables. Tap a match for the lineups. Times are in your local time.</p>
   <div class="tabs" role="group" aria-label="View">
-    <button class="tab" data-v="fixtures" type="button">Fixtures</button>
-    <button class="tab" data-v="results" type="button">Results</button>
+    <button class="tab" data-v="matches" type="button">Matches</button>
     <button class="tab" data-v="tables" type="button">Tables</button>
+  </div>
+  <div class="dn" id="dn">
+    <button class="ib" id="prev" type="button" aria-label="Previous day">&larr;</button>
+    <span class="lab" id="lab"></span>
+    <button class="ib" id="next" type="button" aria-label="Next day">&rarr;</button>
+    <button class="ib" id="today" type="button">Today</button>
   </div>
   <div class="chips" id="chips" aria-label="Competition"></div>
   <div class="ad" id="ad-top"></div>
   <main id="out" aria-live="polite"></main>
   <div class="ad" id="ad-bottom"></div>
 </div>
-<footer><div class="wrap">Football data provided by football-data.org. Scores update about once a minute and may be delayed. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
+
+<dialog id="md" aria-label="Match details">
+  <div class="dh"><span id="mt"></span><button class="ib" id="mc" type="button">Close</button></div>
+  <div id="mb"></div>
+</dialog>
+
+<footer><div class="wrap">Football data provided by API-Football. Scores refresh every few minutes and lineups appear shortly before kickoff. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
   const out = $('out'), chipsEl = $('chips');
-  const NAMES = { PL:'Premier League', PD:'La Liga', BL1:'Bundesliga', SA:'Serie A', FL1:'Ligue 1', CL:'Champions League',
-    DED:'Eredivisie', PPL:'Primeira Liga', ELC:'Championship', BSA:'Brasileirao', WC:'World Cup', EC:'Euros' };
-  let matches = [], view = 'fixtures', comp = 'ALL', tableComp = 'PL', loaded = false, failed = null;
+  const yr = new Date().getFullYear(), euSeason = new Date().getMonth() >= 7 ? yr : yr - 1;
+  const TABLES = [[39, 'Premier League'], [140, 'La Liga'], [135, 'Serie A'], [78, 'Bundesliga'], [61, 'Ligue 1'], [88, 'Eredivisie'],
+    [94, 'Primeira Liga'], [40, 'Championship'], [2, 'Champions League'], [253, 'MLS', yr], [71, 'Brasileirao', yr], [307, 'Saudi Pro League']];
+  const iso = (d) => d.toLocaleDateString('en-CA');
+  const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  const TODAY = iso(new Date());
+  let date = TODAY, matches = [], view = 'matches', comp = 'ALL', tableId = 39, state = 'loading', loadId = 0;
 
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
   const note = (h, p) => el('div', { className: 'note' }, el('h2', { textContent: h }), el('p', { textContent: p }));
+  const skel = () => [1, 2, 3, 4].map(() => el('div', { className: 'sk' }));
   const crest = (c) => { if (!c) return el('span'); const i = el('img', { src: c, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }); i.onerror = () => i.remove(); return i; };
-  const time = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const key = (d) => d.toLocaleDateString('en-CA');
-  function dayLabel(d) {
-    const t = new Date(), diff = Math.round((new Date(key(d)) - new Date(key(t))) / 864e5);
-    if (diff === 0) return 'Today'; if (diff === 1) return 'Tomorrow'; if (diff === -1) return 'Yesterday';
-    return d.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+  const LIVE = ['1H', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'];
+  const isLive = (m) => LIVE.includes(m.status) || m.status === 'HT';
+  const showScore = (m) => isLive(m) || DONE.includes(m.status);
+  const scoreText = (m) => showScore(m) ? (m.score.home ?? 0) + ' - ' + (m.score.away ?? 0) : 'vs';
+  function whenEl(m) {
+    const w = el('div', { className: 'when' }), map = { PST: 'PP', CANC: 'CAN', ABD: 'ABD', SUSP: 'SUSP', HT: 'HT' };
+    if (LIVE.includes(m.status) || m.status === 'HT') w.append(el('span', { className: 'live', textContent: m.status === 'HT' ? 'HT' : (m.minute ? m.minute + "'" : 'LIVE') }));
+    else if (DONE.includes(m.status)) w.textContent = m.status === 'FT' ? 'FT' : m.status;
+    else if (map[m.status]) w.textContent = map[m.status];
+    else w.textContent = new Date(m.utcDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return w;
   }
-  const LIVE = ['IN_PLAY', 'PAUSED'], DONE = ['FINISHED', 'AWARDED'];
+  const teamEl = (t, home) => el('div', { className: 'team' + (home ? ' h' : '') }, ...(home ? [el('span', { textContent: t.name }), crest(t.crest)] : [crest(t.crest), el('span', { textContent: t.name })]));
 
-  function row(m) {
-    const d = new Date(m.utcDate), s = m.score, live = LIVE.includes(m.status), done = DONE.includes(m.status);
-    const when = el('div', { className: 'when' });
-    if (live) when.append(el('span', { className: 'live', textContent: m.status === 'PAUSED' ? 'HT' : 'LIVE' }));
-    else if (done) when.textContent = 'FT';
-    else if (m.status === 'POSTPONED') when.textContent = 'PP';
-    else if (m.status === 'CANCELLED' || m.status === 'SUSPENDED') when.textContent = m.status === 'CANCELLED' ? 'CAN' : 'SUSP';
-    else when.textContent = time(d);
-    const showScore = live || done;
-    return el('div', { className: 'row' }, when,
-      el('div', { className: 'team h' }, el('span', { textContent: m.home.name }), crest(m.home.crest)),
-      el('div', { className: 'sc', textContent: showScore ? (s.home ?? 0) + ' - ' + (s.away ?? 0) : 'vs' }),
-      el('div', { className: 'team' }, crest(m.away.crest), el('span', { textContent: m.away.name })),
-      el('div', { className: 'comp', textContent: m.competition.name + (m.matchday ? ' \u00b7 Matchday ' + m.matchday : '') }));
+  function labelFor() {
+    if (date === TODAY) return 'Today'; if (date === addDays(TODAY, 1)) return 'Tomorrow'; if (date === addDays(TODAY, -1)) return 'Yesterday';
+    return new Date(date + 'T12:00:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
   }
 
   function renderMatches() {
-    const wantResults = view === 'results';
-    let list = matches.filter((m) => (comp === 'ALL' || m.competition.code === comp) && (wantResults ? DONE.includes(m.status) : !DONE.includes(m.status)));
-    list.sort((a, b) => (wantResults ? -1 : 1) * (new Date(a.utcDate) - new Date(b.utcDate)));
-    if (!list.length) { out.replaceChildren(note(wantResults ? 'No recent results' : 'No fixtures coming up', 'Check back soon, or try another competition.')); return; }
+    if (state === 'loading') return out.replaceChildren(...skel());
+    if (state === 'off') return out.replaceChildren(note('Scores are not switched on yet', 'Check back soon.'));
+    if (state === 'far') return out.replaceChildren(note('Too far away', 'Pick a date closer to today.'));
+    if (state === 'error') return out.replaceChildren(note('Could not load scores', 'The server may be waking up, or the daily data limit was reached. Try again in a few minutes.'));
+    const list = matches.filter((m) => comp === 'ALL' || String(m.competition.id) === comp);
+    if (!list.length) return out.replaceChildren(note('No matches', 'There are no matches for this day in the competitions we cover. Try another day.'));
     const groups = new Map();
-    list.forEach((m) => { const k = key(new Date(m.utcDate)); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
+    list.forEach((m) => { const k = m.competition.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
     const nodes = [];
-    groups.forEach((ms) => { nodes.push(el('div', { className: 'day', textContent: dayLabel(new Date(ms[0].utcDate)) }), el('div', { className: 'list' }, ...ms.map(row))); });
+    groups.forEach((ms) => {
+      ms.sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+      nodes.push(el('div', { className: 'cg' }, crest(ms[0].competition.logo), el('span', { textContent: ms[0].competition.name })),
+        el('div', { className: 'list' }, ...ms.map((m) => {
+          const r = el('button', { className: 'row', type: 'button' }, whenEl(m), teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false));
+          r.setAttribute('aria-label', m.home.name + ' versus ' + m.away.name + '. Open lineups');
+          r.onclick = () => openMatch(m);
+          return r;
+        })));
+    });
     out.replaceChildren(...nodes);
   }
 
-  async function renderTable() {
-    out.replaceChildren(el('div', { className: 'sk' }), el('div', { className: 'sk' }), el('div', { className: 'sk' }));
-    const code = tableComp;
+  const rcls = (v) => v >= 7 ? 'r3' : v >= 6 ? 'r2' : 'r1';
+  function playerLi(p, top) {
+    const li = el('li', {}, el('span', { className: 'n', textContent: p.number ?? '' }), el('span', { className: 'nm', textContent: p.name }));
+    if (p.pos) li.querySelector('.nm').append(' ', el('span', { className: 'ps', textContent: p.pos }));
+    if (p.rating != null) li.append(el('span', { className: 'rt ' + rcls(p.rating), textContent: p.rating.toFixed(1) + (p.rating === top ? ' \u2605' : '') }));
+    return li;
+  }
+
+  async function openMatch(m) {
+    const d = $('md');
+    $('mt').textContent = m.competition.name + (m.competition.round ? ' \u00b7 ' + m.competition.round : '');
+    $('mb').replaceChildren(el('div', { className: 'big' }, teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false)),
+      el('div', { className: 'st', textContent: DONE.includes(m.status) ? 'Full time' : isLive(m) ? 'Live now' : new Date(m.utcDate).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
+      el('div', { className: 'sk' }));
+    if (!d.open) d.showModal();
+    const head = [...$('mb').children].slice(0, 2);
     try {
-      const r = await fetch('/api/standings/' + code);
+      const r = await fetch('/api/match/' + m.id + '?s=' + encodeURIComponent(m.status));
       if (!r.ok) throw new Error();
       const data = await r.json();
-      if (code !== tableComp || view !== 'tables') return;
-      if (!data.groups.length) { out.replaceChildren(note('No table available', 'This competition has no league table right now.')); return; }
+      if (!data.teams.length) { $('mb').replaceChildren(...head, el('div', { style: 'padding:0 1.2rem 1.4rem' }, note('Lineups not out yet', 'Lineups usually appear 20 to 40 minutes before kickoff, when the competition covers them.'))); return; }
+      const all = data.teams.flatMap((t) => [...t.startXI, ...t.subs]).map((p) => p.rating).filter((v) => v != null);
+      const top = DONE.includes(m.status) && all.length ? Math.max(...all) : null;
+      const cols = data.teams.map((t) => el('div', {}, el('h3', {}, crest(t.team.crest), t.team.name),
+        el('small', { textContent: [t.formation && 'Formation ' + t.formation, t.coach && 'Coach ' + t.coach].filter(Boolean).join(' \u00b7 ') }),
+        el('h4', { textContent: 'Starting XI' }), el('ul', { className: 'pl' }, ...t.startXI.map((p) => playerLi(p, top))),
+        ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top)))] : [])));
+      $('mb').replaceChildren(...head, el('div', { className: 'cols' }, ...cols));
+    } catch (e) {
+      $('mb').replaceChildren(...head, el('div', { style: 'padding:0 1.2rem 1.4rem' }, note('Could not load lineups', 'Please try again in a few minutes.')));
+    }
+  }
+  $('mc').onclick = () => $('md').close();
+  $('md').addEventListener('click', (e) => { if (e.target === $('md')) $('md').close(); });
+
+  async function renderTable() {
+    out.replaceChildren(...skel().slice(0, 3));
+    const t = TABLES.find((x) => x[0] === tableId), id = tableId;
+    try {
+      const r = await fetch('/api/standings/' + id + '/' + (t[2] || euSeason));
+      if (r.status === 503) return out.replaceChildren(note('Scores are not switched on yet', 'Check back soon.'));
+      if (!r.ok) throw new Error();
+      const data = await r.json();
+      if (id !== tableId || view !== 'tables') return;
+      if (!data.groups.length) return out.replaceChildren(note('No table available', 'This competition has no league table right now.'));
       const nodes = [];
       data.groups.forEach((g) => {
-        if (g.group) nodes.push(el('div', { className: 'grp', textContent: g.group.replace('_', ' ') }));
+        if (g.group) nodes.push(el('div', { className: 'grp', textContent: g.group }));
         const head = el('tr', {}, ...['#', 'Team', 'P', 'W', 'D', 'L', 'GD', 'Pts'].map((h) => el('th', { textContent: h })));
-        const body = g.table.map((t) => el('tr', {}, el('td', { textContent: t.position }),
-          el('td', { className: 't' }, el('div', {}, crest(t.team.crest), el('span', { textContent: t.team.name }))),
-          el('td', { textContent: t.played }), el('td', { textContent: t.won }), el('td', { textContent: t.draw }), el('td', { textContent: t.lost }),
-          el('td', { textContent: t.gd > 0 ? '+' + t.gd : t.gd }), el('td', {}, el('b', { textContent: t.points }))));
+        const body = g.table.map((x) => el('tr', {}, el('td', { textContent: x.position }),
+          el('td', { className: 't' }, el('div', {}, crest(x.team.crest), el('span', { textContent: x.team.name }))),
+          el('td', { textContent: x.played }), el('td', { textContent: x.won }), el('td', { textContent: x.draw }), el('td', { textContent: x.lost }),
+          el('td', { textContent: x.gd > 0 ? '+' + x.gd : x.gd }), el('td', {}, el('b', { textContent: x.points }))));
         nodes.push(el('div', { className: 'tw' }, el('table', {}, el('thead', {}, head), el('tbody', {}, ...body))));
       });
       out.replaceChildren(...nodes);
@@ -166,52 +246,54 @@
 
   function renderChips() {
     let items;
-    if (view === 'tables') items = Object.keys(NAMES).map((c) => [c, NAMES[c]]);
-    else {
-      const seen = new Map(); matches.forEach((m) => seen.set(m.competition.code, m.competition.name));
-      items = [['ALL', 'All'], ...seen];
-    }
-    chipsEl.hidden = items.length < 3 && view !== 'tables';
+    if (view === 'tables') items = TABLES.map((x) => [String(x[0]), x[1]]);
+    else { const seen = new Map(); matches.forEach((m) => seen.set(String(m.competition.id), m.competition.name)); items = [['ALL', 'All'], ...seen]; }
+    chipsEl.hidden = view === 'matches' && items.length < 3;
     chipsEl.replaceChildren(...items.map(([c, n]) => {
       const b = el('button', { className: 'chip', type: 'button', textContent: n });
-      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? tableComp : comp)));
-      b.onclick = () => { if (view === 'tables') tableComp = c; else comp = c; render(); };
+      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : comp)));
+      b.onclick = () => { if (view === 'tables') tableId = Number(c); else comp = c; render(); };
       return b;
     }));
   }
 
   function render() {
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.v === view)));
+    $('dn').hidden = view !== 'matches';
+    $('lab').textContent = labelFor();
+    $('prev').disabled = date <= addDays(TODAY, -14); $('next').disabled = date >= addDays(TODAY, 14);
     renderChips();
     if (view === 'tables') return renderTable();
-    if (!loaded) return out.replaceChildren(...(failed ? [failed] : [1, 2, 3, 4].map(() => el('div', { className: 'sk' }))));
     renderMatches();
   }
 
-  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; comp = 'ALL'; render(); }; });
-
   async function loadMatches() {
+    const my = ++loadId; state = 'loading'; comp = 'ALL'; matches = []; render();
     try {
-      const r = await fetch('/api/matches');
-      if (r.status === 503) { failed = note('Scores are not switched on yet', 'Check back soon.'); loaded = false; }
-      else if (!r.ok) throw new Error();
-      else { matches = await r.json(); loaded = true; failed = null; }
-    } catch (e) { if (!loaded) { failed = note('Could not load scores', 'The server may be waking up. Wait a few seconds and refresh.'); } }
-    if (view !== 'tables') render();
+      const r = await fetch('/api/matches?date=' + date);
+      if (my !== loadId) return;
+      if (r.status === 503) state = 'off'; else if (r.status === 400) state = 'far'; else if (!r.ok) state = 'error';
+      else { matches = await r.json(); state = 'ok'; }
+    } catch (e) { if (my !== loadId) return; state = 'error'; }
+    if (view === 'matches') render();
   }
+
+  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; render(); }; });
+  $('prev').onclick = () => { date = addDays(date, -1); loadMatches(); };
+  $('next').onclick = () => { date = addDays(date, 1); loadMatches(); };
+  $('today').onclick = () => { date = TODAY; loadMatches(); };
+  setInterval(() => { if (!document.hidden && view === 'matches' && date === TODAY && !$('md').open && state === 'ok') {
+    fetch('/api/matches?date=' + date).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 5 * 60000);
 
   // Ads appear only on this page, and only once ADSENSE_CLIENT is set on the server.
   function loadAds(client, slot) {
-    const s = el('script', { async: true, crossOrigin: 'anonymous', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-' + client });
-    document.head.append(s);
+    document.head.append(el('script', { async: true, crossOrigin: 'anonymous', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-' + client }));
     if (!slot) return; // no slot ID: Google's automatic ads decide placement
     ['ad-top', 'ad-bottom'].forEach((id) => {
       const ins = el('ins', { className: 'adsbygoogle' });
       ins.style.display = 'block';
-      ins.setAttribute('data-ad-client', 'ca-pub-' + client);
-      ins.setAttribute('data-ad-slot', slot);
-      ins.setAttribute('data-ad-format', 'auto');
-      ins.setAttribute('data-full-width-responsive', 'true');
+      ins.setAttribute('data-ad-client', 'ca-pub-' + client); ins.setAttribute('data-ad-slot', slot);
+      ins.setAttribute('data-ad-format', 'auto'); ins.setAttribute('data-full-width-responsive', 'true');
       $(id).append(el('small', { textContent: 'Advertisement' }), ins);
       try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
     });
@@ -224,7 +306,6 @@
     if (c.adsClient) loadAds(c.adsClient, c.adsSlot);
   }).catch(() => {});
   render(); loadMatches();
-  setInterval(() => { if (!document.hidden) loadMatches(); }, 60000);
 </script>
 </body>
 </html>
