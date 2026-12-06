@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Embed Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --chalk: #f2f4ef; --ink: #14201a; --muted: #5d6b62; --line: #cbd3c6;
+    --cobalt: #2346d8; --pitch: #0e1f17; --card: #fbfcf9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --chalk: #101a14; --ink: #eef2ea; --muted: #9aa99f; --line: #2b3a31;
+      --cobalt: #7f9bff; --pitch: #050c08; --card: #17231b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 1rem; }
+  body {
+    margin: 0; background: var(--chalk); color: var(--ink);
+    font-family: 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 2rem; border-bottom: 2px solid var(--ink); padding-bottom: .75rem; }
+  h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1; letter-spacing: -.03em; font-weight: 700; }
+  nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+  nav button {
+    background: none; border: 0; border-bottom: 2px solid transparent; padding: .25rem 0; cursor: pointer;
+    font: inherit; color: var(--muted);
+  }
+  nav button:hover { color: var(--ink); }
+  nav button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--cobalt); font-weight: 700; }
+  :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
+
+  #player { display: none; margin: 1.5rem 0 0; background: var(--pitch); border-radius: 6px; overflow: hidden; }
+  #player.open { display: block; }
+  .player-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .6rem .9rem; color: #eef2ea; }
+  .player-bar strong { font-weight: 500; }
+  .player-bar button { background: transparent; color: #eef2ea; border: 1px solid #4a5a50; border-radius: 4px; padding: .25rem .7rem; font: inherit; cursor: pointer; }
+  .frame { position: relative; aspect-ratio: 16 / 9; width: 100%; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .tile {
+    text-align: left; font: inherit; color: inherit; cursor: pointer;
+    background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--cobalt);
+    border-radius: 4px; padding: 1rem 1rem 1.1rem; min-height: 96px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: .75rem;
+  }
+  .tile:hover { border-color: var(--ink); border-left-color: var(--cobalt); }
+  .tile[aria-current="true"] { background: var(--ink); color: var(--chalk); }
+  .tile small { color: var(--muted); font-size: .85rem; }
+  .tile[aria-current="true"] small { color: var(--line); }
+  .tile span { font-size: 1.15rem; font-weight: 500; line-height: 1.25; }
+
+  .empty { margin-top: 2.5rem; padding: 2rem; border: 2px dashed var(--line); border-radius: 6px; max-width: 520px; }
+  .empty h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
+  .empty p { margin: 0; color: var(--muted); }
+  .empty a { color: var(--cobalt); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="site-name">Embed Hub</h1>
+    <nav id="filters" aria-label="Categories"></nav>
+  </header>
+
+  <section id="player" aria-label="Player">
+    <div class="player-bar"><strong id="player-title"></strong><button id="close" type="button">Close player</button></div>
+    <div class="frame" id="frame"></div>
+  </section>
+
+  <main id="grid"></main>
+</div>
+
+<script>
+  const grid = document.getElementById('grid');
+  const filters = document.getElementById('filters');
+  const player = document.getElementById('player');
+  const frame = document.getElementById('frame');
+  let links = [];
+  let activeCategory = 'All';
+  let activeId = null;
+
+  function el(tag, props = {}, ...kids) {
+    const node = Object.assign(document.createElement(tag), props);
+    kids.forEach((k) => node.append(k));
+    return node;
+  }
+
+  function renderFilters() {
+    const cats = ['All', ...new Set(links.map((l) => l.category))];
+    filters.replaceChildren(...cats.map((c) => {
+      const b = el('button', { type: 'button', textContent: c });
+      b.setAttribute('aria-pressed', String(c === activeCategory));
+      b.onclick = () => { activeCategory = c; render(); };
+      return b;
+    }));
+    filters.hidden = cats.length < 3;
+  }
+
+  function renderGrid() {
+    const shown = links.filter((l) => activeCategory === 'All' || l.category === activeCategory);
+    if (!links.length) {
+      grid.replaceChildren(el('div', { className: 'empty' },
+        el('h2', { textContent: 'Nothing here yet' }),
+        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
+      return;
+    }
+    grid.replaceChildren(...shown.map((l) => {
+      const t = el('button', { className: 'tile', type: 'button' },
+        el('small', { textContent: l.category }), el('span', { textContent: l.title }));
+      if (l.id === activeId) t.setAttribute('aria-current', 'true');
+      t.onclick = () => play(l);
+      return t;
+    }));
+  }
+
+  function render() { renderFilters(); renderGrid(); }
+
+  function play(l) {
+    activeId = l.id;
+    const f = el('iframe', { src: l.url, title: l.title, allowFullscreen: true, referrerPolicy: 'no-referrer' });
+    f.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture');
+    frame.replaceChildren(f);
+    document.getElementById('player-title').textContent = l.title;
+    player.classList.add('open');
+    player.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    renderGrid();
+  }
+
+  document.getElementById('close').onclick = () => {
+    frame.replaceChildren(); player.classList.remove('open'); activeId = null; renderGrid();
+  };
+
+  (async () => {
+    try {
+      const [cfg, data] = await Promise.all([
+        fetch('/api/config').then((r) => r.json()),
+        fetch('/api/links').then((r) => r.json()),
+      ]);
+      document.getElementById('site-name').textContent = cfg.siteName;
+      document.title = cfg.siteName;
+      links = data;
+    } catch (e) {
+      grid.textContent = 'Could not load links. Check that the server is running.';
+      return;
+    }
+    render();
+  })();
+</script>
+</body>
+</html>
