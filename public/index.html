@@ -41,7 +41,11 @@
   .brand { display: flex; align-items: center; gap: .7rem; font-weight: 700; font-size: 1.15rem; letter-spacing: -.02em; }
   .logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: var(--accent-ink);
     background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 20px -4px var(--glow); }
-  .navmeta { color: var(--muted); font-size: .88rem; }
+  .nav { display: flex; align-items: center; gap: 1.2rem; }
+  .nav a { color: var(--muted); text-decoration: none; font-weight: 500; padding: .2rem 0; border-bottom: 2px solid transparent; }
+  .nav a:hover { color: var(--text); } .nav a[aria-current] { color: var(--text); border-color: var(--accent); }
+  .navmeta { color: var(--muted); font-size: .88rem; padding-left: 1.2rem; border-left: 1px solid var(--line); }
+  .navmeta:empty { display: none; }
 
   .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2.5rem; align-items: center; padding: 3.2rem 0 1.5rem; }
   .pill { display: inline-flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 500; color: var(--muted);
@@ -140,7 +144,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand"><span class="logo" id="logo">E</span><span id="site-name">Embed Hub</span></div>
-    <span class="navmeta" id="navmeta"></span>
+    <nav class="nav"><a href="/" aria-current="page">Home</a><a href="/scores.html">Scores</a><span class="navmeta" id="navmeta"></span></nav>
   </div>
 </header>
 
