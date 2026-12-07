@@ -172,11 +172,18 @@ function spend() {
   return true;
 }
 
-// One shared cache plus a daily request budget keeps us inside the provider's limit however many visitors come.
-async function afFetch(key, ttl) {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.data;
+// Three layers protect the daily request limit: a memory cache, a copy saved in your database (so it survives the free server
+// sleeping), and a reserve so stadium-photo lookups can never use up the requests that scores and lineups need.
+const RESERVE = 30;
+const usedToday = () => (budget.day === todayStr() ? budget.used : 0);
+async function afFetch(key, ttl, low) {
+  const mem = cache.get(key);
+  if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
+  const saved = await store.getCover('af:' + key).catch(() => null);
+  if (saved && Date.now() - saved.at < saved.ttl) { cache.set(key, saved); return saved.data; }
+  const stale = mem || saved;
   try {
+    if (low && usedToday() >= DAILY_LIMIT - RESERVE) throw new Error('Request budget is reserved for scores and lineups');
     if (!spend()) throw new Error('Daily request budget used up');
     const r = await fetch(AF_BASE + key, { headers: { 'x-apisports-key': AF_KEY } });
     if (!r.ok) throw new Error('Data provider returned ' + r.status);
@@ -186,15 +193,17 @@ async function afFetch(key, ttl) {
     const errs = body.errors && (Array.isArray(body.errors) ? body.errors : Object.values(body.errors));
     if (errs && errs.length) throw new Error('Data provider said: ' + errs.join('; '));
     const rows = body.response || [];
-    cache.set(key, { data: rows, at: Date.now(), ttl: typeof ttl === 'function' ? ttl(rows) : ttl });
+    const entry = { data: rows, at: Date.now(), ttl: typeof ttl === 'function' ? ttl(rows) : ttl };
+    cache.set(key, entry);
+    store.setCover('af:' + key, entry).catch(() => {});
     return rows;
   } catch (e) {
-    if (hit) return hit.data; // better slightly old data than an error page
+    if (stale) return stale.data; // better slightly old data than an empty page
     throw e;
   }
 }
-function afGet(key, ttl) {
-  if (!inflight.has(key)) inflight.set(key, afFetch(key, ttl).finally(() => inflight.delete(key)));
+function afGet(key, ttl, low) {
+  if (!inflight.has(key)) inflight.set(key, afFetch(key, ttl, low).finally(() => inflight.delete(key)));
   return inflight.get(key);
 }
 
@@ -364,7 +373,7 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
     let found = null, failed = false;
     if (AF_KEY && !OTHER_SPORT.test(link.title + ' ' + link.category)) {
       try {
-        const rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5);
+        const rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5, true);
         const pick = pickTeam(rows, name);
         if (pick) found = { image: safeImage(pick.venue.image), venue: String(pick.venue.name || '').slice(0, 80), team: pick.team.name };
       } catch (e) { console.error(e.message); failed = true; }
