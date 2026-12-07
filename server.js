@@ -30,14 +30,23 @@ if (DATABASE_URL) {
   pool.on('error', (e) => console.error('Database connection dropped (it will reconnect):', e.message));
   store = {
     name: 'Postgres database',
-    init: () => pool.query(
-      `CREATE TABLE IF NOT EXISTS links (
-         id TEXT PRIMARY KEY,
-         title TEXT NOT NULL,
-         category TEXT NOT NULL,
-         url TEXT NOT NULL,
-         added TIMESTAMPTZ NOT NULL DEFAULT now()
-       )`),
+    init: async () => {
+      await pool.query(
+        `CREATE TABLE IF NOT EXISTS links (
+           id TEXT PRIMARY KEY,
+           title TEXT NOT NULL,
+           category TEXT NOT NULL,
+           url TEXT NOT NULL,
+           added TIMESTAMPTZ NOT NULL DEFAULT now()
+         )`);
+      await pool.query('CREATE TABLE IF NOT EXISTS covers (key TEXT PRIMARY KEY, data TEXT NOT NULL)');
+    },
+    getCover: async (k) => {
+      const r = await pool.query('SELECT data FROM covers WHERE key = $1', [k]);
+      return r.rows[0] ? JSON.parse(r.rows[0].data) : null;
+    },
+    setCover: (k, v) => pool.query(
+      'INSERT INTO covers (key, data) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET data = $2', [k, JSON.stringify(v)]),
     list: async () => (await pool.query(
       'SELECT id, title, category, url, added FROM links ORDER BY added DESC')).rows,
     add: (l) => pool.query(
@@ -52,6 +61,12 @@ if (DATABASE_URL) {
   store = {
     name: 'local file data/links.json (links are lost on free hosts; set DATABASE_URL)',
     init: async () => fs.mkdirSync(path.dirname(FILE), { recursive: true }),
+    getCover: async (k) => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'covers.json'), 'utf8'))[k] || null; } catch { return null; } },
+    setCover: async (k, v) => {
+      const f = path.join(path.dirname(FILE), 'covers.json');
+      let all = {}; try { all = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+      all[k] = v; fs.writeFileSync(f, JSON.stringify(all));
+    },
     list: async () => read(),
     add: async (l) => write([l, ...read()]),
     remove: async (id) => {
@@ -289,6 +304,43 @@ app.get('/api/highlights', wrap(async (_req, res) => {
     }
   }
   res.json(hl.data);
+}));
+
+// ---------- Stadium covers for link cards (from API-Football team data) ----------
+// "Arsenal vs Chelsea - Premier League LIVE HD"  ->  "Arsenal" (the first team named is treated as the home side).
+function parseHomeTeam(title) {
+  const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/^[^:]{2,40}:\s*/, '');
+  const parts = t.split(/\s+(?:vs\.?|v|x|-|\u2013|\u2014)\s+/i);
+  if (parts.length < 2) return null;
+  const name = parts[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(live|hd|watch|stream|streaming|full|match|free)\b/gi, ' ')
+    .replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  return name.length >= 3 ? name : null;
+}
+const cleanName = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|afc|cf|sc)\b/g, '').replace(/[^a-z0-9]/g, '');
+function pickTeam(rows, name) {
+  const want = cleanName(name);
+  const ok = rows.filter((r) => r.venue && r.venue.image && r.team && !r.team.national);
+  return ok.find((r) => cleanName(r.team.name) === want) || ok.find((r) => cleanName(r.team.name).startsWith(want) && !/(w|women|u\d+)$/.test(cleanName(r.team.name))) || null;
+}
+
+app.get('/api/cover/:id', wrap(async (req, res) => {
+  const none = () => res.json({ image: null });
+  const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
+  const name = link && AF_KEY ? parseHomeTeam(link.title) : null;
+  if (!name) return none();
+  const key = name.toLowerCase();
+  let hit = await store.getCover(key);
+  if (!hit) {
+    let rows;
+    try { rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5); } catch (e) { console.error(e.message); return none(); }
+    const pick = pickTeam(rows, name);
+    const safe = pick && /^https:\/\/[\w.-]+\/[\w./-]+$/.test(pick.venue.image) ? pick.venue.image : null;
+    hit = { image: safe, venue: safe ? String(pick.venue.name || '').slice(0, 80) : null, team: safe ? pick.team.name : null };
+    await store.setCover(key, hit); // remembered, so each team costs one request only once
+  }
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.json(hit);
 }));
 
 // ---------- Start ----------
