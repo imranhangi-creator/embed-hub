@@ -96,7 +96,7 @@ const app = express();
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config']);
+  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights']);
   app.use((req, res, next) => {
     if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
@@ -255,6 +255,40 @@ app.get('/api/standings/:league/:season', wrap(async (req, res) => {
     }));
     res.json({ competition: lg ? lg.name : '', groups });
   } catch (e) { console.error(e.message); res.status(502).json({ error: 'unavailable' }); }
+}));
+
+// ---------- Highlights (official embeds from ScoreBat) ----------
+const SB_TOKEN = process.env.SCOREBAT_TOKEN;
+const SB_URL = process.env.SCOREBAT_URL || 'https://www.scorebat.com/video-api/v3/feed/';
+let hl = { at: 0, data: [] };
+
+// Keep only video players hosted by ScoreBat itself, and rebuild the data so nothing else from the feed reaches your page.
+function cleanHighlight(it) {
+  const videos = (it.videos || []).map((v) => {
+    const m = String(v.embed || '').match(/src\s*=\s*['"]([^'"]+)['"]/i);
+    return m && /^https:\/\/www\.scorebat\.com\/embed\//.test(m[1]) ? { title: String(v.title || 'Highlights').slice(0, 100), src: m[1] } : null;
+  }).filter(Boolean);
+  if (!videos.length) return null;
+  const comp = it.competition && typeof it.competition === 'object' ? it.competition.name : it.competition;
+  return { title: String(it.title || '').slice(0, 150), date: it.date || null, competition: comp ? String(comp).slice(0, 80) : '', videos };
+}
+
+app.get('/api/highlights', wrap(async (_req, res) => {
+  if (!SB_TOKEN) return res.status(503).json({ error: 'not_configured' });
+  if (Date.now() - hl.at > 15 * 60 * 1000) {
+    try {
+      const r = await fetch(`${SB_URL}?token=${encodeURIComponent(SB_TOKEN)}`);
+      if (!r.ok) throw new Error('Highlights provider returned ' + r.status);
+      const body = await r.json();
+      const items = Array.isArray(body) ? body : body.response || [];
+      hl = { at: Date.now(), data: items.map(cleanHighlight).filter(Boolean) };
+    } catch (e) {
+      console.error(e.message);
+      hl.at = Date.now() - 10 * 60 * 1000; // try again in about 5 minutes
+      if (!hl.data.length) return res.status(502).json({ error: 'unavailable' });
+    }
+  }
+  res.json(hl.data);
 }));
 
 // ---------- Start ----------
