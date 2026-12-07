@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>IMRANS STREAM</title>
+<title>Embed Hub</title>
+<meta name="description" content="Football scores, fixtures, lineups, player ratings and highlights, plus a hand-picked collection of links, all in one place.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Embed Hub">
+<meta property="og:description" content="Football scores, fixtures, lineups, player ratings and highlights, plus a hand-picked collection of links, all in one place.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
@@ -154,7 +158,7 @@
   <section class="hero">
     <div>
       <span class="pill"><i class="dot"></i><span id="pill">Loading</span></span>
-      <h1 id="headline">IMRANS STREAM</h1>
+      <h1 id="headline">Embed Hub</h1>
       <p class="lede">Choose anything below and it opens right here on the page.</p>
       <div class="search">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -187,7 +191,7 @@
   const $ = (id) => document.getElementById(id);
   const grid = $('grid'), chips = $('chips'), player = $('player'), frame = $('frame');
   const PLAY = (n) => '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-  let links = [], category = 'All', query = '', activeId = null, siteName = 'IMRANS STREAM';
+  let links = [], category = 'All', query = '', activeId = null, siteName = 'Embed Hub';
 
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
   const hue = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
