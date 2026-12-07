@@ -185,7 +185,7 @@
   <main id="grid" aria-live="polite"></main>
 </div>
 
-<footer><div class="wrap"><span id="foot"></span><span>Pick a card to start</span></div></footer>
+<footer><div class="wrap"><span id="foot"></span><span>Stadium photos via API-Football and TheSportsDB</span></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -207,6 +207,42 @@
     return d < 30 ? d + (d === 1 ? ' day ago' : ' days ago') : new Date(iso).toLocaleDateString();
   };
   const isNew = (iso) => Date.now() - new Date(iso) < 48 * 3600 * 1000;
+  // ----- Sport covers: line-art pitches and courts drawn in the browser, picked from the words in each title -----
+  const SPORTS = [
+    ['nfl', /\b(nfl|american football|super bowl|ncaa football)\b/], ['basketball', /\b(basketball|nba|wnba|euroleague|fiba)\b/],
+    ['tennis', /\b(tennis|atp|wta|wimbledon|roland garros|us open|australian open)\b/], ['rugby', /\b(rugby|six nations|super rugby|springboks|all blacks)\b/],
+    ['cricket', /\b(cricket|ipl|t20|odi|ashes|test match)\b/], ['baseball', /\b(baseball|mlb)\b/], ['hockey', /\b(nhl|ice hockey|hockey)\b/],
+    ['motor', /\b(formula 1|formula one|f1|grand prix|motogp|nascar|indycar|rally)\b/], ['combat', /\b(ufc|mma|boxing|bellator|fight night)\b/],
+    ['volleyball', /\bvolleyball\b/], ['golf', /\b(golf|pga|masters)\b/], ['cycling', /\b(cycling|tour de france|giro)\b/],
+    ['athletics', /\b(athletics|olympics|marathon|diamond league)\b/],
+    ['soccer', /\b(football|soccer|league|cup|fifa|uefa|caf|afcon|vs|v)\b/],
+  ];
+  const HUES = { soccer: 145, basketball: 24, tennis: 75, rugby: 355, cricket: 200, nfl: 215, baseball: 40, hockey: 190, motor: 8, combat: 340, volleyball: 48, golf: 120, cycling: 280, athletics: 15 };
+  const LINES = {
+    soccer: '<rect x="12" y="12" width="296" height="156"/><path d="M160 12V168"/><circle cx="160" cy="90" r="26"/><rect x="12" y="52" width="46" height="76"/><rect x="262" y="52" width="46" height="76"/><rect x="12" y="72" width="18" height="36"/><rect x="290" y="72" width="18" height="36"/>',
+    basketball: '<rect x="12" y="12" width="296" height="156"/><path d="M160 12V168"/><circle cx="160" cy="90" r="24"/><rect x="12" y="58" width="60" height="64"/><rect x="248" y="58" width="60" height="64"/><path d="M72 62A28 28 0 0 1 72 118"/><path d="M248 62A28 28 0 0 0 248 118"/>',
+    tennis: '<rect x="30" y="20" width="260" height="140"/><rect x="30" y="42" width="260" height="96"/><path d="M160 20V160"/><path d="M95 42V138M225 42V138"/><path d="M95 90H225"/>',
+    rugby: '<rect x="12" y="20" width="296" height="140"/><path d="M52 20V160M268 20V160M106 20V160M160 20V160M214 20V160"/><path d="M4 70V110M4 90H20M316 70V110M316 90H300"/>',
+    cricket: '<ellipse cx="160" cy="90" rx="140" ry="76"/><ellipse cx="160" cy="90" rx="96" ry="50"/><rect x="146" y="40" width="28" height="100"/><path d="M146 46H174M146 134H174"/>',
+    nfl: '<rect x="12" y="20" width="296" height="140"/><path d="M52 20V160M268 20V160M100 20V160M130 20V160M160 20V160M190 20V160M220 20V160"/>',
+    baseball: '<path d="M160 20L280 100L160 168L40 100Z"/><circle cx="160" cy="100" r="14"/><path d="M160 168V100"/><path d="M40 100A140 140 0 0 1 280 100"/>',
+    hockey: '<rect x="12" y="20" width="296" height="140" rx="40"/><path d="M160 20V160"/><circle cx="160" cy="90" r="22"/><path d="M96 20V160M224 20V160"/><circle cx="62" cy="62" r="14"/><circle cx="62" cy="118" r="14"/><circle cx="258" cy="62" r="14"/><circle cx="258" cy="118" r="14"/>',
+    motor: '<path d="M60 130C20 130 20 60 70 55C110 50 120 90 160 88C200 86 190 30 240 32C300 34 300 130 240 134C200 138 120 140 60 130Z" stroke-width="14" stroke-opacity=".18"/><path d="M60 130C20 130 20 60 70 55C110 50 120 90 160 88C200 86 190 30 240 32C300 34 300 130 240 134C200 138 120 140 60 130Z" stroke-dasharray="6 8"/>',
+    combat: '<path d="M110 20H210L290 70V110L210 160H110L30 110V70Z"/><path d="M130 50H190L240 80V100L190 130H130L80 100V80Z"/>',
+    volleyball: '<rect x="30" y="30" width="260" height="120"/><path d="M160 20V160"/><path d="M110 30V150M210 30V150"/>',
+    golf: '<circle cx="220" cy="130" r="40"/><circle cx="220" cy="130" r="8"/><path d="M220 130V40"/><path d="M220 40L262 56L220 72Z"/><path d="M0 160C80 140 120 150 180 160"/>',
+    cycling: '<circle cx="110" cy="110" r="40"/><circle cx="220" cy="110" r="40"/><path d="M110 110L150 60H190L220 110M150 60L130 110H170L190 60"/>',
+    athletics: '<rect x="30" y="30" width="260" height="120" rx="60"/><rect x="60" y="52" width="200" height="76" rx="38"/><path d="M160 30V52"/>',
+  };
+  const sportOf = (l) => { const t = (l.title + ' ' + l.category).toLowerCase(); const m = SPORTS.find(([, re]) => re.test(t)); return m ? m[0] : null; };
+  const sportArt = (k, h) => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(' + h + ' 70% 42%)"/><stop offset="1" stop-color="hsl(' + (h + 40) + ' 75% 18%)"/></linearGradient></defs><rect width="320" height="180" fill="url(#g)"/><g fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' + LINES[k] + '</g></svg>');
+  function paintSport(node, l) {
+    const k = sportOf(l), a = node.querySelector('.art');
+    if (!k || !a) return;
+    a.style.backgroundImage = 'linear-gradient(to top, rgba(0,0,0,.45), rgba(0,0,0,0) 55%), url("' + sportArt(k, (HUES[k] + hue(l.title) % 24) % 360) + '")';
+    node.classList.add('has-photo');
+  }
+
   // Stadium photos: the server works out the home team from each title and returns its stadium picture, if it finds one.
   const covers = {};
   function paint(node, url) {
@@ -246,6 +282,7 @@
         el('h2', { textContent: l.title }), el('p', { textContent: l.category + ' \u00b7 ' + ago(l.added) })));
     spot.setAttribute('aria-label', 'Open ' + l.title);
     spot.dataset.id = l.id;
+    paintSport(spot, l);
     if (covers[l.id]) paint(spot, covers[l.id]);
     spot.onclick = () => play(l);
   }
@@ -285,6 +322,7 @@
         el('span', { className: 'meta', textContent: 'Added ' + ago(l.added) }));
       const card = el('button', { className: 'card', type: 'button' }, thumb, body);
       card.dataset.id = l.id;
+      paintSport(card, l);
       if (covers[l.id]) paint(card, covers[l.id]);
       card.style.setProperty('--i', Math.min(i, 12));
       card.setAttribute('aria-label', 'Open ' + l.title);
