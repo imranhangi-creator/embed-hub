@@ -111,7 +111,7 @@ const app = express();
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights']);
+  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml']);
   app.use((req, res, next) => {
     if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
@@ -342,6 +342,21 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=86400');
   res.json(hit);
 }));
+
+// ---------- Search engine files (built from whatever address the visitor used, so they work with your own domain) ----------
+const siteBase = (req) => {
+  const host = req.get('host') || 'localhost';
+  return (/^(localhost|127\.0\.0\.1)/.test(host) ? 'http://' : 'https://') + host;
+};
+app.get('/robots.txt', (req, res) => {
+  res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /admin.html\n\nSitemap: ${siteBase(req)}/sitemap.xml\n`);
+});
+app.get('/sitemap.xml', (req, res) => {
+  const pages = SCORES_ONLY ? ['/', '/privacy.html'] : ['/', '/scores.html', '/privacy.html'];
+  const day = new Date().toISOString().slice(0, 10);
+  const urls = pages.map((p) => `  <url><loc>${siteBase(req)}${p}</loc><lastmod>${day}</lastmod></url>`).join('\n');
+  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+});
 
 // ---------- Start ----------
 store.init()
