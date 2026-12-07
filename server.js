@@ -306,38 +306,76 @@ app.get('/api/highlights', wrap(async (_req, res) => {
   res.json(hl.data);
 }));
 
-// ---------- Stadium covers for link cards (from API-Football team data) ----------
-// "Arsenal vs Chelsea - Premier League LIVE HD"  ->  "Arsenal" (the first team named is treated as the home side).
+// ---------- Stadium covers for link cards ----------
+// Works out the home team from a link's title, then finds a photo of its stadium or arena:
+//   football          -> API-Football team data first
+//   every other sport -> TheSportsDB (NBA, NFL, MLB, NHL, rugby and more); football falls back to it too
+const TSDB_KEY = process.env.THESPORTSDB_KEY || '3'; // '3' is TheSportsDB's free test key; a supporter key unlocks full use
+const TSDB_URL = process.env.THESPORTSDB_URL || `https://www.thesportsdb.com/api/v1/json/${TSDB_KEY}`;
+const OTHER_SPORT = /\b(nfl|american football|super bowl|basketball|nba|wnba|euroleague|rugby|baseball|mlb|nhl|hockey|cricket|volleyball|handball|afl|nrl)\b/i;
+const IMAGE_HOSTS = new Set(['media.api-sports.io', 'www.thesportsdb.com', 'r2.thesportsdb.com']);
+const safeImage = (u) => {
+  try { const x = new URL(u); return x.protocol === 'https:' && IMAGE_HOSTS.has(x.hostname) && /^[\w./-]+$/.test(x.pathname) ? x.origin + x.pathname : null; } catch { return null; }
+};
+const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|nba|nfl|mlb|nhl|wnba|ufc|today|tonight)\b/gi;
+
+// "Arsenal vs Chelsea - LIVE HD" -> "Arsenal"      "Celtics @ Pacers NBA" -> "Pacers" (US style: away @ home)
 function parseHomeTeam(title) {
   const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/^[^:]{2,40}:\s*/, '');
-  const parts = t.split(/\s+(?:vs\.?|v|x|-|\u2013|\u2014)\s+/i);
-  if (parts.length < 2) return null;
-  const name = parts[0].normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\b(live|hd|watch|stream|streaming|full|match|free)\b/gi, ' ')
-    .replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  let name;
+  const at = t.split(/\s@\s/);
+  if (at.length === 2) name = at[1].split(/\s[-|\u2013\u2014]\s/)[0];
+  else {
+    const parts = t.split(/\s+(?:vs\.?|v|x|-|\u2013|\u2014)\s+/i);
+    if (parts.length < 2) return null;
+    name = parts[0];
+  }
+  name = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(NOISE, ' ').replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
   return name.length >= 3 ? name : null;
 }
 const cleanName = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|afc|cf|sc)\b/g, '').replace(/[^a-z0-9]/g, '');
-function pickTeam(rows, name) {
+
+function pickTeam(rows, name) { // API-Football
   const want = cleanName(name);
-  const ok = rows.filter((r) => r.venue && r.venue.image && r.team && !r.team.national);
+  const ok = rows.filter((r) => r.venue && safeImage(r.venue.image) && r.team && !r.team.national);
   return ok.find((r) => cleanName(r.team.name) === want) || ok.find((r) => cleanName(r.team.name).startsWith(want) && !/(w|women|u\d+)$/.test(cleanName(r.team.name))) || null;
+}
+
+async function sportsDbLookup(name) { // TheSportsDB
+  const r = await fetch(`${TSDB_URL}/searchteams.php?t=${encodeURIComponent(name)}`);
+  if (!r.ok) throw new Error('TheSportsDB returned ' + r.status);
+  const body = await r.json();
+  const want = cleanName(name);
+  const ok = (body.teams || []).filter((t) => safeImage(t.strStadiumThumb));
+  const pick = ok.find((t) => cleanName(t.strTeam) === want) ||
+    (want.length >= 5 ? ok.find((t) => t.strGender !== 'Female' && cleanName(t.strTeam).includes(want)) : null);
+  return pick ? { image: safeImage(pick.strStadiumThumb), venue: String(pick.strStadium || '').slice(0, 80), team: pick.strTeam } : null;
 }
 
 app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
-  const name = link && AF_KEY ? parseHomeTeam(link.title) : null;
+  const name = link ? parseHomeTeam(link.title) : null;
   if (!name) return none();
   const key = name.toLowerCase();
   let hit = await store.getCover(key);
+  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry old misses every few days
   if (!hit) {
-    let rows;
-    try { rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5); } catch (e) { console.error(e.message); return none(); }
-    const pick = pickTeam(rows, name);
-    const safe = pick && /^https:\/\/[\w.-]+\/[\w./-]+$/.test(pick.venue.image) ? pick.venue.image : null;
-    hit = { image: safe, venue: safe ? String(pick.venue.name || '').slice(0, 80) : null, team: safe ? pick.team.name : null };
-    await store.setCover(key, hit); // remembered, so each team costs one request only once
+    let found = null, failed = false;
+    if (AF_KEY && !OTHER_SPORT.test(link.title + ' ' + link.category)) {
+      try {
+        const rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5);
+        const pick = pickTeam(rows, name);
+        if (pick) found = { image: safeImage(pick.venue.image), venue: String(pick.venue.name || '').slice(0, 80), team: pick.team.name };
+      } catch (e) { console.error(e.message); failed = true; }
+    }
+    if (!found) {
+      try { found = await sportsDbLookup(name); } catch (e) { console.error(e.message); failed = true; }
+    }
+    if (!found && failed) return none(); // a lookup problem is not remembered as "no photo"
+    hit = found || { image: null };
+    hit.at = Date.now();
+    await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
   res.json(hit);
