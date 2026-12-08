@@ -72,6 +72,7 @@
     <div class="btns" style="margin-top:.9rem">
       <button id="runOne" type="button" style="margin:0">Run</button>
       <button id="runAll" class="alt" type="button">Run all 9 examples</button>
+      <button id="runPitch" class="alt" type="button">Run PitchAPI samples</button>
       <button id="copyOut" class="alt" type="button">Copy result</button>
     </div>
     <pre id="sample">Nothing yet. Press Run, or Run all 9 examples.</pre>
@@ -178,9 +179,17 @@
     sampleBox.textContent = await runSample(document.getElementById('ep').value, document.getElementById('eq').value);
   };
   document.getElementById('runAll').onclick = async () => {
+    if (!confirm('This uses ' + PRESETS.length + ' of your API requests. Continue?')) return;
     let all = '';
     for (const [p, q] of PRESETS) { sampleBox.textContent = all + '\nRunning ' + p + '...'; all += (await runSample(p, q)) + '\n'; }
     sampleBox.textContent = all;
+  };
+  document.getElementById('runPitch').onclick = async () => {
+    sampleBox.textContent = 'Running... this takes about 10 seconds.';
+    try {
+      const r = await api('/api/admin/pitch-samples', { method: 'POST', body: '{}' });
+      sampleBox.textContent = r.blocks.map((b) => '=== ' + b.url + '  (HTTP ' + b.status + ') ===\n' + b.sample + '\n').join('\n');
+    } catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
   };
   document.getElementById('copyOut').onclick = async () => {
     try { await navigator.clipboard.writeText(sampleBox.textContent); say('Copied. Paste it in your chat message.', 'ok'); }
