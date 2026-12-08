@@ -136,7 +136,7 @@
   <div id="ml"></div>
 </dialog>
 
-<footer><div class="wrap">Football data provided by API-Football. Highlights provided by ScoreBat from official sources. Scores refresh every few minutes and lineups appear shortly before kickoff. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
+<footer><div class="wrap">Football data provided by PitchAPI and API-Football. Highlights provided by ScoreBat from official sources. Scores refresh every few minutes and lineups appear shortly before kickoff. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -258,10 +258,10 @@
       if (!data.teams.length) { $('ml').replaceChildren(el('div', { style: 'padding:0 1.2rem 1.4rem' }, note('Lineups not out yet', 'Lineups usually appear 20 to 40 minutes before kickoff, when the competition covers them.'))); return; }
       const all = data.teams.flatMap((t) => [...t.startXI, ...t.subs]).map((p) => p.rating).filter((v) => v != null);
       const top = DONE.includes(m.status) && all.length ? Math.max(...all) : null;
-      const cols = data.teams.map((t) => el('div', {}, el('h3', {}, crest(t.team.crest), t.team.name),
-        el('small', { textContent: [t.formation && 'Formation ' + t.formation, t.coach && 'Coach ' + t.coach].filter(Boolean).join(' \u00b7 ') }),
+      const cols = data.teams.map((t) => { const tm = t.side === 'home' ? m.home : t.side === 'away' ? m.away : t.team; return el('div', {}, el('h3', {}, crest(tm.crest), tm.name),
+        el('small', { textContent: [t.formation && 'Formation ' + t.formation, t.coach && 'Coach ' + t.coach, t.predicted && 'Predicted lineup'].filter(Boolean).join(' \u00b7 ') }),
         el('h4', { textContent: 'Starting XI' }), el('ul', { className: 'pl' }, ...t.startXI.map((p) => playerLi(p, top))),
-        ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top)))] : [])));
+        ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top)))] : [])); });
       $('ml').replaceChildren(el('div', { className: 'cols' }, ...cols));
     } catch (e) {
       if (d.dataset.id === myId) $('ml').replaceChildren(el('div', { style: 'padding:0 1.2rem 1.4rem' }, note('Could not load lineups', 'Please try again in a few minutes.')));
