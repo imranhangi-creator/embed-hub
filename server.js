@@ -315,20 +315,16 @@ app.get('/api/highlights', wrap(async (_req, res) => {
   res.json(hl.data);
 }));
 
-// ---------- Stadium covers for link cards ----------
-// Works out the home team from a link's title, then finds a photo of its stadium or arena:
-//   football          -> API-Football team data first
-//   every other sport -> TheSportsDB (NBA, NFL, MLB, NHL, rugby and more); football falls back to it too
-const TSDB_KEY = process.env.THESPORTSDB_KEY || '3'; // '3' is TheSportsDB's free test key; a supporter key unlocks full use
-const TSDB_URL = process.env.THESPORTSDB_URL || `https://www.thesportsdb.com/api/v1/json/${TSDB_KEY}`;
-const OTHER_SPORT = /\b(nfl|american football|super bowl|basketball|nba|wnba|euroleague|rugby|baseball|mlb|nhl|hockey|cricket|volleyball|handball|afl|nrl)\b/i;
-const IMAGE_HOSTS = new Set(['media.api-sports.io', 'www.thesportsdb.com', 'r2.thesportsdb.com']);
+// ---------- Stadium covers for link cards (football stadium photos from API-Football) ----------
+// Works out the home team from a link's title, then looks up its stadium photo.
+const OTHER_SPORT = /\b(nfl|american football|super bowl|basketball|nba|wnba|euroleague|rugby|baseball|mlb|nhl|hockey|cricket|volleyball|handball|afl|nrl|tennis|golf|ufc|mma|boxing|formula 1|f1|motogp)\b/i;
+const IMAGE_HOSTS = new Set(['media.api-sports.io']);
 const safeImage = (u) => {
   try { const x = new URL(u); return x.protocol === 'https:' && IMAGE_HOSTS.has(x.hostname) && /^[\w./-]+$/.test(x.pathname) ? x.origin + x.pathname : null; } catch { return null; }
 };
-const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|nba|nfl|mlb|nhl|wnba|ufc|today|tonight)\b/gi;
+const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|today|tonight)\b/gi;
 
-// "Arsenal vs Chelsea - LIVE HD" -> "Arsenal"      "Celtics @ Pacers NBA" -> "Pacers" (US style: away @ home)
+// "Arsenal vs Chelsea - LIVE HD" -> "Arsenal"      "Chelsea @ Arsenal" -> "Arsenal" (away @ home)
 function parseHomeTeam(title) {
   const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/^[^:]{2,40}:\s*/, '');
   let name;
@@ -344,50 +340,31 @@ function parseHomeTeam(title) {
 }
 const cleanName = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|afc|cf|sc)\b/g, '').replace(/[^a-z0-9]/g, '');
 
-function pickTeam(rows, name) { // API-Football
+function pickTeam(rows, name) {
   const want = cleanName(name);
   const ok = rows.filter((r) => r.venue && safeImage(r.venue.image) && r.team && !r.team.national);
   return ok.find((r) => cleanName(r.team.name) === want) || ok.find((r) => cleanName(r.team.name).startsWith(want) && !/(w|women|u\d+)$/.test(cleanName(r.team.name))) || null;
 }
 
-async function sportsDbLookup(name) { // TheSportsDB
-  const r = await fetch(`${TSDB_URL}/searchteams.php?t=${encodeURIComponent(name)}`);
-  if (!r.ok) throw new Error('TheSportsDB returned ' + r.status);
-  const body = await r.json();
-  const want = cleanName(name);
-  const ok = (body.teams || []).filter((t) => safeImage(t.strStadiumThumb));
-  const pick = ok.find((t) => cleanName(t.strTeam) === want) ||
-    (want.length >= 5 ? ok.find((t) => t.strGender !== 'Female' && cleanName(t.strTeam).includes(want)) : null);
-  return pick ? { image: safeImage(pick.strStadiumThumb), venue: String(pick.strStadium || '').slice(0, 80), team: pick.strTeam } : null;
-}
-
 app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
-  const name = link ? parseHomeTeam(link.title) : null;
+  const name = link && AF_KEY && !OTHER_SPORT.test(link.title + ' ' + link.category) ? parseHomeTeam(link.title) : null;
   if (!name) return none();
   const key = name.toLowerCase();
   let hit = await store.getCover(key);
+  if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops any photo saved from a source that is no longer used
   if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry old misses every few days
   if (!hit) {
-    let found = null, failed = false;
-    if (AF_KEY && !OTHER_SPORT.test(link.title + ' ' + link.category)) {
-      try {
-        const rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5, true);
-        const pick = pickTeam(rows, name);
-        if (pick) found = { image: safeImage(pick.venue.image), venue: String(pick.venue.name || '').slice(0, 80), team: pick.team.name };
-      } catch (e) { console.error(e.message); failed = true; }
-    }
-    if (!found) {
-      try { found = await sportsDbLookup(name); } catch (e) { console.error(e.message); failed = true; }
-    }
-    if (!found && failed) return none(); // a lookup problem is not remembered as "no photo"
-    hit = found || { image: null };
+    let rows;
+    try { rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5, true); } catch (e) { console.error(e.message); return none(); }
+    const pick = pickTeam(rows, name);
+    hit = pick ? { image: safeImage(pick.venue.image), venue: String(pick.venue.name || '').slice(0, 80), team: pick.team.name } : { image: null };
     hit.at = Date.now();
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
-  res.json(hit);
+  res.json(hit.image ? hit : { image: null });
 }));
 
 // ---------- Search engine files (built from whatever address the visitor used, so they work with your own domain) ----------
