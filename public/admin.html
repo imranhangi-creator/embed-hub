@@ -31,6 +31,7 @@
   li div { min-width: 0; } li strong, li small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   li small { color: var(--muted); }
   #panel { display: none; }
+  pre { white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: .7rem; font-size: .8rem; }
 </style>
 </head>
 <body>
@@ -60,6 +61,20 @@
 
     <h2>Current links</h2>
     <ul id="list"></ul>
+
+    <h2>API tester (RapidAPI)</h2>
+    <p class="hint">Runs the football API from your server and shows a short sample of what it returns, ready to copy. It needs <b>RAPIDAPI_KEY</b> in Render's Environment.</p>
+    <label for="ep">Endpoint name</label>
+    <input id="ep" list="eplist" placeholder="football-get-all-leagues" autocomplete="off">
+    <datalist id="eplist"></datalist>
+    <label for="eq">Parameters</label>
+    <input id="eq" placeholder="leagueid=47" autocomplete="off">
+    <div class="btns" style="margin-top:.9rem">
+      <button id="runOne" type="button" style="margin:0">Run</button>
+      <button id="runAll" class="alt" type="button">Run all 9 examples</button>
+      <button id="copyOut" class="alt" type="button">Copy result</button>
+    </div>
+    <pre id="sample">Nothing yet. Press Run, or Run all 9 examples.</pre>
   </div>
   <p id="msg" role="status"></p>
 </div>
@@ -140,6 +155,36 @@
       say('Link added. It is live on the home page.', 'ok');
       refresh();
     } catch (err) { say(err.message, 'err'); }
+  };
+
+  // ----- API tester -----
+  const PRESETS = [
+    ['football-get-all-leagues', 'page=1'], ['football-get-awayteam-lineup', 'eventid=4732619'], ['football-get-list-player', 'teamid=108'],
+    ['football-get-match-event-all-stats', 'eventid=4732619'], ['football-get-standing-all', 'leagueid=572'],
+    ['football-get-top-players-by-rating', 'leagueid=47'], ['football-get-trendingnews', ''],
+    ['football-event-odds', 'eventid=4621624&countrycode=BR'], ['football-get-all-rounds', 'leagueid=47'],
+  ];
+  const sampleBox = document.getElementById('sample');
+  PRESETS.forEach(([p]) => { const o = document.createElement('option'); o.value = p; document.getElementById('eplist').append(o); });
+  document.getElementById('ep').addEventListener('change', (e) => { const m = PRESETS.find(([p]) => p === e.target.value.trim()); if (m) document.getElementById('eq').value = m[1]; });
+  async function runSample(path, query) {
+    try {
+      const r = await api('/api/admin/rapid-sample', { method: 'POST', body: JSON.stringify({ path, query }) });
+      return '=== ' + r.url + '  (HTTP ' + r.status + (r.remaining ? ', requests left: ' + r.remaining : '') + ') ===\n' + r.sample + '\n';
+    } catch (e) { return '=== /' + path + (query ? '?' + query : '') + ' ===\nERROR: ' + e.message + '\n'; }
+  }
+  document.getElementById('runOne').onclick = async () => {
+    sampleBox.textContent = 'Running...';
+    sampleBox.textContent = await runSample(document.getElementById('ep').value, document.getElementById('eq').value);
+  };
+  document.getElementById('runAll').onclick = async () => {
+    let all = '';
+    for (const [p, q] of PRESETS) { sampleBox.textContent = all + '\nRunning ' + p + '...'; all += (await runSample(p, q)) + '\n'; }
+    sampleBox.textContent = all;
+  };
+  document.getElementById('copyOut').onclick = async () => {
+    try { await navigator.clipboard.writeText(sampleBox.textContent); say('Copied. Paste it in your chat message.', 'ok'); }
+    catch (e) { const r = document.createRange(); r.selectNodeContents(sampleBox); const s = getSelection(); s.removeAllRanges(); s.addRange(r); say('Press Ctrl + C to copy the selected text.', 'ok'); }
   };
 
   if (key) unlock();
