@@ -207,6 +207,129 @@ function afGet(key, ttl, low) {
   return inflight.get(key);
 }
 
+// ---------- PitchAPI: main source for match lists, lineups and ratings (API-Football below is the backup) ----------
+const PA_KEY = process.env.PITCHAPI_KEY;
+const PA_BASE = process.env.PITCHAPI_URL || 'https://api.pitchapi.dev/v1';
+const PA_DAILY_LIMIT = Number(process.env.PITCHAPI_DAILY_LIMIT) || 12000; // the free plan allows 15,000 a day
+const pbudget = { day: '', used: 0 };
+const wrapN = (fn) => (req, res, next) => fn(req, res, next).catch((e) => {
+  console.error(e);
+  res.status(500).json({ error: 'Server error. Please try again.' });
+});
+
+async function paFetch(path, ttl) {
+  const key = 'pa:' + path;
+  const mem = cache.get(key);
+  if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
+  const saved = await store.getCover(key).catch(() => null);
+  if (saved && Date.now() - saved.at < saved.ttl) { cache.set(key, saved); return saved.data; }
+  const stale = mem || saved;
+  try {
+    if (pbudget.day !== todayStr()) { pbudget.day = todayStr(); pbudget.used = 0; }
+    if (pbudget.used++ >= PA_DAILY_LIMIT) throw new Error('PitchAPI daily budget used up');
+    const r = await fetch(PA_BASE + path, { headers: { 'X-API-KEY': PA_KEY } });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok || body.error) throw new Error('PitchAPI said: ' + ((body.error && (body.error.code || body.error.message)) || r.status));
+    const entry = { data: body.data, at: Date.now(), ttl: typeof ttl === 'function' ? ttl(body.data) : ttl };
+    cache.set(key, entry);
+    store.setCover(key, entry).catch(() => {});
+    return body.data;
+  } catch (e) {
+    if (stale) return stale.data; // better slightly old data than an empty page
+    throw e;
+  }
+}
+function paGet(path, ttl) {
+  const k = 'pa:' + path;
+  if (!inflight.has(k)) inflight.set(k, paFetch(path, ttl).finally(() => inflight.delete(k)));
+  return inflight.get(k);
+}
+
+// PitchAPI's wording for a match state becomes the same short codes the page already understands (NS, 1H, HT, 2H, FT ...).
+function paStatus(m, scored) {
+  const s = String(m.status || '').toLowerCase(), minute = Number(m.minute) || 0;
+  if (/postpon/.test(s)) return 'PST';
+  if (/cancel|abandon/.test(s)) return 'CANC';
+  if (/suspend/.test(s)) return 'SUSP';
+  if (/half.?time|^ht$/.test(s)) return 'HT';
+  if (/extra/.test(s)) return /pen/.test(s) ? 'PEN' : 'AET';
+  if (/in.?play|live|progress|1st|2nd|first.?half|second.?half/.test(s)) return minute > 45 ? '2H' : '1H';
+  if (/finish|full.?time|ended|^ft$|played|complete/.test(s)) return 'FT';
+  if (/upcom|sched|not.?started|^ns$|tbd|timed/.test(s)) return 'NS';
+  const t = new Date(m.time_utc || m.date || 0).getTime();
+  if (t > Date.now()) return 'NS';
+  return scored ? (Date.now() - t > 3 * 36e5 ? 'FT' : '1H') : 'NS';
+}
+const paImg = (x) => { const u = x && (x.image || x.logo || x.crest); return typeof u === 'string' && /^https:\/\//.test(u) ? u.slice(0, 300) : null; };
+function paMatch(m) {
+  const home = m.home_team || m.home, away = m.away_team || m.away, lg = m.league || m.competition || {};
+  const hn = home && (home.name || home.short_name), an = away && (away.name || away.short_name);
+  const utc = new Date(m.time_utc || m.date_utc || m.kickoff || '');
+  if (!m.id || !hn || !an || isNaN(utc)) return null;
+  const sh = m.score_home != null ? m.score_home : null, sa = m.score_away != null ? m.score_away : null;
+  return {
+    id: String(m.id), utcDate: utc.toISOString(), status: paStatus(m, sh != null), minute: Number(m.minute) || null,
+    competition: { id: String(lg.id || lg.name || 'other'), name: String(lg.name || m.league_name || 'Other').slice(0, 80), logo: paImg(lg), round: lg.round ? String(lg.round) : undefined },
+    home: { name: String(hn).slice(0, 60), crest: paImg(home) }, away: { name: String(an).slice(0, 60), crest: paImg(away) },
+    score: { home: sh, away: sa },
+  };
+}
+function paRating(p) { // the match rating sits in the player's "top_stats" group
+  const groups = Array.isArray(p.stats) ? p.stats : [];
+  for (const g of groups) {
+    const entries = Array.isArray(g.stats) ? g.stats : Object.values(g.stats || {});
+    for (const e of entries) {
+      if (e && /rating/i.test(e.key || '')) { const n = Number(e.stat ? e.stat.value : e.value); if (isFinite(n) && n > 0) return n; }
+    }
+  }
+  return null;
+}
+
+app.get('/api/matches', wrapN(async (req, res, next) => {
+  if (!PA_KEY) return next();
+  const date = String(req.query.date || todayStr());
+  const diff = (new Date(date) - new Date(todayStr())) / 864e5;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(diff) || Math.abs(diff) > 14) return next();
+  try {
+    const data = await paGet('/date/' + date + '?status=all', () => (date < todayStr() ? 24 * 36e5 : date > todayStr() ? 3 * 36e5 : 3 * 6e4));
+    const raw = (data && Array.isArray(data.matches) ? data.matches : Array.isArray(data) ? data : []);
+    const list = raw.map(paMatch).filter(Boolean);
+    if (raw.length && !list.length) throw new Error('PitchAPI matches could not be read (unexpected format)');
+    return res.json(list);
+  } catch (e) { console.error(e.message); return next(); } // fall back to API-Football
+}));
+
+app.get('/api/match/:id', wrapN(async (req, res, next) => {
+  if (!/^m_[A-Za-z0-9_-]+$/.test(req.params.id)) return next(); // numeric ids belong to API-Football below
+  if (!PA_KEY) return res.status(503).json({ error: 'not_configured' });
+  const id = req.params.id, ttl = DONE.includes(String(req.query.s)) ? 12 * 36e5 : 5 * 6e4;
+  const [lu, pl] = await Promise.allSettled([paGet(`/matches/${id}/lineups`, ttl), paGet(`/matches/${id}/players`, ttl)]);
+  if (lu.status === 'rejected' && pl.status === 'rejected') { console.error(lu.reason.message); return res.status(502).json({ error: 'unavailable' }); }
+  const byId = new Map(), byName = new Map();
+  if (pl.status === 'fulfilled' && Array.isArray(pl.value)) pl.value.forEach((p) => {
+    const r = paRating(p); if (r == null) return;
+    const pid = p.id || p.player_id || (p.player && p.player.id), nm = p.name || p.player_name || (p.player && p.player.name);
+    if (pid) byId.set(String(pid), r);
+    if (nm) byName.set(cleanName(nm), r);
+  });
+  const L = lu.status === 'fulfilled' ? lu.value : null;
+  const mapSide = (o, which) => {
+    if (!o) return null;
+    const mapP = (x) => {
+      const pid = x.id || x.player_id || (x.player && x.player.id), nm = String(x.name || x.player_name || (x.player && x.player.name) || '');
+      const r = pid && byId.has(String(pid)) ? byId.get(String(pid)) : byName.get(cleanName(nm));
+      return { id: pid || nm, name: nm.slice(0, 60), number: x.shirt_number != null ? x.shirt_number : x.number != null ? x.number : x.jersey_number != null ? x.jersey_number : null, pos: String(x.position || x.pos || '').slice(0, 12), rating: r != null ? r : null };
+    };
+    const starters = (o.starters || o.start_xi || o.startXI || []).map(mapP).filter((p) => p.name);
+    const subs = (o.subs || o.substitutes || o.bench || []).map(mapP).filter((p) => p.name);
+    if (!starters.length && !subs.length) return null;
+    return { side: which, team: { name: '', crest: null }, formation: o.formation || null, coach: typeof o.coach === 'string' ? o.coach : (o.coach && o.coach.name) || null, predicted: o.confirmed === false, startXI: starters, subs };
+  };
+  const teams = L ? [mapSide(L.home, 'home'), mapSide(L.away, 'away')].filter(Boolean) : [];
+  if (L && !teams.length) console.error('PitchAPI lineups were returned but could not be read (unexpected format)');
+  res.json({ teams });
+}));
+
 app.get('/api/matches', wrap(async (req, res) => {
   if (!AF_KEY) return res.status(503).json({ error: 'not_configured' });
   const date = String(req.query.date || todayStr());
