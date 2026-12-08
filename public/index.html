@@ -98,6 +98,7 @@
     background: var(--surface2); border: 1px solid var(--line); border-radius: 10px; padding: .4rem .85rem; }
   .btn:hover { border-color: var(--accent); }
   .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  .btn.pulse { border-color: var(--accent2); box-shadow: 0 0 0 3px var(--glow); animation: pulse 1.4s infinite; }
   .frame { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; }
   .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 
@@ -171,8 +172,9 @@
 
   <section class="player" id="player" aria-label="Player">
     <div class="pbar">
-      <div><h2 id="p-title"></h2><small id="p-cat"></small></div>
+      <div><h2 id="p-title"></h2><small id="p-cat"></small><small id="p-hint" style="display:block"></small></div>
       <div class="pbtns">
+        <button class="btn" id="p-switch" type="button" hidden>Use backup link</button>
         <button class="btn pri" id="p-full" type="button">Fullscreen</button>
         <a class="btn" id="p-open" target="_blank" rel="noopener noreferrer">Open in new tab</a>
         <button class="btn" id="p-close" type="button">Close</button>
@@ -332,20 +334,36 @@
     }));
   }
 
-  function play(l) {
-    activeId = l.id;
-    const f = el('iframe', { src: l.url, title: l.title, allowFullscreen: true, referrerPolicy: 'no-referrer' });
+  // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
+  let current = null, usingBackup = false, slowTimer = null;
+  function showFrame() {
+    const l = current, url = usingBackup ? l.backup : l.url;
+    clearTimeout(slowTimer);
+    const f = el('iframe', { src: url, title: l.title, allowFullscreen: true, referrerPolicy: 'no-referrer' });
     f.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture');
     frame.replaceChildren(f);
+    $('p-open').href = url;
+    const sw = $('p-switch');
+    sw.hidden = !l.backup; sw.classList.remove('pulse');
+    sw.textContent = usingBackup ? 'Back to main link' : 'Use backup link';
+    $('p-hint').textContent = usingBackup ? 'Playing the backup link.' : '';
+    if (l.backup && !usingBackup) {
+      f.addEventListener('load', () => clearTimeout(slowTimer));
+      slowTimer = setTimeout(() => { $('p-hint').textContent = 'Taking a while? Try the backup link.'; sw.classList.add('pulse'); }, 8000);
+    }
+  }
+  function play(l) {
+    activeId = l.id; current = l; usingBackup = false;
     $('p-title').textContent = l.title;
     $('p-cat').textContent = l.category;
-    $('p-open').href = l.url;
+    showFrame();
     player.classList.add('open');
     player.scrollIntoView({ behavior: 'smooth', block: 'center' });
     renderGrid();
   }
+  $('p-switch').onclick = () => { if (current && current.backup) { usingBackup = !usingBackup; showFrame(); } };
 
-  function closePlayer() { frame.replaceChildren(); player.classList.remove('open'); activeId = null; renderGrid(); }
+  function closePlayer() { clearTimeout(slowTimer); frame.replaceChildren(); player.classList.remove('open'); activeId = null; renderGrid(); }
   $('p-close').onclick = closePlayer;
   $('p-full').onclick = () => { const r = frame.requestFullscreen || frame.webkitRequestFullscreen; if (r) r.call(frame); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
