@@ -561,6 +561,37 @@ app.post('/api/admin/rapid-sample', requireAdmin, wrap(async (req, res) => {
   } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach the API.' }); }
 }));
 
+// ---------- Admin sampler for PitchAPI: finds a recent match, then tries each match endpoint and returns short samples ----------
+app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
+  if (!PA_KEY) return res.status(503).json({ error: "Add PITCHAPI_KEY in Render's Environment first." });
+  const call = async (path) => {
+    const r = await fetch(PA_BASE + path, { headers: { 'X-API-KEY': PA_KEY } });
+    const text = await r.text();
+    let json = null, sample;
+    try { json = JSON.parse(text); sample = JSON.stringify(trimJson(json), null, 1); } catch { sample = text.slice(0, 1500); }
+    if (sample.length > 6000) sample = sample.slice(0, 6000) + '\n... (cut here)';
+    return { url: path, status: r.status, sample, json };
+  };
+  try {
+    const blocks = [];
+    let matchId = null;
+    for (const back of [0, 1, 2]) { // today, then yesterday, then the day before: we want a match that has finished
+      const d = new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+      const b = await call(`/date/${d}?status=all`);
+      blocks.push({ url: b.url, status: b.status, sample: b.sample });
+      const list = b.json && b.json.data && Array.isArray(b.json.data.matches) ? b.json.data.matches : [];
+      const done = list.find((m) => m.id && m.score_home != null && /finish|full|ended|^ft$|played/i.test(String(m.status || ''))) || list.find((m) => m.id && m.score_home != null);
+      if (done) { matchId = done.id; break; }
+    }
+    if (!matchId) return res.json({ blocks: [...blocks, { url: '(no match found)', status: 0, sample: 'No finished match found in the last 3 days, so the other endpoints were skipped. Try again later.' }] });
+    for (const p of ['', '/lineups', '/players', '/events', '/shots', '/momentum', '/stats']) {
+      const b = await call(`/matches/${encodeURIComponent(matchId)}${p}`);
+      blocks.push({ url: b.url, status: b.status, sample: b.sample });
+    }
+    res.json({ blocks });
+  } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach PitchAPI.' }); }
+}));
+
 // ---------- Start ----------
 store.init()
   .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
