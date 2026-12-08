@@ -40,6 +40,7 @@ if (DATABASE_URL) {
            added TIMESTAMPTZ NOT NULL DEFAULT now()
          )`);
       await pool.query('CREATE TABLE IF NOT EXISTS covers (key TEXT PRIMARY KEY, data TEXT NOT NULL)');
+      await pool.query('ALTER TABLE links ADD COLUMN IF NOT EXISTS backup_url TEXT');
     },
     getCover: async (k) => {
       const r = await pool.query('SELECT data FROM covers WHERE key = $1', [k]);
@@ -48,11 +49,12 @@ if (DATABASE_URL) {
     setCover: (k, v) => pool.query(
       'INSERT INTO covers (key, data) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET data = $2', [k, JSON.stringify(v)]),
     list: async () => (await pool.query(
-      'SELECT id, title, category, url, added FROM links ORDER BY added DESC')).rows,
+      'SELECT id, title, category, url, backup_url AS backup, added FROM links ORDER BY added DESC')).rows,
     add: (l) => pool.query(
-      'INSERT INTO links (id, title, category, url, added) VALUES ($1, $2, $3, $4, $5)',
-      [l.id, l.title, l.category, l.url, l.added]),
+      'INSERT INTO links (id, title, category, url, backup_url, added) VALUES ($1, $2, $3, $4, $5, $6)',
+      [l.id, l.title, l.category, l.url, l.backup || null, l.added]),
     remove: async (id) => (await pool.query('DELETE FROM links WHERE id = $1', [id])).rowCount > 0,
+    setBackup: async (id, url) => (await pool.query('UPDATE links SET backup_url = $2 WHERE id = $1', [id, url])).rowCount > 0,
   };
 } else {
   const FILE = path.join(__dirname, 'data', 'links.json');
@@ -74,6 +76,14 @@ if (DATABASE_URL) {
       const next = links.filter((l) => l.id !== id);
       if (next.length === links.length) return false;
       write(next);
+      return true;
+    },
+    setBackup: async (id, url) => {
+      const links = read();
+      const l = links.find((x) => x.id === id);
+      if (!l) return false;
+      if (url) l.backup = url; else delete l.backup;
+      write(links);
       return true;
     },
   };
@@ -142,9 +152,21 @@ app.post('/api/links', requireAdmin, wrap(async (req, res) => {
   if (!title || !url) {
     return res.status(400).json({ error: 'Add a title and a valid http(s) link or iframe code.' });
   }
-  const link = { id: crypto.randomUUID(), title, category, url, added: new Date().toISOString() };
+  const rawBackup = String(req.body.backup || '').trim();
+  const backup = rawBackup ? extractUrl(rawBackup) : null;
+  if (rawBackup && !backup) return res.status(400).json({ error: 'The backup link is not a valid http(s) link or iframe code.' });
+  const link = { id: crypto.randomUUID(), title, category, url, added: new Date().toISOString(), ...(backup ? { backup } : {}) };
   await store.add(link);
   res.status(201).json(link);
+}));
+
+// Add, change or remove the optional backup link of an existing title (an empty value removes it).
+app.patch('/api/links/:id', requireAdmin, wrap(async (req, res) => {
+  const raw = String(req.body.backup || '').trim();
+  const backup = raw ? extractUrl(raw) : null;
+  if (raw && !backup) return res.status(400).json({ error: 'The backup link is not a valid http(s) link or iframe code.' });
+  if (!(await store.setBackup(req.params.id, backup))) return res.status(404).json({ error: 'Link not found.' });
+  res.json({ ok: true, backup });
 }));
 
 app.delete('/api/links/:id', requireAdmin, wrap(async (req, res) => {
