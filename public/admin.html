@@ -20,6 +20,8 @@
   textarea { min-height: 90px; resize: vertical; }
   button { font: inherit; cursor: pointer; border-radius: 4px; padding: .55rem 1rem; border: 1px solid var(--ink); background: var(--ink); color: var(--chalk); margin-top: 1rem; }
   button.ghost { background: transparent; color: var(--bad); border-color: var(--line); margin: 0; padding: .3rem .7rem; }
+  button.alt { background: transparent; color: var(--text); border-color: var(--line); margin: 0; padding: .3rem .7rem; }
+  .btns { display: flex; gap: .5rem; flex: none; }
   :focus-visible { outline: 3px solid var(--cobalt); outline-offset: 2px; }
   .hint { color: var(--muted); font-size: .9rem; margin: .25rem 0 0; }
   #msg { min-height: 1.5rem; margin-top: .75rem; }
@@ -51,6 +53,8 @@
       <label for="embed">Link or iframe code</label>
       <textarea id="embed" required placeholder="https://example.com/player/123   or   &lt;iframe src=&quot;...&quot;&gt;&lt;/iframe&gt;"></textarea>
       <p class="hint">Paste a plain link or a full iframe snippet. The link is pulled out of the snippet for you.</p>
+      <label for="backup">Backup link (optional)</label>
+      <textarea id="backup" style="min-height:60px" placeholder="Shown to viewers as a switch button if the main link is slow or fails"></textarea>
       <button type="submit">Add link</button>
     </form>
 
@@ -82,7 +86,8 @@
       const info = document.createElement('div');
       const t = document.createElement('strong'); t.textContent = l.title;
       const s = document.createElement('small'); s.textContent = `${l.category} - ${l.url}`;
-      info.append(t, s);
+      const bk = document.createElement('small'); bk.textContent = l.backup ? 'Backup: ' + l.backup : 'No backup link';
+      info.append(t, s, bk);
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'ghost'; del.textContent = 'Delete';
       del.onclick = async () => {
@@ -90,7 +95,16 @@
         try { await api('/api/links/' + l.id, { method: 'DELETE' }); say('Deleted.', 'ok'); refresh(); }
         catch (e) { say(e.message, 'err'); }
       };
-      li.append(info, del);
+      const eb = document.createElement('button');
+      eb.type = 'button'; eb.className = 'alt'; eb.textContent = l.backup ? 'Change backup' : 'Add backup';
+      eb.onclick = async () => {
+        const v = prompt('Backup link or iframe code for "' + l.title + '" (leave empty to remove it):', l.backup || '');
+        if (v === null) return;
+        try { await api('/api/links/' + l.id, { method: 'PATCH', body: JSON.stringify({ backup: v }) }); say('Backup saved.', 'ok'); refresh(); }
+        catch (e) { say(e.message, 'err'); }
+      };
+      const box = document.createElement('div'); box.className = 'btns'; box.append(eb, del);
+      li.append(info, box);
       return li;
     }));
     if (!links.length) { const li = document.createElement('li'); li.textContent = 'No links yet.'; list.append(li); }
@@ -120,6 +134,7 @@
         title: document.getElementById('title').value,
         category: document.getElementById('category').value,
         embed: document.getElementById('embed').value,
+        backup: document.getElementById('backup').value,
       }) });
       e.target.reset();
       say('Link added. It is live on the home page.', 'ok');
