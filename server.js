@@ -527,6 +527,40 @@ app.get('/sitemap.xml', (req, res) => {
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 });
 
+// ---------- Admin API tester for the RapidAPI football listing ----------
+// Runs an endpoint from the server (so the key stays secret) and returns a SHORT sample of the reply: only the first two items of
+// every list, with long text cut, so you can copy it and send it to whoever is writing the page code.
+const RAPID_KEY = process.env.RAPIDAPI_KEY;
+const RAPID_HOST = process.env.RAPIDAPI_HOST || 'free-api-live-football-data.p.rapidapi.com';
+const RAPID_BASE = process.env.RAPIDAPI_URL || `https://${RAPID_HOST}`;
+function trimJson(v, depth = 0) {
+  if (Array.isArray(v)) return v.slice(0, 2).map((x) => trimJson(x, depth + 1)).concat(v.length > 2 ? [`... ${v.length - 2} more like these`] : []);
+  if (v && typeof v === 'object') {
+    if (depth > 7) return '{...}';
+    const o = {};
+    Object.keys(v).slice(0, 40).forEach((k) => { o[k] = trimJson(v[k], depth + 1); });
+    return o;
+  }
+  return typeof v === 'string' && v.length > 80 ? v.slice(0, 80) + '...' : v;
+}
+app.post('/api/admin/rapid-sample', requireAdmin, wrap(async (req, res) => {
+  if (!RAPID_KEY) return res.status(503).json({ error: "Add RAPIDAPI_KEY in Render's Environment first." });
+  const path = String(req.body.path || '').trim().replace(/^\/+/, '');
+  const query = String(req.body.query || '').trim().replace(/^\?/, '');
+  if (!/^football-[a-z0-9-]+$/.test(path) || !/^[\w=&.,%+-]*$/.test(query)) {
+    return res.status(400).json({ error: 'Endpoint names look like football-get-all-leagues, and parameters like eventid=123.' });
+  }
+  try {
+    const url = `/${path}${query ? '?' + query : ''}`;
+    const r = await fetch(RAPID_BASE + url, { headers: { 'x-rapidapi-host': RAPID_HOST, 'x-rapidapi-key': RAPID_KEY } });
+    const text = await r.text();
+    let sample;
+    try { sample = JSON.stringify(trimJson(JSON.parse(text)), null, 1); } catch { sample = text.slice(0, 1500); }
+    if (sample.length > 6000) sample = sample.slice(0, 6000) + '\n... (cut here)';
+    res.json({ status: r.status, url, sample, remaining: r.headers.get('x-ratelimit-requests-remaining') });
+  } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach the API.' }); }
+}));
+
 // ---------- Start ----------
 store.init()
   .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
