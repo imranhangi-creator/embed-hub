@@ -519,22 +519,30 @@ const IMAGE_HOSTS = new Set(['media.api-sports.io', 'upload.wikimedia.org']);
 const safeImage = (u) => {
   try { const x = new URL(u); return x.protocol === 'https:' && IMAGE_HOSTS.has(x.hostname) && /^[^\s"\\<>]+$/.test(x.pathname) ? x.origin + x.pathname : null; } catch { return null; }
 };
-const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|today|tonight|nba|wnba|nfl|mlb|nhl|ufc|mma|euroleague|premier league|la liga|serie a|bundesliga|ligue 1|champions league|europa league)\b/gi;
+const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|today|tonight|nba|wnba|nfl|mlb|nhl|ufc|mma|euroleague|uefa|ucl|uel|uecl|epl|premier league|la liga|laliga|serie a|bundesliga|ligue 1|champions league|europa league|conference league|fa cup|carabao cup|copa del rey|coppa italia|dfb pokal|world cup|nations league|afcon|md\d+|matchday \d+)\b/gi;
+const tidy = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(NOISE, ' ').replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 
+// Reads the home team from a title. All of these give "Barcelona":
+//   "Barcelona vs Eintracht Frankfurt - UCL LIVE"   "UEFA Champions League: Barcelona v Frankfurt"
+//   "Champions League - Barcelona vs Frankfurt"      "Frankfurt @ Barcelona"      "Barcelona - Frankfurt - UCL"
 function parseHomeTeam(title) {
-  const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/^[^:]{2,40}:\s*/, '');
-  let name;
+  const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+  let first = null;
   const at = t.split(/\s@\s/);
-  if (at.length === 2) name = at[1].split(/\s[-|\u2013\u2014]\s/)[0];
+  if (at.length === 2) first = at[1].split(/\s[-|\u2013\u2014]\s/)[0];
   else {
-    const parts = t.split(/\s+(?:vs\.?|v|x|-|\u2013|\u2014)\s+/i);
-    if (parts.length < 2) return null;
-    name = parts[0];
+    const vs = t.split(/\s+(?:vs\.?|v|x)\s+/i);
+    if (vs.length >= 2) first = vs[0].split(/\s[-|\u2013\u2014]\s|:\s*/).pop();
+    else {
+      const dash = t.split(/\s[-|\u2013\u2014]\s/).map(tidy).filter((x) => x.length >= 3);
+      if (dash.length >= 2) first = dash[0];
+    }
   }
-  name = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(NOISE, ' ').replace(/[^a-zA-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!first) return null;
+  const name = tidy(first);
   return name.length >= 3 ? name : null;
 }
-const cleanName = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|afc|cf|sc)\b/g, '').replace(/[^a-z0-9]/g, '');
+const cleanName = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\./g, '').replace(/\b(fc|afc|cf|sc)\b/g, '').replace(/[^a-z0-9]/g, '');
 
 async function wikiGet(base, params) {
   const u = new URL(base);
@@ -552,39 +560,50 @@ const claimText = (claims, p) => { const c = bestClaim(claims && claims[p]); ret
 const stripHtml = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 const FREE_LICENSE = /^(CC0|CC[ -]BY(?![ -]N[CD])|CC[ -]BY[ -]SA|Public domain|PD)/i;
 
-async function wikiCover(name) {
-  // 1) find the team on Wikidata (only entries that have a home venue count)
-  const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '7' });
-  const ids = (found.search || []).map((x) => x.id);
+async function wikiCover(name, trace) {
+  const note = (m) => { if (trace) trace.push(m); };
+  // 1) find the team on Wikidata (only entries that have a home venue count; nicknames like "Man City" match through aliases)
+  const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '8' });
+  const hits = found.search || [];
+  note(`Wikidata search for "${name}": ${hits.length} result(s)`);
+  const ids = hits.map((x) => x.id), alias = {};
+  hits.forEach((x) => { alias[x.id] = x.match && x.match.text ? cleanName(x.match.text) : ''; });
   if (!ids.length) return null;
   const ents = (await wikiGet(WD_API, { action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|descriptions', languages: 'en' })).entities || {};
   const want = cleanName(name), askedWomen = /women|ladies/i.test(name);
   let team = null, score = 0;
   ids.forEach((id) => {
-    const e = ents[id]; if (!e || !e.claims || !e.claims.P115) return;
-    const label = (e.labels && e.labels.en && e.labels.en.value) || '', desc = (e.descriptions && e.descriptions.en && e.descriptions.en.value) || '';
-    if (!askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) return;
+    const e = ents[id]; if (!e) return;
+    const label = (e.labels && e.labels.en && e.labels.en.value) || id, desc = (e.descriptions && e.descriptions.en && e.descriptions.en.value) || '';
+    if (!e.claims || !e.claims.P115) { note(`  - ${label} (${desc}): no home venue, skipped`); return; }
+    if (!askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) { note(`  - ${label}: women's team, skipped`); return; }
     const c = cleanName(label);
-    const sc = c === want ? 3 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
+    const sc = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
+    note(`  - ${label} (${desc}): has a home venue, match score ${sc}`);
     if (sc > score) { score = sc; team = { id, label }; }
   });
-  if (!team) return null;
+  if (!team) { note('No team with a matching name and a home venue was found.'); return null; }
+  note(`Chosen team: ${team.label}`);
   // 2) the home venue, and its photo
   const venueRef = claimText(ents[team.id].claims, 'P115');
-  if (!venueRef || !venueRef.id) return null;
+  if (!venueRef || !venueRef.id) { note('The home venue could not be read.'); return null; }
   const vEnt = (await wikiGet(WD_API, { action: 'wbgetentities', ids: venueRef.id, props: 'claims|labels', languages: 'en' })).entities[venueRef.id];
+  const venueName = (vEnt && vEnt.labels && vEnt.labels.en && vEnt.labels.en.value) || '';
+  note(`Home venue: ${venueName || venueRef.id}`);
   const file = vEnt && claimText(vEnt.claims, 'P18');
-  if (typeof file !== 'string') return null;
-  const venueName = (vEnt.labels && vEnt.labels.en && vEnt.labels.en.value) || '';
+  if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
+  note(`Photo file: ${file}`);
   // 3) the photo itself: free licence only, hosted on Commons, with its credit
   const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '800', formatversion: '2' });
   const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
-  if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '')) return null;
+  if (!info) { note('Commons has no such file.'); return null; }
+  if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
   const meta = info.extmetadata || {};
   const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
-  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) return null;
+  note(`Licence: ${license || '(none given)'}`);
+  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) { note('Rejected: the licence is not one of CC0, CC BY, CC BY-SA or public domain.'); return null; }
   const image = safeImage(info.thumburl || info.url);
-  if (!image || !/\/wikipedia\/commons\//.test(image)) return null;
+  if (!image || !/\/wikipedia\/commons\//.test(image)) { note('Rejected: the image is not hosted on Wikimedia Commons.'); return null; }
   const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
   return { image, venue: venueName.slice(0, 80), team: team.label.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
 }
@@ -597,16 +616,28 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
   const key = name.toLowerCase();
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry old misses every few days
+  if (hit && !hit.image && (hit.v !== 2 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
     try { found = await wikiCover(name); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
-    hit.at = Date.now();
+    hit.at = Date.now(); hit.v = 2;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
   res.json(hit.image ? hit : { image: null });
+}));
+
+// Admin tool: shows, step by step, why a title does or does not get a stadium photo.
+app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
+  const title = String(req.body.title || '').slice(0, 200);
+  const name = parseHomeTeam(title);
+  const trace = [`Title: ${title}`, name ? `Home team read from the title: "${name}"` : 'Could not read a home team. The title needs two teams with vs, v, x, - or @ between them.'];
+  let result = null;
+  if (name) { try { result = await wikiCover(name, trace); } catch (e) { trace.push('Error talking to Wikimedia: ' + e.message); } }
+  if (result) trace.push('RESULT: a photo was found: ' + result.image);
+  else if (name && !trace.some((x) => /^Error/.test(x))) trace.push('RESULT: no usable photo for this team.');
+  res.json({ trace });
 }));
 
 // Everyone who took a photo that appears on the site (shown on /credits.html).
