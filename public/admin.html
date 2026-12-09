@@ -75,6 +75,9 @@
       <button id="runPitch" class="alt" type="button">Run PitchAPI samples</button>
       <button id="copyOut" class="alt" type="button">Copy result</button>
     </div>
+    <label for="ct" style="margin-top:1.4rem">Stadium photo check</label>
+    <input id="ct" placeholder="Barcelona vs Eintracht Frankfurt - UCL" autocomplete="off">
+    <div class="btns" style="margin-top:.7rem"><button id="runCover" class="alt" type="button">Check stadium photo</button></div>
     <pre id="sample">Nothing yet. Press Run, or Run all 9 examples.</pre>
   </div>
   <p id="msg" role="status"></p>
@@ -190,6 +193,11 @@
       const r = await api('/api/admin/pitch-samples', { method: 'POST', body: '{}' });
       sampleBox.textContent = r.blocks.map((b) => '=== ' + b.url + '  (HTTP ' + b.status + ') ===\n' + b.sample + '\n').join('\n');
     } catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
+  };
+  document.getElementById('runCover').onclick = async () => {
+    sampleBox.textContent = 'Checking...';
+    try { const r = await api('/api/admin/cover-check', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ct').value }) }); sampleBox.textContent = r.trace.join('\n'); }
+    catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
   };
   document.getElementById('copyOut').onclick = async () => {
     try { await navigator.clipboard.writeText(sampleBox.textContent); say('Copied. Paste it in your chat message.', 'ok'); }
