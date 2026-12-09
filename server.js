@@ -560,6 +560,14 @@ const claimText = (claims, p) => { const c = bestClaim(claims && claims[p]); ret
 const stripHtml = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
 const FREE_LICENSE = /^(CC0|CC[ -]BY(?![ -]N[CD])|CC[ -]BY[ -]SA|Public domain|PD)/i;
 
+// The standard address of a Commons file or thumbnail: the folder names come from the first letters of the filename's MD5 hash.
+function commonsThumb(file, width) {
+  const n = String(file).replace(/ /g, '_');
+  const h = crypto.createHash('md5').update(n).digest('hex');
+  const enc = encodeURIComponent(n);
+  return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${width}px-${enc}`;
+}
+
 async function wikiCover(name, trace) {
   const note = (m) => { if (trace) trace.push(m); };
   // 1) find the team on Wikidata (only entries that have a home venue count; nicknames like "Man City" match through aliases)
@@ -602,8 +610,14 @@ async function wikiCover(name, trace) {
   const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
   note(`Licence: ${license || '(none given)'}`);
   if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) { note('Rejected: the licence is not one of CC0, CC BY, CC BY-SA or public domain.'); return null; }
-  const image = safeImage(info.thumburl || info.url);
-  if (!image || !/\/wikipedia\/commons\//.test(image)) { note('Rejected: the image is not hosted on Wikimedia Commons.'); return null; }
+  // Prefer the address Commons gives us. If it is missing or in an unexpected form, build the standard Commons address ourselves.
+  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
+  let image = onCommons(info.thumburl) || onCommons(info.url);
+  if (!image) {
+    note(`Commons sent an unexpected image address (thumburl=${String(info.thumburl).slice(0, 120)} | url=${String(info.url).slice(0, 120)}). Building the standard address instead.`);
+    image = onCommons(commonsThumb(file, Math.min(800, Number(info.width) || 800)));
+  }
+  if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
   const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
   return { image, venue: venueName.slice(0, 80), team: team.label.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
 }
@@ -616,12 +630,12 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
   const key = name.toLowerCase();
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && !hit.image && (hit.v !== 2 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
+  if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
     try { found = await wikiCover(name); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
-    hit.at = Date.now(); hit.v = 2;
+    hit.at = Date.now(); hit.v = 3;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
