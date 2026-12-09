@@ -72,6 +72,9 @@
   .art { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 2px, transparent 2px 16px),
     linear-gradient(135deg, hsl(var(--h) 72% 46%), hsl(calc(var(--h) + 50) 78% 19%)); }
   .has-photo .ini, .has-photo .big { display: none; }
+  .photocredit { position: absolute; left: .6rem; right: 3.4rem; bottom: .35rem; z-index: 2; font-size: .6rem; color: rgba(255,255,255,.88); text-shadow: 0 1px 2px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .spot .photocredit { top: .7rem; bottom: auto; left: 1rem; right: auto; max-width: 70%; }
+  footer a { color: inherit; }
   .art { background-size: cover; background-position: center; }
   .spot { position: relative; aspect-ratio: 16 / 11; padding: 0; border: 1px solid var(--line); border-radius: 24px; overflow: hidden; cursor: pointer;
     color: #fff; text-align: left; font: inherit; box-shadow: 0 40px 80px -30px var(--glow); transition: transform .25s ease; }
@@ -187,7 +190,7 @@
   <main id="grid" aria-live="polite"></main>
 </div>
 
-<footer><div class="wrap"><span id="foot"></span><span>Stadium photos via API-Football</span></div></footer>
+<footer><div class="wrap"><span id="foot"></span><span>Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -246,11 +249,13 @@
   }
 
   // Stadium photos: the server works out the home team from each title and returns its stadium picture, if it finds one.
-  const covers = {};
-  function paint(node, url) {
+  const covers = {}, credits = {};
+  function paint(node, url, credit) {
     const a = node.querySelector('.art'); if (!a) return;
     a.style.backgroundImage = 'linear-gradient(to top, rgba(0,0,0,.6), rgba(0,0,0,.05)), url("' + url + '")';
     node.classList.add('has-photo');
+    node.querySelectorAll('.photocredit').forEach((n) => n.remove());
+    if (credit && credit.author) (node.querySelector('.thumb') || node).append(el('span', { className: 'photocredit', textContent: 'Photo: ' + credit.author + ' (' + credit.license + ')' }));
   }
   async function loadCovers() {
     const queue = links.map((l) => l.id);
@@ -259,7 +264,7 @@
         const id = queue.shift();
         try {
           const d = await (await fetch('/api/cover/' + id)).json();
-          if (d.image && /^https:\/\/[\w.-]+\/[\w./-]+$/.test(d.image)) { covers[id] = d.image; document.querySelectorAll('[data-id="' + id + '"]').forEach((n) => paint(n, d.image)); }
+          if (d.image && /^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) { covers[id] = d.image; credits[id] = d.credit || null; document.querySelectorAll('[data-id="' + id + '"]').forEach((n) => paint(n, d.image, d.credit)); }
         } catch (e) {}
       }
     };
@@ -285,7 +290,7 @@
     spot.setAttribute('aria-label', 'Open ' + l.title);
     spot.dataset.id = l.id;
     paintSport(spot, l);
-    if (covers[l.id]) paint(spot, covers[l.id]);
+    if (covers[l.id]) paint(spot, covers[l.id], credits[l.id]);
     spot.onclick = () => play(l);
   }
 
@@ -325,7 +330,7 @@
       const card = el('button', { className: 'card', type: 'button' }, thumb, body);
       card.dataset.id = l.id;
       paintSport(card, l);
-      if (covers[l.id]) paint(card, covers[l.id]);
+      if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
       card.style.setProperty('--i', Math.min(i, 12));
       card.setAttribute('aria-label', 'Open ' + l.title);
       if (l.id === activeId) card.setAttribute('aria-current', 'true');
