@@ -46,6 +46,7 @@ if (DATABASE_URL) {
       const r = await pool.query('SELECT data FROM covers WHERE key = $1', [k]);
       return r.rows[0] ? JSON.parse(r.rows[0].data) : null;
     },
+    listCovers: async () => (await pool.query("SELECT key, data FROM covers WHERE key NOT LIKE 'af:%' AND key NOT LIKE 'pa:%' AND key NOT LIKE 'fd:%'")).rows.map((r) => ({ key: r.key, ...JSON.parse(r.data) })),
     setCover: (k, v) => pool.query(
       'INSERT INTO covers (key, data) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET data = $2', [k, JSON.stringify(v)]),
     list: async () => (await pool.query(
@@ -64,6 +65,9 @@ if (DATABASE_URL) {
     name: 'local file data/links.json (links are lost on free hosts; set DATABASE_URL)',
     init: async () => fs.mkdirSync(path.dirname(FILE), { recursive: true }),
     getCover: async (k) => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'covers.json'), 'utf8'))[k] || null; } catch { return null; } },
+    listCovers: async () => {
+      try { const all = JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'covers.json'), 'utf8')); return Object.keys(all).filter((k) => !/^(af|pa|fd):/.test(k)).map((k) => ({ key: k, ...all[k] })); } catch { return []; }
+    },
     setCover: async (k, v) => {
       const f = path.join(path.dirname(FILE), 'covers.json');
       let all = {}; try { all = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
@@ -506,16 +510,17 @@ app.get('/api/highlights', wrap(async (_req, res) => {
   res.json(hl.data);
 }));
 
-// ---------- Stadium covers for link cards (football stadium photos from API-Football) ----------
-// Works out the home team from a link's title, then looks up its stadium photo.
-const OTHER_SPORT = /\b(nfl|american football|super bowl|basketball|nba|wnba|euroleague|rugby|baseball|mlb|nhl|hockey|cricket|volleyball|handball|afl|nrl|tennis|golf|ufc|mma|boxing|formula 1|f1|motogp)\b/i;
-const IMAGE_HOSTS = new Set(['media.api-sports.io']);
+// ---------- Stadium covers for link cards: Wikidata finds the team's home venue, Wikimedia Commons supplies a free-licensed photo ----------
+// "Arsenal vs Chelsea - LIVE HD" -> "Arsenal"   "Celtics @ Pacers NBA" -> "Pacers"   (works for football, basketball, NFL and more)
+const WD_API = process.env.WIKIDATA_URL || 'https://www.wikidata.org/w/api.php';
+const COMMONS_API = process.env.COMMONS_URL || 'https://commons.wikimedia.org/w/api.php';
+const WIKI_UA = `EmbedHub/1.0 (${process.env.WIKI_CONTACT || 'website owner'}; stadium photos with credit)`;
+const IMAGE_HOSTS = new Set(['media.api-sports.io', 'upload.wikimedia.org']);
 const safeImage = (u) => {
-  try { const x = new URL(u); return x.protocol === 'https:' && IMAGE_HOSTS.has(x.hostname) && /^[\w./-]+$/.test(x.pathname) ? x.origin + x.pathname : null; } catch { return null; }
+  try { const x = new URL(u); return x.protocol === 'https:' && IMAGE_HOSTS.has(x.hostname) && /^[^\s"\\<>]+$/.test(x.pathname) ? x.origin + x.pathname : null; } catch { return null; }
 };
-const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|today|tonight)\b/gi;
+const NOISE = /\b(live|hd|watch|stream|streaming|full|match|game|free|today|tonight|nba|wnba|nfl|mlb|nhl|ufc|mma|euroleague|premier league|la liga|serie a|bundesliga|ligue 1|champions league|europa league)\b/gi;
 
-// "Arsenal vs Chelsea - LIVE HD" -> "Arsenal"      "Chelsea @ Arsenal" -> "Arsenal" (away @ home)
 function parseHomeTeam(title) {
   const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/^[^:]{2,40}:\s*/, '');
   let name;
@@ -531,31 +536,86 @@ function parseHomeTeam(title) {
 }
 const cleanName = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(fc|afc|cf|sc)\b/g, '').replace(/[^a-z0-9]/g, '');
 
-function pickTeam(rows, name) {
-  const want = cleanName(name);
-  const ok = rows.filter((r) => r.venue && safeImage(r.venue.image) && r.team && !r.team.national);
-  return ok.find((r) => cleanName(r.team.name) === want) || ok.find((r) => cleanName(r.team.name).startsWith(want) && !/(w|women|u\d+)$/.test(cleanName(r.team.name))) || null;
+async function wikiGet(base, params) {
+  const u = new URL(base);
+  Object.entries({ format: 'json', ...params }).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, { headers: { 'User-Agent': WIKI_UA, Accept: 'application/json' } });
+  if (!r.ok) throw new Error('Wikimedia returned ' + r.status);
+  return r.json();
+}
+// The "current" value of a Wikidata property: the preferred one, else one with no end date, else the latest.
+function bestClaim(list) {
+  const ok = (list || []).filter((c) => c.mainsnak && c.mainsnak.datavalue);
+  return ok.find((c) => c.rank === 'preferred') || ok.find((c) => !(c.qualifiers && c.qualifiers.P582)) || ok[ok.length - 1] || null;
+}
+const claimText = (claims, p) => { const c = bestClaim(claims && claims[p]); return c ? c.mainsnak.datavalue.value : null; };
+const stripHtml = (h) => String(h || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
+const FREE_LICENSE = /^(CC0|CC[ -]BY(?![ -]N[CD])|CC[ -]BY[ -]SA|Public domain|PD)/i;
+
+async function wikiCover(name) {
+  // 1) find the team on Wikidata (only entries that have a home venue count)
+  const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '7' });
+  const ids = (found.search || []).map((x) => x.id);
+  if (!ids.length) return null;
+  const ents = (await wikiGet(WD_API, { action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|descriptions', languages: 'en' })).entities || {};
+  const want = cleanName(name), askedWomen = /women|ladies/i.test(name);
+  let team = null, score = 0;
+  ids.forEach((id) => {
+    const e = ents[id]; if (!e || !e.claims || !e.claims.P115) return;
+    const label = (e.labels && e.labels.en && e.labels.en.value) || '', desc = (e.descriptions && e.descriptions.en && e.descriptions.en.value) || '';
+    if (!askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) return;
+    const c = cleanName(label);
+    const sc = c === want ? 3 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
+    if (sc > score) { score = sc; team = { id, label }; }
+  });
+  if (!team) return null;
+  // 2) the home venue, and its photo
+  const venueRef = claimText(ents[team.id].claims, 'P115');
+  if (!venueRef || !venueRef.id) return null;
+  const vEnt = (await wikiGet(WD_API, { action: 'wbgetentities', ids: venueRef.id, props: 'claims|labels', languages: 'en' })).entities[venueRef.id];
+  const file = vEnt && claimText(vEnt.claims, 'P18');
+  if (typeof file !== 'string') return null;
+  const venueName = (vEnt.labels && vEnt.labels.en && vEnt.labels.en.value) || '';
+  // 3) the photo itself: free licence only, hosted on Commons, with its credit
+  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '800', formatversion: '2' });
+  const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
+  if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '')) return null;
+  const meta = info.extmetadata || {};
+  const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
+  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) return null;
+  const image = safeImage(info.thumburl || info.url);
+  if (!image || !/\/wikipedia\/commons\//.test(image)) return null;
+  const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
+  return { image, venue: venueName.slice(0, 80), team: team.label.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
 }
 
 app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
-  const name = link && AF_KEY && !OTHER_SPORT.test(link.title + ' ' + link.category) ? parseHomeTeam(link.title) : null;
+  const name = link ? parseHomeTeam(link.title) : null;
   if (!name) return none();
   const key = name.toLowerCase();
   let hit = await store.getCover(key);
-  if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops any photo saved from a source that is no longer used
+  if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
   if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry old misses every few days
   if (!hit) {
-    let rows;
-    try { rows = await afGet('/teams?search=' + encodeURIComponent(name), 30 * 24 * 36e5, true); } catch (e) { console.error(e.message); return none(); }
-    const pick = pickTeam(rows, name);
-    hit = pick ? { image: safeImage(pick.venue.image), venue: String(pick.venue.name || '').slice(0, 80), team: pick.team.name } : { image: null };
+    let found;
+    try { found = await wikiCover(name); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
+    hit = found || { image: null };
     hit.at = Date.now();
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
   res.json(hit.image ? hit : { image: null });
+}));
+
+// Everyone who took a photo that appears on the site (shown on /credits.html).
+app.get('/api/credits', wrap(async (_req, res) => {
+  const list = (await store.listCovers()).filter((c) => c.image && c.credit && safeImage(c.image))
+    .map((c) => ({ team: c.team, venue: c.venue, author: c.credit.author, license: c.credit.license, url: c.credit.url }))
+    .sort((x, y) => String(x.team).localeCompare(String(y.team)));
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.json(list);
 }));
 
 // ---------- Search engine files (built from whatever address the visitor used, so they work with your own domain) ----------
