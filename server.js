@@ -408,22 +408,68 @@ app.get('/api/match/:id', wrap(async (req, res) => {
   res.json({ teams });
 }));
 
+// ---------- League tables: API-Football first, football-data.org (free token) as the backup ----------
+const FD_KEY = process.env.FOOTBALL_DATA_KEY;
+const FD_BASE = process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4';
+const FD_CODES = { 39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 88: 'DED', 94: 'PPL', 40: 'ELC', 2: 'CL', 71: 'BSA', 1: 'WC', 4: 'EC' };
+
+async function fdFetch(path, ttl) {
+  const key = 'fd:' + path;
+  const mem = cache.get(key);
+  if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
+  const saved = await store.getCover(key).catch(() => null);
+  if (saved && Date.now() - saved.at < saved.ttl) { cache.set(key, saved); return saved.data; }
+  const stale = mem || saved;
+  try {
+    const r = await fetch(FD_BASE + path, { headers: { 'X-Auth-Token': FD_KEY } });
+    if (!r.ok) throw new Error('football-data.org returned ' + r.status);
+    const data = await r.json();
+    const entry = { data, at: Date.now(), ttl };
+    cache.set(key, entry);
+    store.setCover(key, entry).catch(() => {});
+    return data;
+  } catch (e) {
+    if (stale) return stale.data;
+    throw e;
+  }
+}
+async function fdStandings(league) {
+  const code = FD_CODES[league];
+  if (!FD_KEY || !code) return null;
+  const data = await fdFetch(`/competitions/${code}/standings`, 6 * 36e5);
+  const groups = (data.standings || []).filter((x) => x.type === 'TOTAL').map((x) => ({
+    group: x.group ? String(x.group).replace(/_/g, ' ') : null,
+    table: x.table.map((t) => ({
+      position: t.position, team: { name: t.team.shortName || t.team.name, crest: t.team.crest || null }, played: t.playedGames,
+      won: t.won, draw: t.draw, lost: t.lost, gd: t.goalDifference, points: t.points,
+    })),
+  }));
+  return { competition: (data.competition && data.competition.name) || code, groups };
+}
+async function afStandings(league, season) {
+  const rows = await afGet(`/standings?league=${league}&season=${season}`, 6 * 36e5);
+  const lg = rows[0] && rows[0].league;
+  const groups = ((lg && lg.standings) || []).map((g) => ({
+    group: g[0] && g[0].group && g[0].group !== lg.name ? g[0].group : null,
+    table: g.map((t) => ({
+      position: t.rank, team: { name: t.team.name, crest: t.team.logo || null }, played: t.all.played,
+      won: t.all.win, draw: t.all.draw, lost: t.all.lose, gd: t.goalsDiff, points: t.points,
+    })),
+  }));
+  return { competition: lg ? lg.name : '', groups };
+}
+
 app.get('/api/standings/:league/:season', wrap(async (req, res) => {
   const season = parseInt(req.params.season, 10), yr = new Date().getFullYear();
   if (!LEAGUES.has(req.params.league) || !(season >= yr - 2 && season <= yr + 1)) return res.status(404).json({ error: 'Unknown competition.' });
-  if (!AF_KEY) return res.status(503).json({ error: 'not_configured' });
-  try {
-    const rows = await afGet(`/standings?league=${req.params.league}&season=${season}`, 6 * 36e5);
-    const lg = rows[0] && rows[0].league;
-    const groups = ((lg && lg.standings) || []).map((g) => ({
-      group: g[0] && g[0].group && g[0].group !== lg.name ? g[0].group : null,
-      table: g.map((t) => ({
-        position: t.rank, team: { name: t.team.name, crest: t.team.logo || null }, played: t.all.played,
-        won: t.all.win, draw: t.all.draw, lost: t.all.lose, gd: t.goalsDiff, points: t.points,
-      })),
-    }));
-    res.json({ competition: lg ? lg.name : '', groups });
-  } catch (e) { console.error(e.message); res.status(502).json({ error: 'unavailable' }); }
+  if (!AF_KEY && !FD_KEY) return res.status(503).json({ error: 'not_configured' });
+  let out = null;
+  if (AF_KEY) { try { out = await afStandings(req.params.league, season); } catch (e) { console.error(e.message); } }
+  if (!out || !out.groups.length) {
+    try { out = (await fdStandings(Number(req.params.league))) || out; } catch (e) { console.error(e.message); }
+  }
+  if (out) return res.json(out);
+  res.status(502).json({ error: 'unavailable' });
 }));
 
 // ---------- Highlights (official embeds from ScoreBat) ----------
