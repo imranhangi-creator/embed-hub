@@ -96,6 +96,22 @@
   .hlf iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
   .hl .chips { margin:.6rem 0 0; } .hl small { display:block; color:var(--muted); margin-top:.5rem; font-size:.75rem; }
   .hlb { display:block; color:var(--accent); font-size:.68rem; font-weight:600; margin-top:.2rem; }
+  .mtabs { display:flex; gap:.5rem; flex-wrap:wrap; padding:.3rem 1.2rem .9rem; } .mtabs[hidden] { display:none; }
+  .pad { padding:0 1.2rem 1.4rem; } .info { color:var(--muted); font-size:.85rem; text-align:center; padding:0 1.2rem .8rem; }
+  .av { width:26px; height:26px; border-radius:50%; object-fit:cover; background:var(--surface2); flex:none; } .av.ph { display:inline-block; }
+  .tl { padding:0 1.2rem 1.4rem; } .ev3 { display:grid; grid-template-columns:1fr 52px 1fr; align-items:center; gap:.5rem; padding:.45rem 0; border-top:1px solid var(--line); }
+  .ev3 .min { text-align:center; font-weight:600; color:var(--muted); font-size:.82rem; }
+  .ev { display:flex; align-items:center; gap:.45rem; min-width:0; } .ev.r { justify-content:flex-end; text-align:right; } .ev .nm2 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ev small { color:var(--muted); display:block; font-size:.74rem; line-height:1.1; }
+  i.card { display:inline-block; width:11px; height:15px; border-radius:2px; flex:none; } i.card.y { background:#f5c518; } i.card.r { background:#e53935; }
+  .sg { margin:0 1.2rem 1.4rem; } .sh { text-align:center; font-weight:700; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:1.1rem 0 .4rem; }
+  .sr { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:.5rem; padding:.3rem 0; font-size:.88rem; } .sr b { font-family:'Sora',sans-serif; } .sr b:last-of-type { text-align:right; }
+  .sr .ti { text-align:center; color:var(--muted); } .bar { grid-column:1 / -1; display:flex; height:5px; border-radius:3px; overflow:hidden; background:var(--surface2); gap:2px; }
+  .bar span { display:block; height:100%; } .bar .hm { background:var(--accent); } .bar .aw { background:#4c8dff; }
+  .pw { max-width:330px; margin:0 auto 1.2rem; padding:0 1.2rem; } .pw svg { width:100%; height:auto; display:block; border-radius:10px; } .pw .tn { text-align:center; font-weight:600; font-size:.9rem; margin:.4rem 0; }
+  .sm { max-width:640px; margin:0 auto; padding:0 1.2rem; } .sm svg { width:100%; height:auto; display:block; border-radius:10px; }
+  .sum { display:grid; grid-template-columns:1fr auto 1fr; gap:.6rem; padding:.8rem 1.2rem 0; text-align:center; font-size:.85rem; } .sum b { display:block; font-family:'Sora',sans-serif; font-size:1.05rem; }
+  .leg { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; color:var(--muted); font-size:.78rem; padding:.6rem 1.2rem 1.4rem; }
   footer { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
   footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; } footer a { color:var(--muted); }
   @media (max-width:600px) { .row { grid-template-columns:48px 1fr auto 1fr; padding:.7rem .6rem; gap:.4rem; } .team { font-size:.88rem; } .team img { width:20px; height:20px; }
@@ -133,6 +149,7 @@
   <div class="dh"><span id="mt"></span><button class="ib" id="mc" type="button">Close</button></div>
   <div id="mb"></div>
   <div id="mh"></div>
+  <div class="mtabs" id="mtabs" hidden></div>
   <div id="ml"></div>
 </dialog>
 
@@ -198,7 +215,9 @@
 
   const rcls = (v) => v >= 7 ? 'r3' : v >= 6 ? 'r2' : 'r1';
   function playerLi(p, top) {
-    const li = el('li', {}, el('span', { className: 'n', textContent: p.number ?? '' }), el('span', { className: 'nm', textContent: p.name }));
+    const av = p.photo ? el('img', { className: 'av', src: p.photo, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : el('span', { className: 'av ph' });
+    av.onerror = () => av.replaceWith(el('span', { className: 'av ph' }));
+    const li = el('li', {}, el('span', { className: 'n', textContent: p.number ?? '' }), av, el('span', { className: 'nm', textContent: p.name + (p.captain ? ' (C)' : '') }));
     if (p.pos) li.querySelector('.nm').append(' ', el('span', { className: 'ps', textContent: p.pos }));
     if (p.rating != null) li.append(el('span', { className: 'rt ' + rcls(p.rating), textContent: p.rating.toFixed(1) + (p.rating === top ? ' \u2605' : '') }));
     return li;
@@ -240,6 +259,143 @@
     return box;
   }
 
+  // ----- The match pop-up: Facts, Lineups, Stats and Shots (the last three need PitchAPI; football from the backup source only has Lineups) -----
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); kids.forEach((k) => n.append(k)); return n; };
+  const pad = (n) => el('div', { className: 'pad' }, n);
+  const mcache = {}; let activeTab = null;
+  async function getTab(m, kind) {
+    const key = m.id + ':' + kind, hit = mcache[key];
+    if (hit && (DONE.includes(m.status) || Date.now() - hit.at < 60000)) return hit.data;
+    const q = '?s=' + encodeURIComponent(m.status);
+    const r = await fetch(kind === 'lineups' ? '/api/match/' + m.id + q : '/api/match/' + m.id + '/' + (kind === 'facts' ? 'events' : kind) + q);
+    if (!r.ok) throw new Error();
+    const data = await r.json(); mcache[key] = { at: Date.now(), data }; return data;
+  }
+  const infoLine = (i) => el('div', { className: 'info', textContent: [i && i.stadium, i && i.referee && 'Referee: ' + i.referee, i && i.round && 'Round ' + i.round].filter(Boolean).join(' \u00b7 ') });
+  const teamOf = (m, side) => (side === 'home' ? m.home : side === 'away' ? m.away : null);
+
+  function pitchLines(w, hgt, vertical) {
+    const g = sv('g', { fill: 'none', stroke: '#fff', 'stroke-opacity': '.45', 'stroke-width': '.6' });
+    const L = vertical ? 105 : 105, W = 68;
+    if (vertical) {
+      g.append(sv('rect', { x: 1, y: 1, width: 66, height: 103 }), sv('path', { d: 'M1 52.5H67' }), sv('circle', { cx: 34, cy: 52.5, r: 9.15 }),
+        sv('rect', { x: 13.8, y: 1, width: 40.3, height: 16.5 }), sv('rect', { x: 13.8, y: 87.5, width: 40.3, height: 16.5 }), sv('rect', { x: 24.8, y: 1, width: 18.3, height: 5.5 }), sv('rect', { x: 24.8, y: 98.5, width: 18.3, height: 5.5 }));
+    } else {
+      g.append(sv('rect', { x: 1, y: 1, width: L - 2, height: W - 2 }), sv('path', { d: 'M52.5 1V67' }), sv('circle', { cx: 52.5, cy: 34, r: 9.15 }),
+        sv('rect', { x: 1, y: 13.8, width: 16.5, height: 40.3 }), sv('rect', { x: 87.5, y: 13.8, width: 16.5, height: 40.3 }), sv('rect', { x: 1, y: 24.8, width: 5.5, height: 18.3 }), sv('rect', { x: 98.5, y: 24.8, width: 5.5, height: 18.3 }));
+    }
+    return g;
+  }
+  function formationPitch(teams, m) {
+    const svg = sv('svg', { viewBox: '0 0 68 105', role: 'img', 'aria-label': 'Starting formations' });
+    svg.append(sv('rect', { width: 68, height: 105, rx: 3, fill: '#1e6b3a' }), pitchLines(68, 105, true));
+    let any = false;
+    teams.forEach((t) => {
+      const home = t.side !== 'away';
+      t.startXI.forEach((p) => {
+        if (!p.pitch) return; any = true;
+        const cx = home ? p.pitch.y * 68 : (1 - p.pitch.y) * 68, cy = home ? 105 - p.pitch.x * 52.5 : p.pitch.x * 52.5;
+        const c = sv('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 3.5, stroke: '#fff', 'stroke-width': '.5' });
+        c.style.fill = home ? 'var(--accent)' : '#4c8dff';
+        const num = sv('text', { x: cx.toFixed(1), y: (cy + 1.2).toFixed(1), 'text-anchor': 'middle', 'font-size': 3.4, 'font-weight': 700 }); num.style.fill = '#fff'; num.textContent = p.number ?? '';
+        const nm = sv('text', { x: cx.toFixed(1), y: (cy + 7).toFixed(1), 'text-anchor': 'middle', 'font-size': 2.6 }); nm.style.fill = '#fff'; nm.textContent = String(p.name || '').split(' ').slice(-1)[0];
+        svg.append(c, num, nm);
+      });
+    });
+    if (!any) return null;
+    const wrap = el('div', { className: 'pw' }, el('div', { className: 'tn', textContent: (m.away.name) }), svg, el('div', { className: 'tn', textContent: m.home.name }));
+    return wrap;
+  }
+
+  function renderLineups(data, m, box) {
+    if (!data.teams.length) { box.replaceChildren(pad(note('Lineups not out yet', 'Lineups usually appear 20 to 40 minutes before kickoff, when the competition covers them.'))); return; }
+    const all = data.teams.flatMap((t) => [...t.startXI, ...t.subs]).map((p) => p.rating).filter((v) => v != null);
+    const top = DONE.includes(m.status) && all.length ? Math.max(...all) : null;
+    const cols = data.teams.map((t) => { const tm = teamOf(m, t.side) || t.team; return el('div', {}, el('h3', {}, crest(tm.crest), tm.name),
+      el('small', { textContent: [t.formation && 'Formation ' + t.formation, t.coach && 'Coach ' + t.coach, t.predicted && 'Predicted lineup'].filter(Boolean).join(' \u00b7 ') }),
+      el('h4', { textContent: 'Starting XI' }), el('ul', { className: 'pl' }, ...t.startXI.map((p) => playerLi(p, top))),
+      ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top)))] : [])); });
+    const pitch = formationPitch(data.teams, m);
+    box.replaceChildren(...(pitch ? [pitch] : []), el('div', { className: 'cols' }, ...cols));
+  }
+
+  function evIcon(e) {
+    const t = e.type;
+    if (/yellow/.test(t)) return el('i', { className: 'card y', title: 'Yellow card' });
+    if (/red/.test(t)) return el('i', { className: 'card r', title: 'Red card' });
+    if (/goal/.test(t)) return el('span', { textContent: '\u26bd', title: e.ownGoal ? 'Own goal' : e.penalty ? 'Penalty' : 'Goal' });
+    if (/sub/.test(t)) return el('span', { textContent: '\u21c4', title: 'Substitution' });
+    return el('small', { textContent: t.replace(/_/g, ' ') });
+  }
+  function renderFacts(data, m, box) {
+    const nodes = [infoLine(data.info)];
+    if (!data.events.length) { box.replaceChildren(...nodes, pad(note('No events yet', 'Goals, cards and substitutions appear here once the match starts.'))); return; }
+    const rows = data.events.map((e) => {
+      const av = e.player && e.player.photo ? el('img', { className: 'av', src: e.player.photo, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : null;
+      if (av) av.onerror = () => av.remove();
+      const label = (e.player ? e.player.name : '') + (e.ownGoal ? ' (own goal)' : e.penalty && /goal/.test(e.type) ? ' (pen)' : '');
+      const nm = el('span', { className: 'nm2' }, label, ...(e.second ? [el('small', { textContent: e.second.name })] : []));
+      const cell = el('div', { className: 'ev' + (e.side === 'home' ? ' r' : '') }, ...(e.side === 'home' ? [nm, ...(av ? [av] : []), evIcon(e)] : [evIcon(e), ...(av ? [av] : []), nm]));
+      const empty = el('div');
+      return el('div', { className: 'ev3' }, e.side === 'home' ? cell : empty, el('div', { className: 'min', textContent: e.minute + (e.added ? '+' + e.added : '') + "'" }), e.side === 'home' ? empty : cell);
+    });
+    box.replaceChildren(...nodes, el('div', { className: 'tl' }, ...rows));
+  }
+
+  const numOf = (s) => { const v = parseFloat(String(s).replace(',', '.')); return isFinite(v) ? v : 0; };
+  const PERIOD = { All: 'Full time', FirstHalf: '1st half', SecondHalf: '2nd half' };
+  function renderStats(data, m, box, period) {
+    if (!data.periods.length) { box.replaceChildren(pad(note('No stats yet', 'Match statistics appear once the match starts.'))); return; }
+    const cur = data.periods.find((p) => p.period === period) || data.periods[0];
+    const chips = el('div', { className: 'mtabs' }, ...data.periods.map((p) => { const b = el('button', { className: 'chip', type: 'button', textContent: PERIOD[p.period] || p.period }); b.setAttribute('aria-pressed', String(p === cur)); b.onclick = () => renderStats(data, m, box, p.period); return b; }));
+    const groups = cur.groups.map((g) => el('div', { className: 'sg' }, el('div', { className: 'sh', textContent: g.name }), ...g.items.map((i) => {
+      const hv = numOf(i.home), av = numOf(i.away), tot = hv + av, hp = tot ? (hv / tot) * 100 : 50;
+      return el('div', { className: 'sr' }, el('b', { textContent: i.home }), el('span', { className: 'ti', textContent: i.title }), el('b', { textContent: i.away }),
+        el('div', { className: 'bar' }, el('span', { className: 'hm', style: 'width:' + hp + '%' }), el('span', { className: 'aw', style: 'width:' + (100 - hp) + '%' })));
+    })));
+    box.replaceChildren(chips, ...groups);
+  }
+
+  function renderShots(data, m, box) {
+    if (!data.shots.length) { box.replaceChildren(pad(note('No shots yet', 'The shot map appears once the match starts.'))); return; }
+    const svg = sv('svg', { viewBox: '0 0 105 68', role: 'img', 'aria-label': 'Shot map' });
+    svg.append(sv('rect', { width: 105, height: 68, rx: 2, fill: '#1e6b3a' }), pitchLines(105, 68, false));
+    const tally = { home: { n: 0, on: 0, xg: 0, g: 0 }, away: { n: 0, on: 0, xg: 0, g: 0 } };
+    data.shots.forEach((s) => {
+      const side = s.side === 'away' ? 'away' : 'home', isGoal = /^goal/i.test(s.outcome);
+      const t = tally[side]; t.n++; t.xg += s.xg; if (s.onTarget || isGoal) t.on++; if (isGoal) t.g++;
+      const x = side === 'home' ? s.x : 105 - s.x, y = side === 'home' ? s.y : 68 - s.y, r = 1.2 + Math.sqrt(Math.max(s.xg, 0)) * 4.5;
+      const c = sv('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), 'stroke-width': isGoal ? 1 : .6 });
+      const col = side === 'home' ? 'var(--accent)' : '#4c8dff';
+      c.style.stroke = isGoal ? '#fff' : col; c.style.fill = isGoal ? col : s.onTarget ? col : 'none'; c.style.fillOpacity = isGoal ? '1' : '.55';
+      c.append(sv('title', {}, document.createTextNode((s.player ? s.player.name + ' ' : '') + s.minute + "' - " + (s.outcome || 'shot') + ' (xG ' + s.xg.toFixed(2) + (s.shotType ? ', ' + s.shotType : '') + ')')));
+      svg.append(c);
+    });
+    const stat = (k, lab) => [el('div', {}, el('b', { textContent: k === 'xg' ? tally.home.xg.toFixed(2) : tally.home[k] })), el('div', { textContent: lab }), el('div', {}, el('b', { textContent: k === 'xg' ? tally.away.xg.toFixed(2) : tally.away[k] }))];
+    box.replaceChildren(infoLine(data.info), el('div', { className: 'sm' }, svg),
+      el('div', { className: 'sum' }, ...stat('n', 'Shots'), ...stat('on', 'On target'), ...stat('xg', 'Expected goals'), ...stat('g', 'Goals')),
+      el('div', { className: 'leg', textContent: m.home.name + ' attack right, ' + m.away.name + ' attack left. Bigger circle = bigger chance (xG). Filled = on target, white ring = goal.' }));
+  }
+
+  const RENDER = { facts: renderFacts, lineups: renderLineups, stats: renderStats, shots: renderShots };
+  async function showTab(kind, m) {
+    const d = $('md'), myId = String(m.id), box = $('ml'); activeTab = kind;
+    box.replaceChildren(el('div', { className: 'sk', style: 'margin:0 1.2rem' }));
+    try {
+      const data = await getTab(m, kind);
+      if (d.dataset.id !== myId || activeTab !== kind) return;
+      RENDER[kind](data, m, box);
+    } catch (e) {
+      if (d.dataset.id === myId && activeTab === kind) box.replaceChildren(pad(note('Could not load this tab', 'Please try again in a few minutes.')));
+    }
+  }
+  function buildTabs(tabs, active, m) {
+    $('mtabs').replaceChildren(...tabs.map(([k, n]) => { const b = el('button', { className: 'chip', type: 'button', textContent: n }); b.setAttribute('aria-pressed', String(k === active)); b.onclick = () => buildTabs(tabs, k, m); return b; }));
+    $('mtabs').hidden = tabs.length < 2;
+    showTab(active, m);
+  }
+
   async function openMatch(m) {
     const d = $('md'), myId = String(m.id);
     d.dataset.id = myId;
@@ -247,25 +403,10 @@
     $('mb').replaceChildren(el('div', { className: 'big' }, teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false)),
       el('div', { className: 'st', textContent: DONE.includes(m.status) ? 'Full time' : isLive(m) ? 'Live now' : new Date(m.utcDate).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }));
     $('mh').replaceChildren();
-    $('ml').replaceChildren(el('div', { className: 'sk', style: 'margin:0 1.2rem' }));
     if (!d.open) d.showModal();
+    const full = myId.startsWith('m_');
+    buildTabs(full ? [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['shots', 'Shots']] : [['lineups', 'Lineups']], full && (isLive(m) || DONE.includes(m.status)) ? 'facts' : 'lineups', m);
     if (DONE.includes(m.status)) loadHighlights().then(() => { const h = findHighlight(m); if (h && d.dataset.id === myId) $('mh').replaceChildren(highlightEl(h)); });
-    try {
-      const r = await fetch('/api/match/' + m.id + '?s=' + encodeURIComponent(m.status));
-      if (d.dataset.id !== myId) return;
-      if (!r.ok) throw new Error();
-      const data = await r.json();
-      if (!data.teams.length) { $('ml').replaceChildren(el('div', { style: 'padding:0 1.2rem 1.4rem' }, note('Lineups not out yet', 'Lineups usually appear 20 to 40 minutes before kickoff, when the competition covers them.'))); return; }
-      const all = data.teams.flatMap((t) => [...t.startXI, ...t.subs]).map((p) => p.rating).filter((v) => v != null);
-      const top = DONE.includes(m.status) && all.length ? Math.max(...all) : null;
-      const cols = data.teams.map((t) => { const tm = t.side === 'home' ? m.home : t.side === 'away' ? m.away : t.team; return el('div', {}, el('h3', {}, crest(tm.crest), tm.name),
-        el('small', { textContent: [t.formation && 'Formation ' + t.formation, t.coach && 'Coach ' + t.coach, t.predicted && 'Predicted lineup'].filter(Boolean).join(' \u00b7 ') }),
-        el('h4', { textContent: 'Starting XI' }), el('ul', { className: 'pl' }, ...t.startXI.map((p) => playerLi(p, top))),
-        ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top)))] : [])); });
-      $('ml').replaceChildren(el('div', { className: 'cols' }, ...cols));
-    } catch (e) {
-      if (d.dataset.id === myId) $('ml').replaceChildren(el('div', { style: 'padding:0 1.2rem 1.4rem' }, note('Could not load lineups', 'Please try again in a few minutes.')));
-    }
   }
   $('mc').onclick = () => $('md').close();
   $('md').addEventListener('close', () => { $('mh').replaceChildren(); $('md').dataset.id = ''; });
