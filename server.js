@@ -537,7 +537,9 @@ function cleanHighlight(it) {
   }).filter(Boolean);
   if (!videos.length) return null;
   const comp = it.competition && typeof it.competition === 'object' ? it.competition.name : it.competition;
-  return { title: String(it.title || '').slice(0, 150), date: it.date || null, competition: comp ? String(comp).slice(0, 80) : '', videos };
+  let thumb = null;
+  try { const t = new URL(String(it.thumbnail || '')); if (t.protocol === 'https:' && /(^|\.)scorebat\.com$/.test(t.hostname)) thumb = t.href.slice(0, 300); } catch {}
+  return { title: String(it.title || '').slice(0, 150), date: it.date || null, competition: comp ? String(comp).slice(0, 80) : '', thumbnail: thumb, videos };
 }
 
 app.get('/api/highlights', wrap(async (_req, res) => {
