@@ -112,6 +112,12 @@
   .sm { max-width:640px; margin:0 auto; padding:0 1.2rem; } .sm svg { width:100%; height:auto; display:block; border-radius:10px; }
   .sum { display:grid; grid-template-columns:1fr auto 1fr; gap:.6rem; padding:.8rem 1.2rem 0; text-align:center; font-size:.85rem; } .sum b { display:block; font-family:'Sora',sans-serif; font-size:1.05rem; }
   .leg { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; color:var(--muted); font-size:.78rem; padding:.6rem 1.2rem 1.4rem; }
+  .btn2 { margin-top:.9rem; font:inherit; font-weight:600; cursor:pointer; color:var(--accent-ink); background:var(--accent); border:0; border-radius:10px; padding:.5rem 1.1rem; }
+  .hg { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:1rem; }
+  .hc { background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; cursor:pointer; text-align:left; padding:0; transition:border-color .15s; } .hc:hover { border-color:var(--accent); }
+  .hc .th { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; background:linear-gradient(135deg,#2b3a67,#10162b); color:#fff; font:800 2.4rem 'Sora',sans-serif; }
+  .hc .th img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .hc .pl2 { position:absolute; right:.6rem; bottom:.6rem; width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.93); color:#0b0c14; display:grid; place-items:center; }
+  .hc .bd { padding:.7rem .9rem .85rem; display:grid; gap:.15rem; } .hc .bd b { font-weight:600; line-height:1.3; } .hc .bd small { color:var(--muted); }
   footer { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
   footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; } footer a { color:var(--muted); }
   @media (max-width:600px) { .row { grid-template-columns:48px 1fr auto 1fr; padding:.7rem .6rem; gap:.4rem; } .team { font-size:.88rem; } .team img { width:20px; height:20px; }
@@ -132,6 +138,7 @@
   <div class="tabs" role="group" aria-label="View">
     <button class="tab" data-v="matches" type="button">Matches</button>
     <button class="tab" data-v="tables" type="button">Tables</button>
+    <button class="tab" data-v="highlights" type="button">Highlights</button>
   </div>
   <div class="dn" id="dn">
     <button class="ib" id="prev" type="button" aria-label="Previous day">&larr;</button>
@@ -224,9 +231,10 @@
   }
 
   // ----- Highlights: matched to a finished game by team names and date -----
-  let hlPromise = null, hlData = [];
+  let hlPromise = null, hlData = [], hlOff = false;
+  const agoText = (iso) => { const m = Math.floor((Date.now() - new Date(iso)) / 60000); if (isNaN(m) || m < 0) return ''; if (m < 60) return m + ' min ago'; const hh = Math.floor(m / 60); if (hh < 24) return hh + (hh === 1 ? ' hour ago' : ' hours ago'); const dd = Math.floor(hh / 24); return dd + (dd === 1 ? ' day ago' : ' days ago'); };
   function loadHighlights() {
-    if (!hlPromise) hlPromise = fetch('/api/highlights').then((r) => (r.ok ? r.json() : [])).then((d) => (hlData = Array.isArray(d) ? d : [])).catch(() => []);
+    if (!hlPromise) hlPromise = fetch('/api/highlights').then((r) => { if (r.status === 503) hlOff = true; return r.ok ? r.json() : []; }).then((d) => (hlData = Array.isArray(d) ? d : [])).catch(() => []);
     return hlPromise;
   }
   const toks = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
@@ -378,11 +386,20 @@
       el('div', { className: 'leg', textContent: m.home.name + ' attack right, ' + m.away.name + ' attack left. Bigger circle = bigger chance (xG). Filled = on target, white ring = goal.' }));
   }
 
+  function renderHighlightsTab(m, box) {
+    const h = findHighlight(m);
+    if (h) { box.replaceChildren(highlightEl(h)); return; }
+    const go = el('button', { className: 'btn2', type: 'button', textContent: 'Browse all highlights' });
+    go.onclick = () => { $('md').close(); view = 'highlights'; render(); };
+    box.replaceChildren(pad(el('div', { className: 'note' }, el('h2', { textContent: hlOff ? 'Highlights are not switched on yet' : 'No highlights found for this match' }),
+      el('p', { textContent: hlOff ? 'Check back soon.' : 'They usually appear a few hours after full time, and only for competitions the video provider covers.' }), ...(hlOff ? [] : [go]))));
+  }
   const RENDER = { facts: renderFacts, lineups: renderLineups, stats: renderStats, shots: renderShots };
   async function showTab(kind, m) {
     const d = $('md'), myId = String(m.id), box = $('ml'); activeTab = kind;
     box.replaceChildren(el('div', { className: 'sk', style: 'margin:0 1.2rem' }));
     try {
+      if (kind === 'highlights') { await loadHighlights(); if (d.dataset.id !== myId || activeTab !== kind) return; renderHighlightsTab(m, box); return; }
       const data = await getTab(m, kind);
       if (d.dataset.id !== myId || activeTab !== kind) return;
       RENDER[kind](data, m, box);
@@ -404,9 +421,12 @@
       el('div', { className: 'st', textContent: DONE.includes(m.status) ? 'Full time' : isLive(m) ? 'Live now' : new Date(m.utcDate).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }));
     $('mh').replaceChildren();
     if (!d.open) d.showModal();
-    const full = myId.startsWith('m_');
-    buildTabs(full ? [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['shots', 'Shots']] : [['lineups', 'Lineups']], full && (isLive(m) || DONE.includes(m.status)) ? 'facts' : 'lineups', m);
-    if (DONE.includes(m.status)) loadHighlights().then(() => { const h = findHighlight(m); if (h && d.dataset.id === myId) $('mh').replaceChildren(highlightEl(h)); });
+    const full = myId.startsWith('m_'), done = DONE.includes(m.status);
+    if (done) await loadHighlights();
+    if (d.dataset.id !== myId) return;
+    const tabs = full ? [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['shots', 'Shots']] : [['lineups', 'Lineups']];
+    if (done) tabs.push(['highlights', findHighlight(m) ? 'Highlights \u25b6' : 'Highlights']);
+    buildTabs(tabs, full && (isLive(m) || done) ? 'facts' : 'lineups', m);
   }
   $('mc').onclick = () => $('md').close();
   $('md').addEventListener('close', () => { $('mh').replaceChildren(); $('md').dataset.id = ''; });
@@ -436,15 +456,42 @@
     } catch (e) { out.replaceChildren(note('Table unavailable', 'We could not load this table right now. Please try again shortly.')); }
   }
 
+  let hlComp = 'ALL';
+  function openHighlight(h) {
+    const d = $('md'); d.dataset.id = 'hl'; activeTab = null;
+    $('mt').textContent = h.competition || 'Highlights';
+    $('mb').replaceChildren(el('div', { className: 'big', style: 'grid-template-columns:1fr' }, el('div', { style: 'text-align:center;font-weight:700;font-size:1.15rem', textContent: h.title })));
+    $('mh').replaceChildren(highlightEl(h)); $('mtabs').hidden = true; $('ml').replaceChildren();
+    if (!d.open) d.showModal();
+  }
+  async function renderHighlightsPage() {
+    out.replaceChildren(...skel());
+    await loadHighlights();
+    if (view !== 'highlights') return;
+    renderChips();
+    if (hlOff) { out.replaceChildren(note('Highlights are not switched on yet', 'Check back soon.')); return; }
+    const list = hlData.filter((h) => hlComp === 'ALL' || h.competition === hlComp);
+    if (!list.length) { out.replaceChildren(note('No highlights right now', 'New highlights appear a few hours after matches finish. Check back soon.')); return; }
+    out.replaceChildren(el('div', { className: 'hg' }, ...list.map((h) => {
+      const th = el('div', { className: 'th' }, h.title.trim().charAt(0).toUpperCase());
+      if (h.thumbnail) { const im = el('img', { src: h.thumbnail, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }); im.onerror = () => im.remove(); th.append(im); }
+      th.append(el('span', { className: 'pl2', innerHTML: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>' }));
+      const b = el('button', { className: 'hc', type: 'button' }, th, el('div', { className: 'bd' }, el('b', { textContent: h.title }), el('small', { textContent: [h.competition, h.date && agoText(h.date)].filter(Boolean).join(' \u00b7 ') })));
+      b.onclick = () => openHighlight(h);
+      return b;
+    })));
+  }
+
   function renderChips() {
     let items;
     if (view === 'tables') items = TABLES.map((x) => [String(x[0]), x[1]]);
+    else if (view === 'highlights') items = [['ALL', 'All'], ...[...new Set(hlData.map((x) => x.competition).filter(Boolean))].map((c) => [c, c])];
     else { const seen = new Map(); matches.forEach((m) => seen.set(String(m.competition.id), m.competition.name)); items = [['ALL', 'All'], ...seen]; }
-    chipsEl.hidden = view === 'matches' && items.length < 3;
+    chipsEl.hidden = (view === 'matches' && items.length < 3) || (view === 'highlights' && items.length < 3);
     chipsEl.replaceChildren(...items.map(([c, n]) => {
       const b = el('button', { className: 'chip', type: 'button', textContent: n });
-      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : comp)));
-      b.onclick = () => { if (view === 'tables') tableId = Number(c); else comp = c; render(); };
+      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : view === 'highlights' ? hlComp : comp)));
+      b.onclick = () => { if (view === 'tables') tableId = Number(c); else if (view === 'highlights') hlComp = c; else comp = c; render(); };
       return b;
     }));
   }
@@ -455,6 +502,7 @@
     $('lab').textContent = labelFor();
     $('prev').disabled = date <= addDays(TODAY, -14); $('next').disabled = date >= addDays(TODAY, 14);
     renderChips();
+    if (view === 'highlights') return renderHighlightsPage();
     if (view === 'tables') return renderTable();
     renderMatches();
   }
