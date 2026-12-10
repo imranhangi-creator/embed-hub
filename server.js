@@ -286,7 +286,7 @@ function paStatus(m, scored) {
   if (t > Date.now()) return 'NS';
   return scored ? (Date.now() - t > 3 * 36e5 ? 'FT' : '1H') : 'NS';
 }
-const paImg = (x) => { const u = x && (x.image || x.logo || x.crest); return typeof u === 'string' && /^https:\/\//.test(u) ? u.slice(0, 300) : null; };
+const paImg = (x) => { const u = x && (x.image_url || x.image || x.logo || x.crest); return typeof u === 'string' && /^https:\/\//.test(u) ? u.slice(0, 300) : null; };
 function paMatch(m) {
   const home = m.home_team || m.home, away = m.away_team || m.away, lg = m.league || m.competition || {};
   const hn = home && (home.name || home.short_name), an = away && (away.name || away.short_name);
@@ -325,16 +325,59 @@ app.get('/api/matches', wrapN(async (req, res, next) => {
   } catch (e) { console.error(e.message); return next(); } // fall back to API-Football
 }));
 
+// FotMob-style match tabs from PitchAPI: events (timeline), stats, shots. Loaded only when a visitor opens that tab.
+async function paSummary(id, ttl) {
+  try {
+    const d = await paGet(`/matches/${id}`, ttl);
+    return { homeId: d.home_team && d.home_team.id, awayId: d.away_team && d.away_team.id, stadium: d.stadium || null, referee: d.referee || null, round: d.round_name || null };
+  } catch { return {}; }
+}
+const sideOf = (sum, teamId) => (teamId && teamId === sum.homeId ? 'home' : teamId && teamId === sum.awayId ? 'away' : null);
+const paPlayer = (p) => (p && p.name ? { name: String(p.name).slice(0, 60), photo: paImg(p) } : null);
+
+app.get('/api/match/:id/:kind', wrapN(async (req, res, next) => {
+  const { id, kind } = req.params;
+  if (!/^m_[A-Za-z0-9_-]+$/.test(id) || !['events', 'stats', 'shots'].includes(kind)) return next();
+  if (!PA_KEY) return res.status(503).json({ error: 'not_configured' });
+  const ttl = DONE.includes(String(req.query.s)) ? 12 * 36e5 : 2 * 6e4;
+  try {
+    const [sum, data] = await Promise.all([paSummary(id, ttl), paGet(`/matches/${id}/${kind}`, ttl)]);
+    const info = { stadium: sum.stadium || null, referee: sum.referee || null, round: sum.round || null };
+    if (kind === 'events') {
+      const events = ((data && data.events) || []).map((e) => ({
+        type: String(e.event_type || '').toLowerCase().slice(0, 30), minute: Number(e.minute) || 0, added: Number(e.minute_added) || 0,
+        side: sideOf(sum, e.team_id), player: paPlayer(e.player), second: paPlayer(e.related_player || e.player_out || e.player_in || e.assist_player || e.assist),
+        ownGoal: !!e.is_own_goal, penalty: !!e.is_penalty,
+      })).sort((a, b) => a.minute - b.minute || a.added - b.added);
+      return res.json({ info, events });
+    }
+    if (kind === 'shots') {
+      const shots = ((data && data.periods) || []).flatMap((p) => (p.shots || []).map((x) => ({
+        minute: Number(x.minute) || 0, side: sideOf(sum, x.team_id), player: paPlayer(x.player), x: Number(x.x), y: Number(x.y), xg: Number(x.expected_goals) || 0,
+        onTarget: !!x.is_on_target, blocked: !!x.is_blocked, outcome: String(x.event_type || '').slice(0, 20), situation: String(x.situation || '').slice(0, 24), shotType: String(x.shot_type || '').slice(0, 20),
+      }))).filter((x) => isFinite(x.x) && isFinite(x.y));
+      return res.json({ info, shots });
+    }
+    const periods = ((data && data.periods) || []).map((p) => ({
+      period: String(p.period || '').slice(0, 20),
+      groups: (p.groups || []).map((g) => ({ name: String(g.group_name || '').slice(0, 40), items: (g.items || []).map((i) => ({ title: String(i.title || '').slice(0, 50), home: String(i.home), away: String(i.away) })) })),
+    }));
+    res.json({ info, periods });
+  } catch (e) { console.error(e.message); res.status(502).json({ error: 'unavailable' }); }
+}));
+
 app.get('/api/match/:id', wrapN(async (req, res, next) => {
   if (!/^m_[A-Za-z0-9_-]+$/.test(req.params.id)) return next(); // numeric ids belong to API-Football below
   if (!PA_KEY) return res.status(503).json({ error: 'not_configured' });
   const id = req.params.id, ttl = DONE.includes(String(req.query.s)) ? 12 * 36e5 : 5 * 6e4;
   const [lu, pl] = await Promise.allSettled([paGet(`/matches/${id}/lineups`, ttl), paGet(`/matches/${id}/players`, ttl)]);
   if (lu.status === 'rejected' && pl.status === 'rejected') { console.error(lu.reason.message); return res.status(502).json({ error: 'unavailable' }); }
-  const byId = new Map(), byName = new Map();
+  const byId = new Map(), byName = new Map(), photoById = new Map(), photoByName = new Map();
   if (pl.status === 'fulfilled' && Array.isArray(pl.value)) pl.value.forEach((p) => {
-    const r = paRating(p); if (r == null) return;
     const pid = p.id || p.player_id || (p.player && p.player.id), nm = p.name || p.player_name || (p.player && p.player.name);
+    const ph = paImg(p.player || p);
+    if (ph) { if (pid) photoById.set(String(pid), ph); if (nm) photoByName.set(cleanName(nm), ph); }
+    const r = paRating(p); if (r == null) return;
     if (pid) byId.set(String(pid), r);
     if (nm) byName.set(cleanName(nm), r);
   });
@@ -344,7 +387,12 @@ app.get('/api/match/:id', wrapN(async (req, res, next) => {
     const mapP = (x) => {
       const pid = x.id || x.player_id || (x.player && x.player.id), nm = String(x.name || x.player_name || (x.player && x.player.name) || '');
       const r = pid && byId.has(String(pid)) ? byId.get(String(pid)) : byName.get(cleanName(nm));
-      return { id: pid || nm, name: nm.slice(0, 60), number: x.shirt_number != null ? x.shirt_number : x.number != null ? x.number : x.jersey_number != null ? x.jersey_number : null, pos: String(x.position || x.pos || '').slice(0, 12), rating: r != null ? r : null };
+      const px = Number(x.pitch_x), py = Number(x.pitch_y);
+      return {
+        id: pid || nm, name: nm.slice(0, 60), number: x.shirt_number != null ? x.shirt_number : x.number != null ? x.number : x.jersey_number != null ? x.jersey_number : null,
+        pos: typeof (x.position || x.pos) === 'string' ? String(x.position || x.pos).slice(0, 12) : '', rating: r != null ? r : null, captain: !!x.is_captain,
+        photo: (pid && photoById.get(String(pid))) || photoByName.get(cleanName(nm)) || null, pitch: px > 0 && py > 0 ? { x: px, y: py } : null,
+      };
     };
     const starters = (o.starters || o.start_xi || o.startXI || []).map(mapP).filter((p) => p.name);
     const subs = (o.subs || o.substitutes || o.bench || []).map(mapP).filter((p) => p.name);
