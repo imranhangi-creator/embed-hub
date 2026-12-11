@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scores &amp; Fixtures</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/logo.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/logo.png">
+<meta name="theme-color" content="#ff6b3d">
 <meta name="description" content="Football fixtures, live scores, lineups, player ratings and league tables.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Football scores &amp; fixtures">
@@ -28,6 +32,9 @@
   .top { position:sticky; top:0; z-index:30; border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--bg) 80%,transparent); backdrop-filter:blur(14px); }
   .top .wrap { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-top:.8rem; padding-bottom:.8rem; }
   .brand { display:flex; align-items:center; gap:.7rem; font-weight:700; font-size:1.15rem; letter-spacing:-.02em; color:inherit; text-decoration:none; }
+  .logo { position: relative; overflow: hidden; }
+  .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .logo.hasimg { background: none !important; box-shadow: none !important; } .logo.hasimg b { display: none; }
   .logo { width:38px; height:38px; border-radius:12px; display:grid; place-items:center; font-weight:800; color:var(--accent-ink);
     background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 6px 20px -4px var(--glow); }
   nav a { color:var(--muted); text-decoration:none; font-weight:500; margin-left:1.2rem; padding:.2rem 0; border-bottom:2px solid transparent; }
@@ -128,7 +135,7 @@
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <a class="brand" href="/"><span class="logo" id="logo">E</span><span id="site-name">Embed Hub</span></a>
+  <a class="brand" href="/"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></a>
   <nav><a href="/">Home</a><a href="/scores.html" aria-current="page">Scores</a></nav>
 </div></header>
 
@@ -540,7 +547,7 @@
   }
 
   fetch('/api/config').then((r) => r.json()).then((c) => {
-    $('site-name').textContent = c.siteName; $('logo').textContent = c.siteName.trim().charAt(0).toUpperCase() || 'E';
+    $('site-name').textContent = c.siteName; $('logoL').textContent = c.siteName.trim().charAt(0).toUpperCase() || 'E';
     document.title = 'Scores & Fixtures \u00b7 ' + c.siteName;
     if (c.scoresOnly) document.querySelector('nav').hidden = true;
     if (c.adsClient) loadAds(c.adsClient, c.adsSlot);
