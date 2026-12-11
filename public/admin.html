@@ -56,6 +56,9 @@
       <p class="hint">Paste a plain link or a full iframe snippet. The link is pulled out of the snippet for you.</p>
       <label for="backup">Backup link (optional)</label>
       <textarea id="backup" style="min-height:60px" placeholder="Shown to viewers as a switch button if the main link is slow or fails"></textarea>
+      <label for="starts">Kickoff time (optional)</label>
+      <input id="starts" type="datetime-local">
+      <p class="hint">Shown on the card so viewers know when the stream starts. Football matches are found automatically from the title. Set it yourself for other sports, or to override. Use your own local time.</p>
       <button type="submit">Add link</button>
     </form>
 
@@ -106,7 +109,8 @@
       const t = document.createElement('strong'); t.textContent = l.title;
       const s = document.createElement('small'); s.textContent = `${l.category} - ${l.url}`;
       const bk = document.createElement('small'); bk.textContent = l.backup ? 'Backup: ' + l.backup : 'No backup link';
-      info.append(t, s, bk);
+      const ks = document.createElement('small'); ks.textContent = l.starts ? 'Kickoff: ' + new Date(l.starts).toLocaleString() : 'No kickoff time set (found automatically for football)';
+      info.append(t, s, bk, ks);
       const del = document.createElement('button');
       del.type = 'button'; del.className = 'ghost'; del.textContent = 'Delete';
       del.onclick = async () => {
@@ -122,7 +126,19 @@
         try { await api('/api/links/' + l.id, { method: 'PATCH', body: JSON.stringify({ backup: v }) }); say('Backup saved.', 'ok'); refresh(); }
         catch (e) { say(e.message, 'err'); }
       };
-      const box = document.createElement('div'); box.className = 'btns'; box.append(eb, del);
+      const tb = document.createElement('button');
+      tb.type = 'button'; tb.className = 'alt'; tb.textContent = l.starts ? 'Change time' : 'Set time';
+      tb.onclick = async () => {
+        const cur = l.starts ? new Date(l.starts) : null, pad2 = (n) => String(n).padStart(2, '0');
+        const def = cur ? cur.getFullYear() + '-' + pad2(cur.getMonth() + 1) + '-' + pad2(cur.getDate()) + ' ' + pad2(cur.getHours()) + ':' + pad2(cur.getMinutes()) : '';
+        const v = prompt('Kickoff time for "' + l.title + '" in your local time, like 2026-12-12 20:30 (leave empty to remove it):', def);
+        if (v === null) return;
+        let iso = '';
+        if (v.trim()) { const d = new Date(v.trim().replace(' ', 'T')); if (isNaN(d)) { say('That is not a valid date and time. Use the format 2026-12-12 20:30.', 'err'); return; } iso = d.toISOString(); }
+        try { await api('/api/links/' + l.id, { method: 'PATCH', body: JSON.stringify({ starts: iso }) }); say('Kickoff time saved.', 'ok'); refresh(); }
+        catch (e) { say(e.message, 'err'); }
+      };
+      const box = document.createElement('div'); box.className = 'btns'; box.append(eb, tb, del);
       li.append(info, box);
       return li;
     }));
@@ -154,6 +170,7 @@
         category: document.getElementById('category').value,
         embed: document.getElementById('embed').value,
         backup: document.getElementById('backup').value,
+        starts: document.getElementById('starts').value ? new Date(document.getElementById('starts').value).toISOString() : '',
       }) });
       e.target.reset();
       say('Link added. It is live on the home page.', 'ok');
