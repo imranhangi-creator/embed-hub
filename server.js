@@ -41,6 +41,7 @@ if (DATABASE_URL) {
          )`);
       await pool.query('CREATE TABLE IF NOT EXISTS covers (key TEXT PRIMARY KEY, data TEXT NOT NULL)');
       await pool.query('ALTER TABLE links ADD COLUMN IF NOT EXISTS backup_url TEXT');
+      await pool.query('ALTER TABLE links ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ');
     },
     getCover: async (k) => {
       const r = await pool.query('SELECT data FROM covers WHERE key = $1', [k]);
@@ -50,12 +51,13 @@ if (DATABASE_URL) {
     setCover: (k, v) => pool.query(
       'INSERT INTO covers (key, data) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET data = $2', [k, JSON.stringify(v)]),
     list: async () => (await pool.query(
-      'SELECT id, title, category, url, backup_url AS backup, added FROM links ORDER BY added DESC')).rows,
+      'SELECT id, title, category, url, backup_url AS backup, starts_at AS starts, added FROM links ORDER BY added DESC')).rows,
     add: (l) => pool.query(
-      'INSERT INTO links (id, title, category, url, backup_url, added) VALUES ($1, $2, $3, $4, $5, $6)',
-      [l.id, l.title, l.category, l.url, l.backup || null, l.added]),
+      'INSERT INTO links (id, title, category, url, backup_url, starts_at, added) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [l.id, l.title, l.category, l.url, l.backup || null, l.starts || null, l.added]),
     remove: async (id) => (await pool.query('DELETE FROM links WHERE id = $1', [id])).rowCount > 0,
     setBackup: async (id, url) => (await pool.query('UPDATE links SET backup_url = $2 WHERE id = $1', [id, url])).rowCount > 0,
+    setStarts: async (id, iso) => (await pool.query('UPDATE links SET starts_at = $2 WHERE id = $1', [id, iso])).rowCount > 0,
   };
 } else {
   const FILE = path.join(__dirname, 'data', 'links.json');
@@ -90,6 +92,14 @@ if (DATABASE_URL) {
       write(links);
       return true;
     },
+    setStarts: async (id, iso) => {
+      const links = read();
+      const l = links.find((x) => x.id === id);
+      if (!l) return false;
+      if (iso) l.starts = iso; else delete l.starts;
+      write(links);
+      return true;
+    },
   };
 }
 
@@ -107,6 +117,8 @@ function extractUrl(input) {
     return null;
   }
 }
+
+const parseStart = (v) => { const d = new Date(String(v)); return isNaN(d) || d.getFullYear() < 2000 || d.getFullYear() > 2100 ? null : d.toISOString(); };
 
 function requireAdmin(req, res, next) {
   const given = Buffer.from(req.get('x-admin-key') || '');
@@ -159,18 +171,32 @@ app.post('/api/links', requireAdmin, wrap(async (req, res) => {
   const rawBackup = String(req.body.backup || '').trim();
   const backup = rawBackup ? extractUrl(rawBackup) : null;
   if (rawBackup && !backup) return res.status(400).json({ error: 'The backup link is not a valid http(s) link or iframe code.' });
-  const link = { id: crypto.randomUUID(), title, category, url, added: new Date().toISOString(), ...(backup ? { backup } : {}) };
+  const startsRaw = String(req.body.starts || '').trim();
+  const starts = startsRaw ? parseStart(startsRaw) : null;
+  if (startsRaw && !starts) return res.status(400).json({ error: 'The kickoff time is not a valid date and time.' });
+  const link = { id: crypto.randomUUID(), title, category, url, added: new Date().toISOString(), ...(backup ? { backup } : {}), ...(starts ? { starts } : {}) };
   await store.add(link);
   res.status(201).json(link);
 }));
 
-// Add, change or remove the optional backup link of an existing title (an empty value removes it).
+// Change the optional backup link and/or kickoff time of an existing title (an empty value removes it).
 app.patch('/api/links/:id', requireAdmin, wrap(async (req, res) => {
-  const raw = String(req.body.backup || '').trim();
-  const backup = raw ? extractUrl(raw) : null;
-  if (raw && !backup) return res.status(400).json({ error: 'The backup link is not a valid http(s) link or iframe code.' });
-  if (!(await store.setBackup(req.params.id, backup))) return res.status(404).json({ error: 'Link not found.' });
-  res.json({ ok: true, backup });
+  const out = { ok: true };
+  if ('backup' in req.body) {
+    const raw = String(req.body.backup || '').trim();
+    const backup = raw ? extractUrl(raw) : null;
+    if (raw && !backup) return res.status(400).json({ error: 'The backup link is not a valid http(s) link or iframe code.' });
+    if (!(await store.setBackup(req.params.id, backup))) return res.status(404).json({ error: 'Link not found.' });
+    out.backup = backup;
+  }
+  if ('starts' in req.body) {
+    const raw = String(req.body.starts || '').trim();
+    const starts = raw ? parseStart(raw) : null;
+    if (raw && !starts) return res.status(400).json({ error: 'The kickoff time is not a valid date and time.' });
+    if (!(await store.setStarts(req.params.id, starts))) return res.status(404).json({ error: 'Link not found.' });
+    out.starts = starts;
+  }
+  res.json(out);
 }));
 
 app.delete('/api/links/:id', requireAdmin, wrap(async (req, res) => {
@@ -618,40 +644,14 @@ function commonsThumb(file, width) {
   return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${width}px-${enc}`;
 }
 
-async function wikiCover(name, trace) {
-  const note = (m) => { if (trace) trace.push(m); };
-  // 1) find the team on Wikidata (only entries that have a home venue count; nicknames like "Man City" match through aliases)
-  const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '8' });
-  const hits = found.search || [];
-  note(`Wikidata search for "${name}": ${hits.length} result(s)`);
-  const ids = hits.map((x) => x.id), alias = {};
-  hits.forEach((x) => { alias[x.id] = x.match && x.match.text ? cleanName(x.match.text) : ''; });
-  if (!ids.length) return null;
-  const ents = (await wikiGet(WD_API, { action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|descriptions', languages: 'en' })).entities || {};
-  const want = cleanName(name), askedWomen = /women|ladies/i.test(name);
-  let team = null, score = 0;
-  ids.forEach((id) => {
-    const e = ents[id]; if (!e) return;
-    const label = (e.labels && e.labels.en && e.labels.en.value) || id, desc = (e.descriptions && e.descriptions.en && e.descriptions.en.value) || '';
-    if (!e.claims || !e.claims.P115) { note(`  - ${label} (${desc}): no home venue, skipped`); return; }
-    if (!askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) { note(`  - ${label}: women's team, skipped`); return; }
-    const c = cleanName(label);
-    const sc = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
-    note(`  - ${label} (${desc}): has a home venue, match score ${sc}`);
-    if (sc > score) { score = sc; team = { id, label }; }
-  });
-  if (!team) { note('No team with a matching name and a home venue was found.'); return null; }
-  note(`Chosen team: ${team.label}`);
-  // 2) the home venue, and its photo
-  const venueRef = claimText(ents[team.id].claims, 'P115');
-  if (!venueRef || !venueRef.id) { note('The home venue could not be read.'); return null; }
-  const vEnt = (await wikiGet(WD_API, { action: 'wbgetentities', ids: venueRef.id, props: 'claims|labels', languages: 'en' })).entities[venueRef.id];
+// Given a Wikidata venue, find its photo on Commons (free licence only) and the credit to show.
+async function venuePhoto(venueId, note) {
+  const vEnt = (await wikiGet(WD_API, { action: 'wbgetentities', ids: venueId, props: 'claims|labels', languages: 'en' })).entities[venueId];
   const venueName = (vEnt && vEnt.labels && vEnt.labels.en && vEnt.labels.en.value) || '';
-  note(`Home venue: ${venueName || venueRef.id}`);
+  note(`Venue: ${venueName || venueId}`);
   const file = vEnt && claimText(vEnt.claims, 'P18');
   if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
   note(`Photo file: ${file}`);
-  // 3) the photo itself: free licence only, hosted on Commons, with its credit
   const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '800', formatversion: '2' });
   const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
   if (!info) { note('Commons has no such file.'); return null; }
@@ -669,21 +669,87 @@ async function wikiCover(name, trace) {
   }
   if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
   const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
-  return { image, venue: venueName.slice(0, 80), team: team.label.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
+  return { image, venue: venueName.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
+}
+
+// Find the best Wikidata item for a name that has one of the given properties (home venue P115 for teams, location P276 for events).
+async function wikiPick(name, props, note, rejectWomen) {
+  const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '8' });
+  const hits = found.search || [];
+  note(`Wikidata search for "${name}": ${hits.length} result(s)`);
+  const ids = hits.map((x) => x.id), alias = {};
+  hits.forEach((x) => { alias[x.id] = x.match && x.match.text ? cleanName(x.match.text) : ''; });
+  if (!ids.length) return null;
+  const ents = (await wikiGet(WD_API, { action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|descriptions', languages: 'en' })).entities || {};
+  const want = cleanName(name), askedWomen = /women|ladies/i.test(name);
+  let best = null, score = 0;
+  ids.forEach((id) => {
+    const e = ents[id]; if (!e) return;
+    const label = (e.labels && e.labels.en && e.labels.en.value) || id, desc = (e.descriptions && e.descriptions.en && e.descriptions.en.value) || '';
+    const prop = props.find((p) => e.claims && e.claims[p]);
+    if (!prop) { note(`  - ${label} (${desc}): no venue information, skipped`); return; }
+    if (rejectWomen && !askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) { note(`  - ${label}: women's team, skipped`); return; }
+    const c = cleanName(label);
+    const sc = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
+    note(`  - ${label} (${desc}): has a venue, match score ${sc}`);
+    if (sc > score) { score = sc; best = { id, label, prop, claims: e.claims }; }
+  });
+  if (best) note(`Chosen: ${best.label}`); else note('No item with a matching name and a venue was found.');
+  return best;
+}
+
+async function wikiCover(name, trace) {
+  const note = (m) => { if (trace) trace.push(m); };
+  const team = await wikiPick(name, ['P115'], note, true);
+  if (!team) return null;
+  const venueRef = claimText(team.claims, 'P115');
+  if (!venueRef || !venueRef.id) { note('The home venue could not be read.'); return null; }
+  const v = await venuePhoto(venueRef.id, note);
+  return v && { ...v, team: team.label.slice(0, 80) };
+}
+
+// Fights, races and tournaments have no home team: look the event up (e.g. "UFC 300") and use the venue it was held at.
+const EVENT_SPORT = /\b(ufc|mma|bellator|pfl|boxing|fight night|formula 1|formula one|f1|grand prix|motogp|nascar|indycar|wimbledon|roland garros|us open|australian open|golf|masters|pga|tour de france)\b/i;
+function eventNames(title) {
+  const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/\b(live|hd|watch|stream|streaming|free|today|tonight|full|main card|prelims?|early prelims?|final|semi ?finals?|quarter ?finals?|day \d+|round \d+|race|qualifying|practice)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const out = [];
+  const head = t.split(/\s[-|\u2013\u2014]\s|:\s*/)[0].trim();
+  if (/\d/.test(head) || /grand prix|wimbledon|roland garros|masters/i.test(head)) out.push(head);
+  if (/grand prix/i.test(head) && !/\b(19|20)\d\d\b/.test(head)) out.unshift(`${new Date().getFullYear()} ${head}`);
+  out.push(t.replace(/[:|]/g, ' ').replace(/\s+/g, ' ').slice(0, 60));
+  return [...new Set(out.filter((x) => x.length >= 3))].slice(0, 3);
+}
+async function wikiEventCover(names, trace) {
+  const note = (m) => { if (trace) trace.push(m); };
+  for (const name of names) {
+    const ev = await wikiPick(name, ['P276', 'P115'], note, false);
+    if (!ev) continue;
+    const ref = claimText(ev.claims, ev.prop);
+    if (!ref || !ref.id) { note('The venue could not be read.'); continue; }
+    const v = await venuePhoto(ref.id, note);
+    if (v) return { ...v, team: ev.label.slice(0, 80) };
+  }
+  return null;
+}
+// Decide whether a link is a team match or an event, and what to look up.
+function coverTarget(title, category) {
+  if (EVENT_SPORT.test(`${title} ${category || ''}`)) { const names = eventNames(title); return names.length ? { kind: 'event', names, key: 'ev:' + names[names.length - 1].toLowerCase() } : null; }
+  const name = parseHomeTeam(title);
+  return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
 }
 
 app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
-  const name = link ? parseHomeTeam(link.title) : null;
-  if (!name) return none();
-  const key = name.toLowerCase();
+  const target = link ? coverTarget(link.title, link.category) : null;
+  if (!target) return none();
+  const key = target.key;
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
   if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
-    try { found = await wikiCover(name); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
+    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
     hit.at = Date.now(); hit.v = 3;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
@@ -695,12 +761,13 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
 // Admin tool: shows, step by step, why a title does or does not get a stadium photo.
 app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
   const title = String(req.body.title || '').slice(0, 200);
-  const name = parseHomeTeam(title);
-  const trace = [`Title: ${title}`, name ? `Home team read from the title: "${name}"` : 'Could not read a home team. The title needs two teams with vs, v, x, - or @ between them.'];
+  const target = coverTarget(title, String(req.body.category || ''));
+  const trace = [`Title: ${title}`, !target ? 'Could not read a team or event from this title. For matches it needs two teams with vs, v, x, - or @ between them.'
+    : target.kind === 'event' ? `This looks like an event (fight, race or tournament). Names to look up: ${target.names.map((n) => '"' + n + '"').join(', ')}` : `Home team read from the title: "${target.names[0]}"`];
   let result = null;
-  if (name) { try { result = await wikiCover(name, trace); } catch (e) { trace.push('Error talking to Wikimedia: ' + e.message); } }
+  if (target) { try { result = target.kind === 'event' ? await wikiEventCover(target.names, trace) : await wikiCover(target.names[0], trace); } catch (e) { trace.push('Error talking to Wikimedia: ' + e.message); } }
   if (result) trace.push('RESULT: a photo was found: ' + result.image);
-  else if (name && !trace.some((x) => /^Error/.test(x))) trace.push('RESULT: no usable photo for this team.');
+  else if (target && !trace.some((x) => /^Error/.test(x))) trace.push('RESULT: no usable photo for this title.');
   res.json({ trace });
 }));
 
@@ -711,6 +778,59 @@ app.get('/api/credits', wrap(async (_req, res) => {
     .sort((x, y) => String(x.team).localeCompare(String(y.team)));
   res.set('Cache-Control', 'public, max-age=3600');
   res.json(list);
+}));
+
+// ---------- Schedule: when does each link's match start, and which competition is it? ----------
+// A kickoff time you typed in the admin page always wins. Otherwise football titles are matched to PitchAPI fixtures
+// from yesterday, today and tomorrow, which gives the kickoff time, the real competition name and the live status.
+const teamTokens = (x) => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length >= 3 && !['the', 'fc', 'afc', 'cf', 'sc'].includes(w));
+function teamScore(a, b) { // 0 = different teams, 1 = same team (one name shorter), 2 = identical names
+  const x = teamTokens(a), y = teamTokens(b);
+  if (!x.length || !y.length) return 0;
+  const [sm, lg] = x.length <= y.length ? [x, y] : [y, x];
+  if (!sm.every((w) => lg.some((v) => v.slice(0, 4) === w.slice(0, 4) || v.startsWith(w) || w.startsWith(v)))) return 0;
+  return x.length === y.length ? 2 : 1;
+}
+function parseTeamPair(title) { // "Arsenal vs Chelsea - UCL" -> ["Arsenal", "Chelsea"]   "Chelsea @ Arsenal" -> ["Arsenal", "Chelsea"] (home first)
+  const t = String(title).replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+  const at = t.split(/\s@\s/);
+  let home, away;
+  if (at.length === 2) { away = tidy(at[0].split(/\s[-|\u2013\u2014]\s|:\s*/).pop()); home = tidy(at[1].split(/\s[-|\u2013\u2014]\s/)[0]); }
+  else {
+    const vs = t.split(/\s+(?:vs\.?|v|x)\s+/i);
+    if (vs.length >= 2) { home = tidy(vs[0].split(/\s[-|\u2013\u2014]\s|:\s*/).pop()); away = tidy(vs[1].split(/\s[-|\u2013\u2014]\s/)[0]); }
+    else { const d = t.split(/\s[-|\u2013\u2014]\s/).map(tidy).filter((x) => x.length >= 3); if (d.length >= 2) [home, away] = d; }
+  }
+  return home && away && home.length >= 3 && away.length >= 3 ? [home, away] : null;
+}
+async function paDay(date) {
+  const data = await paGet('/date/' + date + '?status=all', () => (date < todayStr() ? 24 * 36e5 : date > todayStr() ? 3 * 36e5 : 3 * 6e4));
+  const raw = data && Array.isArray(data.matches) ? data.matches : Array.isArray(data) ? data : [];
+  return raw.map(paMatch).filter(Boolean);
+}
+function bestFixture(pair, fixtures) {
+  let best = null, top = 0;
+  fixtures.forEach((f) => {
+    const a = teamScore(pair[0], f.home.name), b = teamScore(pair[1], f.away.name), c = teamScore(pair[0], f.away.name), d = teamScore(pair[1], f.home.name);
+    const sc = a && b ? a + b : c && d ? c + d : 0;
+    if (sc > top) { top = sc; best = f; }
+  });
+  return best;
+}
+app.get('/api/schedule', wrap(async (_req, res) => {
+  const links = await store.list();
+  let fixtures = [];
+  if (PA_KEY) {
+    const days = [-1, 0, 1].map((n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10));
+    fixtures = (await Promise.all(days.map((d) => paDay(d).catch(() => [])))).flat();
+  }
+  const out = links.map((l) => {
+    const pair = fixtures.length ? parseTeamPair(l.title) : null;
+    const fx = pair ? bestFixture(pair, fixtures) : null;
+    return { id: l.id, starts: l.starts || (fx ? fx.utcDate : null), manual: !!l.starts, league: fx ? fx.competition.name : null, status: fx ? fx.status : null, minute: fx ? fx.minute : null };
+  });
+  res.set('Cache-Control', 'public, max-age=30');
+  res.json(out);
 }));
 
 // ---------- Search engine files (built from whatever address the visitor used, so they work with your own domain) ----------
@@ -796,4 +916,4 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
 // ---------- Start ----------
 store.init()
   .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
-  .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });
+  .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });v
