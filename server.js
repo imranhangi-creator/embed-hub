@@ -916,4 +916,4 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
 // ---------- Start ----------
 store.init()
   .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
-  .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });v
+  .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });
