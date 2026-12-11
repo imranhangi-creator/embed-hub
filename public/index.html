@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Embed Hub</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="icon" href="/logo.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/logo.png">
+<meta name="theme-color" content="#ff6b3d">
 <meta name="description" content="Football scores, fixtures, lineups, player ratings and highlights, plus a hand-picked collection of links, all in one place.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Embed Hub">
@@ -43,6 +47,9 @@
     background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(14px); }
   .top .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: .8rem; padding-bottom: .8rem; }
   .brand { display: flex; align-items: center; gap: .7rem; font-weight: 700; font-size: 1.15rem; letter-spacing: -.02em; }
+  .logo { position: relative; overflow: hidden; }
+  .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .logo.hasimg { background: none !important; box-shadow: none !important; } .logo.hasimg b { display: none; }
   .logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; color: var(--accent-ink);
     background: linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow: 0 6px 20px -4px var(--glow); }
   .nav { display: flex; align-items: center; gap: 1.2rem; }
@@ -166,7 +173,7 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <div class="brand"><span class="logo" id="logo">E</span><span id="site-name">Embed Hub</span></div>
+    <div class="brand"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></div>
     <nav class="nav"><a href="/" aria-current="page">Home</a><a href="/scores.html">Scores</a><span class="navmeta" id="navmeta"></span></nav>
   </div>
 </header>
@@ -488,7 +495,7 @@
       return;
     }
     $('site-name').textContent = siteName;
-    $('logo').textContent = initial(siteName);
+    $('logoL').textContent = initial(siteName);
     $('headline').textContent = siteName;
     $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
     document.title = siteName;
