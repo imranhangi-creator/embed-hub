@@ -114,7 +114,20 @@
   .chip em { font-style: normal; opacity: .65; margin-left: .4rem; font-size: .78rem; }
   #count { color: var(--muted); font-size: .88rem; }
 
-  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.4rem; padding: 1.3rem 0 3.5rem; }
+  #grid { padding: 1rem 0 3.5rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1.4rem; }
+  .sec { margin-top: 1.9rem; } .sec:first-child { margin-top: .6rem; }
+  .sechead { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; margin: 0 0 1rem; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; }
+  .sechead small { font: 500 .85rem 'Inter', sans-serif; color: var(--muted); letter-spacing: 0; }
+  .livepill { font: 700 .68rem 'Inter', sans-serif; letter-spacing: .08em; background: #e53935; color: #fff; border-radius: 6px; padding: .12rem .45rem; }
+  #grid.noanim .card { animation: none; }
+  .card.ended { opacity: .72; } .card.ended:hover { opacity: 1; }
+  .stag { position: absolute; right: .7rem; top: .7rem; z-index: 2; font-size: .68rem; font-weight: 700; letter-spacing: .06em; border-radius: 6px; padding: .15rem .5rem; background: rgba(0,0,0,.55); color: #fff; backdrop-filter: blur(6px); }
+  .stag.live { background: #e53935; } .stag.live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-right: .35rem; animation: pulse 1.4s infinite; }
+  .stag.soon { background: var(--accent2); color: var(--accent-ink); } .stag.end { color: #cfd3e2; }
+  .when { font-weight: 600; font-size: .86rem; }
+  .pnote { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .5rem; text-align: center; padding: 1.5rem; color: #fff; background: radial-gradient(60% 80% at 50% 0%, rgba(255,107,61,.28), #0b0c14); }
+  .pnote h3 { margin: 0; font-family: 'Sora', sans-serif; font-size: 1.25rem; } .pnote p { margin: 0; color: #c9cde0; max-width: 30rem; }
   .card { display: flex; flex-direction: column; text-align: left; padding: 0; cursor: pointer; font: inherit; color: inherit; overflow: hidden;
     background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
     transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 45ms); }
@@ -272,21 +285,79 @@
   }
   const art = (title) => { const a = el('div', { className: 'art' }); a.style.setProperty('--h', hue(title)); return a; };
 
+  // ----- Kickoff times, status and competition sections -----
+  let sched = {};
+  const SPORT_NAME = { soccer: 'Football', basketball: 'Basketball', tennis: 'Tennis', rugby: 'Rugby', cricket: 'Cricket', nfl: 'American football', baseball: 'Baseball', hockey: 'Ice hockey', motor: 'Motorsport', combat: 'Combat sports', volleyball: 'Volleyball', golf: 'Golf', cycling: 'Cycling', athletics: 'Athletics' };
+  const GENERIC = /^(|football|soccer|sports?|general|misc|miscellaneous|other|live|all|matches?|streams?|basketball|tennis|rugby|cricket|baseball|hockey|mma|boxing|golf|racing|motorsport|american football|volleyball|cycling|athletics|fights?)$/i;
+  const SECTIONS = [
+    ['Premier League', /premier league|\bepl\b/], ['La Liga', /la ?liga/], ['Serie A', /serie a/], ['Bundesliga', /bundesliga/], ['Ligue 1', /ligue 1/],
+    ['Champions League', /champions league|\bucl\b/], ['Europa League', /europa league|\buel\b/], ['Conference League', /conference league/], ['FA Cup', /\bfa cup\b/],
+    ['World Cup', /world cup/], ['AFCON', /afcon|africa cup/], ['NBA', /\bnba\b/], ['WNBA', /wnba/], ['NFL', /\bnfl\b|super bowl/], ['MLB', /\bmlb\b/], ['NHL', /\bnhl\b/],
+    ['UFC', /\bufc\b/], ['MMA', /\bmma\b|bellator|\bpfl\b/], ['Boxing', /boxing/], ['Formula 1', /formula 1|formula one|\bf1\b|grand prix/], ['MotoGP', /motogp/],
+    ['Tennis', /tennis|wimbledon|roland garros|us open|australian open|\batp\b|\bwta\b/], ['Cricket', /cricket|\bipl\b|\bt20\b/], ['Rugby', /rugby|six nations/], ['Golf', /golf|\bpga\b/],
+  ];
+  const LIVE_HOURS = { soccer: 2.5, basketball: 3, nfl: 4, combat: 5, motor: 3, tennis: 4, cricket: 8, rugby: 2.5, baseball: 3.5, hockey: 3, volleyball: 3, golf: 6, cycling: 5, athletics: 3 };
+  function sectionOf(l) {
+    const s = sched[l.id]; if (s && s.league) return s.league;
+    const cat = (l.category || '').trim();
+    if (cat && !GENERIC.test(cat)) return cat;
+    const t = (l.title + ' ' + cat).toLowerCase(), m = SECTIONS.find(([, re]) => re.test(t));
+    if (m) return m[0];
+    if (cat) return cat.charAt(0).toUpperCase() + cat.slice(1);
+    const k = sportOf(l); return k ? SPORT_NAME[k] : 'Other';
+  }
+  function stateOf(l) {
+    const s = sched[l.id]; if (!s || !s.starts) return { kind: 'none' };
+    const start = new Date(s.starts).getTime(), now = Date.now(), hours = LIVE_HOURS[sportOf(l) || 'soccer'] || 3;
+    if (s.status && !s.manual) {
+      if (/^(FT|AET|PEN|AWD|WO)$/.test(s.status)) return { kind: 'ended', start };
+      if (/^(1H|2H|HT|ET|BT|P|LIVE|INT)$/.test(s.status)) return { kind: 'live', start, minute: s.minute };
+      if (/^(PST|CANC|ABD|SUSP)$/.test(s.status)) return { kind: 'off', start };
+    }
+    if (now < start) return { kind: 'up', start };
+    return now < start + hours * 36e5 ? { kind: 'live', start } : { kind: 'ended', start };
+  }
+  function whenText(ms) {
+    const d = new Date(ms), t = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const diff = Math.round((new Date(d.toDateString()) - new Date(new Date().toDateString())) / 864e5);
+    return (diff === 0 ? 'Today' : diff === 1 ? 'Tomorrow' : diff === -1 ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })) + ' ' + t;
+  }
+  function untilText(ms) { const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const hr = Math.floor(m / 60); return hr < 24 ? hr + 'h ' + (m % 60) + 'm' : Math.floor(hr / 24) + ' days'; }
+  const RANK = { live: 0, up: 1, none: 2, off: 3, ended: 4 };
+  const byState = (a, b) => RANK[a.st.kind] - RANK[b.st.kind] || (a.st.kind === 'ended' ? b.st.start - a.st.start : a.st.kind === 'up' ? a.st.start - b.st.start : new Date(b.l.added) - new Date(a.l.added));
+  function tagFor(st) {
+    if (st.kind === 'live') return el('span', { className: 'stag live', textContent: 'LIVE' });
+    if (st.kind === 'up') { const ms = st.start - Date.now(); return el('span', { className: 'stag' + (ms <= 60 * 60000 ? ' soon' : ''), textContent: ms < 24 * 36e5 ? 'In ' + untilText(ms) : whenText(st.start) }); }
+    if (st.kind === 'ended') return el('span', { className: 'stag end', textContent: 'ENDED' });
+    if (st.kind === 'off') return el('span', { className: 'stag end', textContent: 'OFF' });
+    return null;
+  }
+  function metaText(l, st) {
+    if (st.kind === 'live') return 'Live now' + (st.minute ? " \u00b7 " + st.minute + "'" : '') + ' \u00b7 started ' + whenText(st.start);
+    if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
+    if (st.kind === 'ended') return 'Ended \u00b7 started ' + whenText(st.start);
+    if (st.kind === 'off') return 'Postponed or cancelled \u00b7 ' + whenText(st.start);
+    return 'Added ' + ago(l.added);
+  }
+  const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
+
   function renderHero() {
-    const cats = new Set(links.map((l) => l.category)).size;
+    const secs = new Set(links.map(sectionOf)).size;
     $('pill').textContent = links.length ? 'Updated ' + ago(links[0].added) : 'Ready for your first link';
     $('stats').replaceChildren(
       el('div', { className: 'stat' }, el('b', { textContent: links.length }), el('span', { textContent: links.length === 1 ? 'Link' : 'Links' })),
-      el('div', { className: 'stat' }, el('b', { textContent: cats }), el('span', { textContent: cats === 1 ? 'Category' : 'Categories' })));
+      el('div', { className: 'stat' }, el('b', { textContent: secs }), el('span', { textContent: secs === 1 ? 'Competition' : 'Competitions' })));
     $('navmeta').textContent = links.length ? links.length + (links.length === 1 ? ' link' : ' links') + ' available' : '';
     const spot = $('spot');
     spot.hidden = !links.length;
     if (!links.length) return;
-    const l = links[0];
+    const items = links.map((l) => ({ l, st: stateOf(l) })).sort(byState);
+    const { l, st } = items[0];
+    const label = st.kind === 'live' ? 'Live now' : st.kind === 'up' ? 'Next up' : 'Latest';
     spot.replaceChildren(art(l.title), el('span', { className: 'big', textContent: initial(l.title) }),
       el('span', { className: 'bigplay', innerHTML: PLAY(30) }),
-      el('div', { className: 'info' }, el('span', { className: 'tag', textContent: 'Latest' }),
-        el('h2', { textContent: l.title }), el('p', { textContent: l.category + ' \u00b7 ' + ago(l.added) })));
+      el('div', { className: 'info' }, el('span', { className: 'tag', textContent: label }),
+        el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) + ' \u00b7 ' + metaText(l, st) })));
     spot.setAttribute('aria-label', 'Open ' + l.title);
     spot.dataset.id = l.id;
     paintSport(spot, l);
@@ -295,15 +366,35 @@
   }
 
   function renderChips() {
-    const cats = [...new Set(links.map((l) => l.category))];
-    chips.hidden = cats.length < 2;
-    chips.replaceChildren(...['All', ...cats].map((c) => {
-      const n = c === 'All' ? links.length : links.filter((l) => l.category === c).length;
+    const counts = new Map();
+    links.forEach((l) => { const s = sectionOf(l); counts.set(s, (counts.get(s) || 0) + 1); });
+    chips.hidden = counts.size < 2;
+    chips.replaceChildren(...[['All', links.length], ...counts].map(([c, n]) => {
       const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
       b.setAttribute('aria-pressed', String(c === category));
       b.onclick = () => { category = c; renderChips(); renderGrid(); };
       return b;
     }));
+  }
+
+  function cardFor(x, i) {
+    const { l, st } = x;
+    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
+      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
+    const tag = tagFor(st);
+    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
+    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
+    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
+      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
+    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
+    card.dataset.id = l.id;
+    paintSport(card, l);
+    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
+    card.style.setProperty('--i', Math.min(i, 12));
+    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
+    if (l.id === activeId) card.setAttribute('aria-current', 'true');
+    card.onclick = () => play(l);
+    return card;
   }
 
   function renderGrid() {
@@ -314,28 +405,27 @@
       return;
     }
     const q = query.trim().toLowerCase();
-    const shown = links.filter((l) => (category === 'All' || l.category === category) && (!q || (l.title + ' ' + l.category).toLowerCase().includes(q)));
+    const shown = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) }))
+      .filter((x) => (category === 'All' || x.sec === category) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
     $('count').textContent = 'Showing ' + shown.length + ' of ' + links.length;
     if (!shown.length) {
       grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'No matches' }), el('p', { textContent: 'Try a different search or category.' })));
       return;
     }
-    grid.replaceChildren(...shown.map((l, i) => {
-      const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
-        el('span', { className: 'chipcat', textContent: l.category }));
-      if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
-      thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
-      const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
-        el('span', { className: 'meta', textContent: 'Added ' + ago(l.added) }));
-      const card = el('button', { className: 'card', type: 'button' }, thumb, body);
-      card.dataset.id = l.id;
-      paintSport(card, l);
-      if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
-      card.style.setProperty('--i', Math.min(i, 12));
-      card.setAttribute('aria-label', 'Open ' + l.title);
-      if (l.id === activeId) card.setAttribute('aria-current', 'true');
-      card.onclick = () => play(l);
-      return card;
+    const groups = new Map();
+    shown.forEach((x) => { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); });
+    const secs = [...groups].map(([name, items]) => {
+      items.sort(byState);
+      const live = items.filter((x) => x.st.kind === 'live').length, next = items.filter((x) => x.st.kind === 'up').map((x) => x.st.start);
+      return { name, items, live, next: next.length ? Math.min(...next) : Infinity, ended: items.every((x) => x.st.kind === 'ended') };
+    }).sort((a, b) => (b.live > 0) - (a.live > 0) || a.ended - b.ended || a.next - b.next || a.name.localeCompare(b.name));
+    let n = 0;
+    grid.replaceChildren(...secs.map((s) => {
+      const sport = sportOf(s.items[0].l);
+      return el('section', { className: 'sec' },
+        el('h2', { className: 'sechead' }, s.name, ...(s.live ? [el('span', { className: 'livepill', textContent: s.live + ' LIVE' })] : []),
+          ...(sport && SPORT_NAME[sport] && SPORT_NAME[sport] !== s.name ? [el('small', { textContent: SPORT_NAME[sport] })] : [])),
+        el('div', { className: 'cards' }, ...s.items.map((x) => cardFor(x, n++))));
     }));
   }
 
@@ -349,6 +439,7 @@
     frame.replaceChildren(f);
     $('p-open').href = url;
     const sw = $('p-switch');
+    $('p-open').hidden = false;
     sw.hidden = !l.backup; sw.classList.remove('pulse');
     sw.textContent = usingBackup ? 'Back to main link' : 'Use backup link';
     $('p-hint').textContent = usingBackup ? 'Playing the backup link.' : '';
@@ -357,11 +448,20 @@
       slowTimer = setTimeout(() => { $('p-hint').textContent = 'Taking a while? Try the backup link.'; sw.classList.add('pulse'); }, 8000);
     }
   }
+  function showNotice(l, st) {
+    clearTimeout(slowTimer);
+    const go = el('button', { className: 'btn pri', type: 'button', textContent: 'Open anyway' });
+    go.onclick = showFrame;
+    frame.replaceChildren(el('div', { className: 'pnote' }, el('h3', { textContent: "This match hasn't started yet" }),
+      el('p', { textContent: 'Kickoff: ' + whenText(st.start) + ' (in ' + untilText(st.start - Date.now()) + '). The stream usually opens shortly before kickoff, so it may be blank until then.' }), go));
+    $('p-switch').hidden = true; $('p-open').hidden = true; $('p-hint').textContent = '';
+  }
   function play(l) {
     activeId = l.id; current = l; usingBackup = false;
     $('p-title').textContent = l.title;
-    $('p-cat').textContent = l.category;
-    showFrame();
+    $('p-cat').textContent = sectionOf(l);
+    const st = stateOf(l);
+    if (st.kind === 'up' && st.start - Date.now() > 30 * 60000) showNotice(l, st); else showFrame();
     player.classList.add('open');
     player.scrollIntoView({ behavior: 'smooth', block: 'center' });
     renderGrid();
@@ -374,7 +474,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
   $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
 
-  grid.replaceChildren(...Array.from({ length: 6 }, () => el('div', { className: 'sk' })));
+  grid.replaceChildren(el('div', { className: 'cards' }, ...Array.from({ length: 6 }, () => el('div', { className: 'sk' }))));
 
   (async () => {
     try {
@@ -392,7 +492,13 @@
     $('headline').textContent = siteName;
     $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
     document.title = siteName;
+    await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
     renderHero(); renderChips(); renderGrid(); loadCovers();
+    grid.classList.add('noanim');
+    // keep times and LIVE tags fresh without reloading the page
+    const refresh = () => { renderHero(); renderChips(); renderGrid(); };
+    setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    setInterval(() => { if (!document.hidden) fetchSchedule().then(refresh); }, 180000);
   })();
 </script>
 </body>
