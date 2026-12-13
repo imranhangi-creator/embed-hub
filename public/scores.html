@@ -132,6 +132,9 @@
     th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
 </style>
+<script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -514,6 +517,7 @@
     renderMatches();
   }
 
+  function signalReady() { if (!window.__appReady) { window.__appReady = true; document.dispatchEvent(new Event('app:ready')); } }
   async function loadMatches() {
     const my = ++loadId; state = 'loading'; comp = 'ALL'; matches = []; render();
     try {
@@ -523,6 +527,7 @@
       else { matches = await r.json(); state = 'ok'; if (matches.some((m) => DONE.includes(m.status))) loadHighlights().then(() => { if (my === loadId && view === 'matches') renderMatches(); }); }
     } catch (e) { if (my !== loadId) return; state = 'error'; }
     if (view === 'matches') render();
+    signalReady();
   }
 
   document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; render(); }; });
