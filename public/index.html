@@ -169,6 +169,9 @@
   @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 2rem; } .navmeta { display: none; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
+<script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -481,6 +484,7 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
   $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
 
+  function signalReady() { if (!window.__appReady) { window.__appReady = true; document.dispatchEvent(new Event('app:ready')); } }
   grid.replaceChildren(el('div', { className: 'cards' }, ...Array.from({ length: 6 }, () => el('div', { className: 'sk' }))));
 
   (async () => {
@@ -490,6 +494,7 @@
       links = Array.isArray(data) ? data : [];
     } catch (e) {
       $('pill').textContent = 'Waking up';
+      signalReady();
       grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
         el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
       return;
@@ -500,7 +505,7 @@
     $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
     document.title = siteName;
     await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
-    renderHero(); renderChips(); renderGrid(); loadCovers();
+    renderHero(); renderChips(); renderGrid(); loadCovers(); signalReady();
     grid.classList.add('noanim');
     // keep times and LIVE tags fresh without reloading the page
     const refresh = () => { renderHero(); renderChips(); renderGrid(); };
