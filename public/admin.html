@@ -69,6 +69,14 @@
     <h2>Current links</h2>
     <ul id="list"></ul>
 
+    <h2>Welcome message</h2>
+    <p class="hint">Visitors see this in Settings, under Notices, and as a one-time popup. Change it and everyone sees the popup again. Leave both boxes empty to go back to the default message.</p>
+    <label for="wt">Title</label>
+    <input id="wt" maxlength="80" placeholder="Welcome to our site">
+    <label for="wm">Message</label>
+    <textarea id="wm" maxlength="600" placeholder="Say hello, share news, or tell people what is on today"></textarea>
+    <button id="saveWelcome" type="button">Save welcome message</button>
+
     <h2>API tester (RapidAPI)</h2>
     <p class="hint">Runs the football API from your server and shows a short sample of what it returns, ready to copy. It needs <b>RAPIDAPI_KEY</b> in Render's Environment.</p>
     <label for="ep">Endpoint name</label>
@@ -153,6 +161,7 @@
     try {
       await api('/api/auth', { method: 'POST' });
       document.getElementById('login').style.display = 'none';
+      loadWelcome();
       document.getElementById('panel').style.display = 'block';
       say('');
       refresh();
@@ -180,6 +189,15 @@
       say('Link added. It is live on the home page.', 'ok');
       refresh();
     } catch (err) { say(err.message, 'err'); }
+  };
+
+  // ----- Welcome message -----
+  async function loadWelcome() {
+    try { const n = await fetch('/api/notice').then((r) => r.json()); if (n.custom) { document.getElementById('wt').value = n.welcome.title; document.getElementById('wm').value = n.welcome.text; } } catch (e) {}
+  }
+  document.getElementById('saveWelcome').onclick = async () => {
+    try { const r = await api('/api/admin/notice', { method: 'POST', body: JSON.stringify({ title: document.getElementById('wt').value, text: document.getElementById('wm').value }) }); say(r.custom ? 'Welcome message saved. Visitors will see it within a minute.' : 'Back to the default welcome message.', 'ok'); }
+    catch (e) { say(e.message, 'err'); }
   };
 
   // ----- API tester -----
