@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="google-adsense-account" content="ca-pub-2193276960215480">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
@@ -69,6 +68,28 @@
 
     <h2>Current links</h2>
     <ul id="list"></ul>
+
+    <h2>Sponsor banners</h2>
+    <p class="hint">A business pays you directly, for example by mobile money, and you show their banner on the Scores page. Visitors who tap it go to their link, and you can see how many clicked, to show your sponsor. Up to 8 sponsors. Banners take turns.</p>
+    <ul id="sponsors"></ul>
+    <label for="sn">Sponsor name</label>
+    <input id="sn" maxlength="60" placeholder="Business name">
+    <label for="su">Their link</label>
+    <input id="su" placeholder="https://their-shop.example  or  https://wa.me/2567...">
+    <label for="si">Banner picture</label>
+    <input id="si" type="file" accept="image/*">
+    <p class="hint">A wide picture works best, around 728 x 90 or 728 x 200 pixels. It is shrunk automatically.</p>
+    <label for="se">Show until (optional)</label>
+    <input id="se" type="datetime-local">
+    <button id="addSponsor" type="button">Add sponsor</button>
+
+    <h2>Ad network code</h2>
+    <p class="hint">If you join an ad network, paste its banner code here. It runs in a locked frame on the Scores page, so it cannot reach the rest of your site. Sponsors are shown first. Leave this empty to remove it.</p>
+    <label for="ac">Banner code from the network</label>
+    <textarea id="ac" placeholder="Paste the HTML or script code here"></textarea>
+    <label for="ah">Height in pixels</label>
+    <input id="ah" type="number" min="50" max="600" value="100">
+    <button id="saveAd" type="button">Save ad code</button>
 
     <h2>Welcome message</h2>
     <p class="hint">Visitors see this in Settings, under Notices, and as a one-time popup. Change it and everyone sees the popup again. Leave both boxes empty to go back to the default message.</p>
@@ -162,7 +183,7 @@
     try {
       await api('/api/auth', { method: 'POST' });
       document.getElementById('login').style.display = 'none';
-      loadWelcome();
+      loadWelcome(); refreshSponsors(); loadAdCode();
       document.getElementById('panel').style.display = 'block';
       say('');
       refresh();
@@ -190,6 +211,45 @@
       say('Link added. It is live on the home page.', 'ok');
       refresh();
     } catch (err) { say(err.message, 'err'); }
+  };
+
+  // ----- Sponsors and ad code -----
+  async function toDataUrl(file) {
+    const bmp = await createImageBitmap(file), scale = Math.min(1, 728 / bmp.width);
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return c.toDataURL('image/webp', 0.85);
+  }
+  async function refreshSponsors() {
+    const ul = document.getElementById('sponsors');
+    try {
+      const list = await api('/api/admin/sponsors');
+      ul.replaceChildren(...(list.length ? list : [null]).map((sp) => {
+        const li = document.createElement('li');
+        if (!sp) { li.textContent = 'No sponsors yet.'; return li; }
+        const img = document.createElement('img'); img.src = sp.image; img.alt = ''; img.style.cssText = 'width:90px;height:auto;border-radius:6px;flex:none';
+        const info = document.createElement('div'), t = document.createElement('strong'), s = document.createElement('small');
+        t.textContent = sp.name + (sp.live ? '' : ' (ended)'); s.textContent = sp.clicks + ' click' + (sp.clicks === 1 ? '' : 's') + (sp.ends ? ' | until ' + new Date(sp.ends).toLocaleString() : '') + ' | ' + sp.url; info.append(t, s);
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'ghost'; del.textContent = 'Delete';
+        del.onclick = async () => { if (!confirm('Delete the sponsor "' + sp.name + '"?')) return; try { await api('/api/admin/sponsors/' + sp.id, { method: 'DELETE' }); refreshSponsors(); } catch (e) { say(e.message, 'err'); } };
+        li.append(img, info, del); return li;
+      }));
+    } catch (e) { say(e.message, 'err'); }
+  }
+  document.getElementById('addSponsor').onclick = async () => {
+    const f = document.getElementById('si').files[0];
+    if (!f) { say('Choose a banner picture first.', 'err'); return; }
+    try {
+      const image = await toDataUrl(f), ends = document.getElementById('se').value;
+      await api('/api/admin/sponsors', { method: 'POST', body: JSON.stringify({ name: document.getElementById('sn').value, url: document.getElementById('su').value, image, ends: ends ? new Date(ends).toISOString() : '' }) });
+      ['sn', 'su', 'si', 'se'].forEach((id) => { document.getElementById(id).value = ''; });
+      say('Sponsor added. It shows on the Scores page within a minute.', 'ok'); refreshSponsors();
+    } catch (e) { say(e.message || 'Could not add the sponsor.', 'err'); }
+  };
+  async function loadAdCode() { try { const c = await fetch('/api/adcode').then((r) => r.json()); document.getElementById('ac').value = c.html || ''; if (c.height) document.getElementById('ah').value = c.height; } catch (e) {} }
+  document.getElementById('saveAd').onclick = async () => {
+    try { const r = await api('/api/admin/adcode', { method: 'POST', body: JSON.stringify({ html: document.getElementById('ac').value, height: document.getElementById('ah').value }) }); say(r.saved ? 'Ad code saved. It shows on the Scores page within a minute.' : 'Ad code removed.', 'ok'); }
+    catch (e) { say(e.message, 'err'); }
   };
 
   // ----- Welcome message -----
