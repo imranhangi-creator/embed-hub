@@ -137,15 +137,16 @@ const app = express();
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/app.css', '/app.js', '/api/notice']);
+  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
   app.use((req, res, next) => {
-    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/')) return res.status(404).send('Not found');
+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
     next();
   });
 }
 
-app.use(express.json({ limit: '20kb' }));
+const smallJson = express.json({ limit: '20kb' });
+app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/admin/sponsors' ? next() : smallJson(req, res, next)));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
@@ -856,6 +857,62 @@ const APP_JS = "/* Shared by every public page: splash screen, settings, notices
 app.get('/app.css', (_req, res) => res.type('text/css').set('Cache-Control', 'public, max-age=300').send(APP_CSS));
 app.get('/app.js', (_req, res) => res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(APP_JS));
 // </app-assets>
+
+// ---------- Sponsor banners (a business pays you directly, for example by mobile money) and ad-network code ----------
+const kvGet = async (key, fallback) => (await store.getCover(key).catch(() => null)) || fallback;
+const sponsorList = async () => (await kvGet('cfg:sponsors', { items: [] })).items || [];
+const IMG_DATA = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const liveSponsors = (items) => items.filter((x) => !x.ends || new Date(x.ends).getTime() > Date.now());
+
+app.get('/api/sponsors', wrap(async (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(liveSponsors(await sponsorList()).map((x) => ({ id: x.id, name: x.name, image: x.image })));
+}));
+app.get('/s/:id', wrap(async (req, res) => { // visitors click through here, so you can show a sponsor how many clicks they got
+  const sp = (await sponsorList()).find((x) => x.id === req.params.id);
+  if (!sp) return res.redirect(302, '/');
+  const clicks = await kvGet('cfg:sponsor-clicks', {});
+  clicks[sp.id] = (clicks[sp.id] || 0) + 1;
+  await store.setCover('cfg:sponsor-clicks', clicks);
+  res.redirect(302, sp.url);
+}));
+app.get('/api/admin/sponsors', requireAdmin, wrap(async (_req, res) => {
+  const clicks = await kvGet('cfg:sponsor-clicks', {});
+  res.json((await sponsorList()).map((x) => ({ ...x, clicks: clicks[x.id] || 0, live: liveSponsors([x]).length === 1 })));
+}));
+app.post('/api/admin/sponsors', requireAdmin, express.json({ limit: '700kb' }), wrap(async (req, res) => {
+  const name = String(req.body.name || '').trim().slice(0, 60);
+  const url = extractUrl(req.body.url);
+  const imgRaw = String(req.body.image || '').trim();
+  const image = IMG_DATA.test(imgRaw) && imgRaw.length <= 480000 ? imgRaw : /^https:\/\/[^\s"'<>]{4,400}$/.test(imgRaw) ? imgRaw : null;
+  const endsRaw = String(req.body.ends || '').trim(), ends = endsRaw ? parseStart(endsRaw) : null;
+  if (!name || !url || !image) return res.status(400).json({ error: 'A sponsor needs a name, a link, and a banner image (up to about 350 KB).' });
+  if (endsRaw && !ends) return res.status(400).json({ error: 'The end date is not valid.' });
+  const items = await sponsorList();
+  if (items.length >= 8) return res.status(400).json({ error: 'You can keep up to 8 sponsors. Delete one first.' });
+  const sp = { id: crypto.randomUUID().slice(0, 8), name, url, image, ...(ends ? { ends } : {}), added: new Date().toISOString() };
+  await store.setCover('cfg:sponsors', { items: [sp, ...items], at: Date.now() });
+  res.status(201).json({ ok: true, id: sp.id });
+}));
+app.delete('/api/admin/sponsors/:id', requireAdmin, wrap(async (req, res) => {
+  const items = await sponsorList(), next = items.filter((x) => x.id !== req.params.id);
+  if (next.length === items.length) return res.status(404).json({ error: 'Sponsor not found.' });
+  await store.setCover('cfg:sponsors', { items: next, at: Date.now() });
+  res.json({ ok: true });
+}));
+
+// Code from an ad network (the banner snippet they give you). It runs inside a locked frame on the Scores page.
+app.get('/api/adcode', wrap(async (_req, res) => {
+  const c = await kvGet('cfg:adcode', {});
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json(c.html ? { html: c.html, height: c.height || 100 } : { html: '' });
+}));
+app.post('/api/admin/adcode', requireAdmin, wrap(async (req, res) => {
+  const html = String(req.body.html || '').trim().slice(0, 6000);
+  const height = Math.min(600, Math.max(50, parseInt(req.body.height, 10) || 100));
+  await store.setCover('cfg:adcode', html ? { html, height, at: Date.now() } : { at: Date.now() });
+  res.json({ ok: true, saved: !!html });
+}));
 
 // ---------- Logo and tab icon ----------
 // If you put your own logo.png (or logo.svg) in the public folder, the static files above serve it and everything below stays out of the way.
