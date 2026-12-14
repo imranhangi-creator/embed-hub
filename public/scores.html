@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta name="google-adsense-account" content="ca-pub-2193276960215480">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Scores &amp; Fixtures</title>
@@ -80,6 +79,7 @@
     background-image:linear-gradient(100deg,var(--surface) 30%,var(--surface2) 50%,var(--surface) 70%); }
   @keyframes sh { to { background-position:-150% 0; } }
   .ad { text-align:center; margin:1rem 0; } .ad:empty { display:none; }
+  .sponsor { display:block; max-width:728px; margin:0 auto; } .sponsor img { display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--line); }
   .ad small { display:block; color:var(--muted); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:.25rem; }
   dialog { border:1px solid var(--line); border-radius:20px; background:var(--surface); color:var(--text); width:min(780px,94vw); max-height:88vh; overflow:auto; padding:0; box-shadow:0 40px 100px -20px rgba(0,0,0,.6); }
   dialog::backdrop { background:rgba(5,6,12,.7); backdrop-filter:blur(3px); }
@@ -552,11 +552,33 @@
     });
   }
 
+  // The two ad slots show, in this order of preference: a sponsor banner, then code from an ad network, then Google AdSense.
+  async function fillAds(c) {
+    const get = (u, d) => fetch(u).then((r) => (r.ok ? r.json() : d)).catch(() => d);
+    const [sp, code] = await Promise.all([get('/api/sponsors', []), get('/api/adcode', {})]);
+    const list = [...sp].sort(() => Math.random() - 0.5);
+    let used = 0;
+    ['ad-top', 'ad-bottom'].forEach((id, i) => {
+      const box = $(id);
+      if (list[i]) {
+        const a = el('a', { className: 'sponsor', href: '/s/' + list[i].id, target: '_blank', rel: 'sponsored noopener noreferrer' }, el('img', { src: list[i].image, alt: 'Sponsored: ' + list[i].name, loading: 'lazy' }));
+        box.append(el('small', { textContent: 'Sponsored' }), a); used++;
+      } else if (code && code.html) {
+        const f = el('iframe', { title: 'Advertisement', loading: 'lazy' });
+        f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox'); // no access to this page, its storage or its cookies
+        f.style.cssText = 'width:100%;border:0;height:' + (code.height || 100) + 'px';
+        f.srcdoc = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;display:flex;justify-content:center">' + code.html;
+        box.append(el('small', { textContent: 'Advertisement' }), f); used++;
+      }
+    });
+    if (!used && c.adsClient) loadAds(c.adsClient, c.adsSlot);
+  }
+
   fetch('/api/config').then((r) => r.json()).then((c) => {
     $('site-name').textContent = c.siteName; $('logoL').textContent = c.siteName.trim().charAt(0).toUpperCase() || 'E';
     document.title = 'Scores & Fixtures \u00b7 ' + c.siteName;
     if (c.scoresOnly) document.querySelector('nav').hidden = true;
-    if (c.adsClient) loadAds(c.adsClient, c.adsSlot);
+    fillAds(c);
   }).catch(() => {});
   render(); loadMatches();
 </script>
