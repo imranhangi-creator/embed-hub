@@ -1,5 +1,5 @@
 --- a/server.js	2026-12-15 10:19:38.402646273 +0000
-+++ b/server.js	2026-12-15 10:19:38.447944336 +0000
++++ b/server.js	2026-12-15 10:28:30.945884379 +0000
 @@ -137,7 +137,7 @@
  
  // In scores-only mode the link hub, admin panel and link API do not exist at all.
@@ -9,7 +9,7 @@
    app.use((req, res, next) => {
      if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
      if (req.path === '/') req.url = '/scores.html';
-@@ -914,6 +914,75 @@
+@@ -914,6 +914,83 @@
    res.json({ ok: true, saved: !!html });
  }));
  
@@ -19,15 +19,17 @@
 +//   ADSCOD_API_KEY      your publisher key (required to switch this on)
 +//   ADSCOD_BASE         default https://adscod.com
 +//   ADSCOD_SERVE_PATH   default /api/v1/serve
-+//   ADSCOD_AUTH_HEADER  default Authorization (sent as "Bearer <key>"). Set to e.g. x-api-key to send the bare key instead.
-+//   ADSCOD_PARAMS       default niche={niche}&country={country}  (the query string sent with the request)
-+//   ADSCOD_NICHE        default sports
++//   ADSCOD_AUTH_HEADER  default X-Adscod-Key (the bare key is sent in this header, as Adscod's docs ask)
++//   ADSCOD_PLACEMENT    optional placementId from your Adscod account (left out if not set)
++//   ADSCOD_CATEGORY     optional category, for example food-drink (left out if not set)
++//   ADSCOD_PARAMS       default source=publisher&placementId={placement}&country={country}&device={device}&category={category}
 +const ADSCOD_KEY = (process.env.ADSCOD_API_KEY || '').trim();
 +const ADSCOD_BASE = (process.env.ADSCOD_BASE || 'https://adscod.com').replace(/\/+$/, '');
 +const ADSCOD_PATH = process.env.ADSCOD_SERVE_PATH || '/api/v1/serve';
-+const ADSCOD_AUTH = (process.env.ADSCOD_AUTH_HEADER || 'Authorization').trim();
-+const ADSCOD_PARAMS = process.env.ADSCOD_PARAMS || 'niche={niche}&country={country}';
-+const ADSCOD_NICHE = process.env.ADSCOD_NICHE || 'sports';
++const ADSCOD_AUTH = (process.env.ADSCOD_AUTH_HEADER || 'X-Adscod-Key').trim();
++const ADSCOD_PARAMS = process.env.ADSCOD_PARAMS || 'source=publisher&placementId={placement}&country={country}&device={device}&category={category}';
++const ADSCOD_PLACEMENT = (process.env.ADSCOD_PLACEMENT || '').trim();
++const ADSCOD_CATEGORY = (process.env.ADSCOD_CATEGORY || '').trim();
 +const ADSCOD_HOST = (() => { try { return new URL(ADSCOD_BASE).hostname; } catch (e) { return 'adscod.com'; } })();
 +const adscodGate = { until: 0, calls: [], warned: 0 };
 +
@@ -62,12 +64,18 @@
 +  adscodGate.calls.push(now);
 +  try {
 +    const country = String(req.get('cf-ipcountry') || req.get('x-vercel-ip-country') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
-+    const qs = ADSCOD_PARAMS.replace('{niche}', encodeURIComponent(ADSCOD_NICHE)).replace('{country}', encodeURIComponent(country))
++    const ua = String(req.get('user-agent') || '');
++    const device = /ipad|tablet|android(?!.*mobile)/i.test(ua) ? 'TABLET' : /mobi|iphone|ipod|android/i.test(ua) ? 'MOBILE' : 'DESKTOP';
++    const fill = { placement: ADSCOD_PLACEMENT, country, device, category: ADSCOD_CATEGORY };
++    const qs = ADSCOD_PARAMS.replace(/\{(placement|country|device|category)\}/g, (_m, k) => encodeURIComponent(fill[k]))
 +      .split('&').filter((p) => p && !/=$/.test(p)).join('&');            // leave out any value we do not have
 +    const headers = { Accept: 'application/json' };
 +    headers[ADSCOD_AUTH] = /^authorization$/i.test(ADSCOD_AUTH) ? 'Bearer ' + ADSCOD_KEY : ADSCOD_KEY;
++    const host = req.get('host') || '';
++    if (host && !/^(localhost|127\.)/.test(host)) headers.Referer = 'https://' + host + '/';   // the page the ad is for, as a browser would send it
 +    const r = await fetch(ADSCOD_BASE + ADSCOD_PATH + (qs ? '?' + qs : ''), { headers, signal: AbortSignal.timeout(3000) });
-+    if (r.status === 401 || r.status === 403) { adscodGate.until = now + 5 * 60000; adscodWarn('the API refused the key (HTTP ' + r.status + '). Check ADSCOD_API_KEY and ADSCOD_AUTH_HEADER.'); return res.status(204).end(); }
++    if (r.status === 401 || r.status === 403) { adscodGate.until = now + 5 * 60000; adscodWarn('the API refused the key (HTTP ' + r.status + '). Check ADSCOD_API_KEY; it is sent in the ' + ADSCOD_AUTH + ' header.'); return res.status(204).end(); }
++    if (r.status === 429) { adscodGate.until = now + 60000; adscodWarn('rate limited by Adscod (HTTP 429). Pausing for a minute; contact Adscod support if this keeps happening.'); return res.status(204).end(); }
 +    if (!r.ok) { if (r.status !== 204 && r.status !== 404) { adscodGate.until = now + 60000; adscodWarn('unexpected HTTP ' + r.status + ' from the serve endpoint.'); } return res.status(204).end(); }
 +    const j = await r.json().catch(() => null);
 +    const ad = Array.isArray(j) ? j[0] : j && (j.ad || j.data || (Array.isArray(j.ads) && j.ads[0]) || j);
