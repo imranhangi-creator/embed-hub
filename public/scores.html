@@ -80,6 +80,9 @@
   @keyframes sh { to { background-position:-150% 0; } }
   .ad { text-align:center; margin:1rem 0; } .ad:empty { display:none; }
   .sponsor { display:block; max-width:728px; margin:0 auto; } .sponsor img { display:block; width:100%; height:auto; border-radius:12px; border:1px solid var(--line); }
+  .adscod { display:flex; align-items:center; justify-content:space-between; gap:1rem; max-width:728px; margin:0 auto; padding:.8rem 1rem; text-align:left; text-decoration:none; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  .adscod:hover { border-color:var(--accent); } .adscod .at { min-width:0; } .adscod .at b { display:block; font-weight:600; overflow-wrap:anywhere; }
+  .adscod .at span { display:block; color:var(--muted); font-size:.85rem; } .adscod .go { flex:none; font-weight:600; color:var(--accent-ink); background:var(--accent); border-radius:10px; padding:.45rem 1rem; }
   .ad small { display:block; color:var(--muted); font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; margin-bottom:.25rem; }
   dialog { border:1px solid var(--line); border-radius:20px; background:var(--surface); color:var(--text); width:min(780px,94vw); max-height:88vh; overflow:auto; padding:0; box-shadow:0 40px 100px -20px rgba(0,0,0,.6); }
   dialog::backdrop { background:rgba(5,6,12,.7); backdrop-filter:blur(3px); }
@@ -160,6 +163,7 @@
   <div class="chips" id="chips" aria-label="Competition"></div>
   <div class="ad" id="ad-top"></div>
   <main id="out" aria-live="polite"></main>
+  <div class="ad" id="ad-adscod"></div>
   <div class="ad" id="ad-bottom"></div>
 </div>
 
@@ -580,7 +584,22 @@
     if (c.scoresOnly) document.querySelector('nav').hidden = true;
     fillAds(c);
   }).catch(() => {});
-  render(); loadMatches();
+  // Adscod native ad. The server returns nothing unless ADSCOD_API_KEY is set, and the slot stays hidden until there is an ad to show.
+  async function fillAdscod() {
+    try {
+      const r = await fetch('/api/adscod', { cache: 'no-store' });
+      if (r.status !== 200) return;
+      const ad = await r.json();
+      if (!ad || !ad.title || !/^https?:\/\//.test(ad.url || '')) return;
+      const txt = el('div', { className: 'at' }, el('b', { textContent: ad.title }));
+      const sub = [ad.brand, ad.price].filter(Boolean).join(' \u00b7 ');
+      if (sub) txt.append(el('span', { textContent: sub }));
+      const a = el('a', { className: 'adscod', href: ad.url, target: '_blank', rel: 'sponsored noopener' }, txt, el('span', { className: 'go', textContent: ad.cta || 'Learn more' }));
+      $('ad-adscod').append(el('small', { textContent: 'Sponsored' }), a);
+    } catch (e) {}
+  }
+
+  render(); loadMatches(); fillAdscod();
 </script>
 </body>
 </html>
