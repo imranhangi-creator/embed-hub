@@ -168,7 +168,45 @@
   footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
   footer .wrap { padding-top: 1.3rem; padding-bottom: 1.3rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
-  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding-top: 2rem; } .navmeta { display: none; } }
+  .top { border-color: color-mix(in srgb, var(--line) 75%, transparent); }
+  .top .wrap { min-height: 74px; }
+  .hero { max-width: 1380px; margin: 0 auto; padding: 3rem 0 2rem; gap: 3rem; }
+  .hero > div:first-child { padding: 1.4rem 0; }
+  .hero .lede { max-width: 30rem; }
+  .hero .spot { aspect-ratio: 16 / 10; box-shadow: 0 34px 90px -38px var(--glow), 0 18px 55px rgba(0,0,0,.24); }
+  .hub-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 1.4rem; align-items: start; padding-bottom: 2rem; }
+  .hub-main { min-width: 0; }
+  .hub-rail { position: sticky; top: 92px; display: grid; gap: 1rem; }
+  .rail-card { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 16px 44px rgba(0,0,0,.12); backdrop-filter: blur(18px); }
+  .rail-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; }
+  .rail-head h2 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
+  .rail-head span { color: var(--muted); font-size: .75rem; }
+  .rail-list { display: grid; gap: .35rem; }
+  .rail-empty { margin: 0; padding: .5rem 0; color: var(--muted); font-size: .84rem; }
+  .rail-item { display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center; gap: .7rem; width: 100%; padding: .55rem; border: 1px solid transparent; border-radius: 13px; background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
+  .rail-item:hover { background: var(--surface2); border-color: var(--line); }
+  .rail-thumb { display: grid; place-items: center; width: 42px; height: 42px; overflow: hidden; border-radius: 11px; background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 72%, #10131d), #252b44); color: #fff; font: 700 .88rem 'Sora', sans-serif; }
+  .rail-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .rail-copy { min-width: 0; }
+  .rail-copy b,.rail-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rail-copy b { font-size: .82rem; font-weight: 600; }
+  .rail-copy small { margin-top: .13rem; color: var(--muted); font-size: .7rem; }
+  .bar { margin-top: 0; padding: .8rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .chips { gap: .45rem; }
+  .chip { background: color-mix(in srgb, var(--surface) 90%, transparent); }
+  #grid { padding: .3rem 0 2rem; }
+  .sec { margin-top: 2rem; }
+  .sechead { margin-bottom: .9rem; padding: 0 .1rem .75rem; border-bottom: 1px solid var(--line); }
+  .cards { gap: 1rem; }
+  .card { border-radius: 17px; background: color-mix(in srgb, var(--surface) 94%, transparent); }
+  .card:hover { transform: translateY(-3px); }
+  .player { margin: 0 0 1.3rem; border-radius: 20px; }
+  .pbar { padding: 1rem 1.15rem; }
+  .feed-status { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px; padding: .7rem .9rem; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  footer .wrap { max-width: 1380px; }
+  @media (max-width: 980px) { .hub-layout { grid-template-columns: minmax(0,1fr) 270px; gap: 1rem; } }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 2rem 0 1.5rem; gap: 1rem; } .hero > div:first-child { padding: 0; } .hub-layout { grid-template-columns: 1fr; } .hub-rail { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); } .navmeta { display: none; } }
+  @media (max-width: 560px) { .hub-rail { grid-template-columns: 1fr; } .hero .spot { aspect-ratio: 16 / 10; border-radius: 18px; } .rail-card { padding: .85rem; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
@@ -198,22 +236,36 @@
     <button class="spot" id="spot" type="button" hidden></button>
   </section>
 
-  <section class="player" id="player" aria-label="Player">
-    <div class="pbar">
-      <div><h2 id="p-title"></h2><small id="p-cat"></small><small id="p-hint" style="display:block"></small></div>
-      <div class="pbtns">
-        <button class="btn" id="p-switch" type="button" hidden>Use backup link</button>
-        <button class="btn pri" id="p-full" type="button">Fullscreen</button>
-        <a class="btn" id="p-open" target="_blank" rel="noopener noreferrer">Open in new tab</a>
-        <button class="btn" id="p-close" type="button">Close</button>
-      </div>
-    </div>
-    <div class="frame" id="frame"></div>
-  </section>
+  <div class="hub-layout">
+    <div class="hub-main">
+      <section class="player" id="player" aria-label="Player">
+        <div class="pbar">
+          <div><h2 id="p-title"></h2><small id="p-cat"></small><small id="p-hint" style="display:block"></small></div>
+          <div class="pbtns">
+            <button class="btn" id="p-switch" type="button" hidden>Use backup link</button>
+            <button class="btn pri" id="p-full" type="button">Fullscreen</button>
+            <a class="btn" id="p-open" target="_blank" rel="noopener noreferrer">Open in new tab</a>
+            <button class="btn" id="p-close" type="button">Close</button>
+          </div>
+        </div>
+        <div class="frame" id="frame"></div>
+      </section>
 
-  <div class="bar"><div class="chips" id="chips" aria-label="Categories"></div><span id="count"></span></div>
-  <p class="feed-status" id="feed-status" role="status" hidden></p>
-  <main id="grid" aria-live="polite"></main>
+      <div class="bar"><div class="chips" id="chips" aria-label="Categories"></div><span id="count"></span></div>
+      <p class="feed-status" id="feed-status" role="status" hidden></p>
+      <main id="grid" aria-live="polite"></main>
+    </div>
+    <aside class="hub-rail" aria-label="Live and upcoming streams">
+      <section class="rail-card">
+        <div class="rail-head"><h2>Live now</h2><span id="rail-live-count">0 streams</span></div>
+        <div class="rail-list" id="rail-live"></div>
+      </section>
+      <section class="rail-card">
+        <div class="rail-head"><h2>Coming up</h2><span id="rail-upcoming-count">0 streams</span></div>
+        <div class="rail-list" id="rail-upcoming"></div>
+      </section>
+    </aside>
+  </div>
 </div>
 
 <footer><div class="wrap"><span id="foot"></span><span>Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
@@ -359,6 +411,31 @@
   }
   const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
 
+  function renderRail() {
+    const live = links.filter((l) => stateOf(l).kind === 'live');
+    const upcoming = links.filter((l) => stateOf(l).kind === 'up').sort((a, b) => stateOf(a).start - stateOf(b).start);
+    const populate = (id, countId, items, empty) => {
+      $(countId).textContent = items.length + (items.length === 1 ? ' stream' : ' streams');
+      $(id).replaceChildren(...(items.length ? items.slice(0, 5).map((l) => {
+        const thumb = el('span', { className: 'rail-thumb', textContent: initial(l.title) });
+        if (l.poster) {
+          const image = el('img', { src: l.poster, alt: '', loading: 'lazy' });
+          image.onerror = () => { thumb.replaceChildren(initial(l.title)); };
+          thumb.replaceChildren(image);
+        }
+        const state = stateOf(l), details = state.kind === 'live' && l.viewers
+          ? l.viewers.toLocaleString() + ' watching'
+          : state.kind === 'up' ? whenText(state.start) : sectionOf(l);
+        const button = el('button', { type: 'button', className: 'rail-item' }, thumb,
+          el('span', { className: 'rail-copy' }, el('b', { textContent: l.title }), el('small', { textContent: details })));
+        button.onclick = () => play(l);
+        return button;
+      }) : [el('p', { className: 'rail-empty', textContent: empty })]));
+    };
+    populate('rail-live', 'rail-live-count', live, 'No streams are live right now.');
+    populate('rail-upcoming', 'rail-upcoming-count', upcoming, 'No upcoming streams listed.');
+  }
+
   function renderHero() {
     const secs = new Set(links.map(sectionOf)).size;
     $('pill').textContent = links.length ? 'Updated ' + ago(links[0].added) : 'Ready for your first link';
@@ -366,6 +443,7 @@
       el('div', { className: 'stat' }, el('b', { textContent: links.length }), el('span', { textContent: links.length === 1 ? 'Link' : 'Links' })),
       el('div', { className: 'stat' }, el('b', { textContent: secs }), el('span', { textContent: secs === 1 ? 'Competition' : 'Competitions' })));
     $('navmeta').textContent = links.length ? links.length + (links.length === 1 ? ' link' : ' links') + ' available' : '';
+    renderRail();
     const spot = $('spot');
     spot.hidden = !links.length;
     if (!links.length) return;
