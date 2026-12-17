@@ -26,7 +26,7 @@
   body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
     background:radial-gradient(55% 45% at 85% -8%,var(--glow),transparent 70%),radial-gradient(45% 40% at -5% 12%,var(--glow2),transparent 70%); }
   h1,h2,.brand { font-family:'Sora','Inter',system-ui,sans-serif; }
-  .wrap { width:100%; max-width:960px; margin:0 auto; padding:0 1.25rem; }
+  .wrap { width:100%; max-width:1180px; margin:0 auto; padding:0 1.5rem; }
   :focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }
   button { font:inherit; color:inherit; }
   .top { position:sticky; top:0; z-index:30; border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--bg) 80%,transparent); backdrop-filter:blur(14px); }
@@ -39,25 +39,32 @@
     background:linear-gradient(135deg,var(--accent),var(--accent2)); box-shadow:0 6px 20px -4px var(--glow); }
   nav a { color:var(--muted); text-decoration:none; font-weight:500; margin-left:1.2rem; padding:.2rem 0; border-bottom:2px solid transparent; }
   nav a:hover { color:var(--text); } nav a[aria-current] { color:var(--text); border-color:var(--accent); }
-  h1 { margin:2.2rem 0 .3rem; font-size:clamp(1.9rem,5vw,2.8rem); letter-spacing:-.03em; line-height:1.1; font-weight:800; }
-  .sub { margin:0 0 1.4rem; color:var(--muted); }
-  .tabs { display:inline-flex; padding:.25rem; gap:.25rem; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
-  .tab { font-weight:600; font-size:.92rem; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:9px; padding:.45rem 1.1rem; }
+  .scorehero { display:flex; align-items:flex-end; justify-content:space-between; gap:1.5rem; padding:2.5rem 0 1.4rem; }
+  h1 { margin:0 0 .45rem; font-size:clamp(2rem,5vw,3rem); letter-spacing:-.04em; line-height:1.05; font-weight:800; }
+  .sub { margin:0; color:var(--muted); max-width:44rem; }
+  .provider { flex:none; display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .75rem; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--muted); font-size:.78rem; font-weight:600; }
+  .provider i { width:8px; height:8px; border-radius:50%; background:#24b47e; }
+  .tabs { display:flex; flex-wrap:wrap; padding:.3rem; gap:.25rem; background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+  .tab { font-weight:600; font-size:.9rem; cursor:pointer; color:var(--muted); background:none; border:0; border-radius:10px; padding:.55rem .95rem; }
   .tab[aria-pressed="true"] { background:var(--accent); color:var(--accent-ink); }
-  .dn { display:flex; align-items:center; gap:.5rem; margin-top:1.1rem; flex-wrap:wrap; }
+  .dn { display:flex; align-items:center; gap:.55rem; margin-top:1.2rem; flex-wrap:wrap; }
   .dn .lab { font-family:'Sora',sans-serif; font-weight:700; min-width:11rem; text-align:center; }
+  .country-select { padding:.48rem .7rem; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--text); font:inherit; }
+  .match-summary { display:flex; align-items:center; gap:.8rem; flex-wrap:wrap; color:var(--muted); font-size:.84rem; margin:.9rem 0 0; }
+  .match-summary[hidden] { display:none; }
+  .match-summary b { color:var(--text); }
   .ib { cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:.4rem .8rem; }
   .ib:hover:not(:disabled) { border-color:var(--accent); } .ib:disabled { opacity:.35; cursor:default; }
   .chips { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:1rem; }
   .chip { font-size:.85rem; font-weight:500; cursor:pointer; background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:.3rem .9rem; }
   .chip:hover { border-color:var(--accent); }
   .chip[aria-pressed="true"] { background:var(--text); color:var(--bg); border-color:var(--text); }
-  main { padding:1rem 0 3rem; }
-  .cg { display:flex; align-items:center; gap:.6rem; margin:1.6rem 0 .6rem; font-size:.8rem; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  main { padding:1rem 0 3.5rem; }
+  .cg { display:flex; align-items:center; gap:.65rem; margin:2rem 0 .75rem; padding:0 0 .65rem; border-bottom:1px solid var(--line); font-size:.8rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
   .cg img { width:20px; height:20px; object-fit:contain; }
-  .list { background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .list { background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 12px 30px rgba(0,0,0,.08); }
   .row { display:grid; grid-template-columns:62px 1fr auto 1fr; align-items:center; gap:.6rem; width:100%; text-align:left; cursor:pointer;
-    padding:.8rem 1rem; background:none; border:0; border-top:1px solid var(--line); }
+    min-height:72px; padding:.9rem 1.1rem; background:none; border:0; border-top:1px solid var(--line); }
   .row:first-child { border-top:0; } .row:hover { background:var(--surface2); }
   .when { font-size:.82rem; font-weight:600; color:var(--muted); line-height:1.2; }
   .live { color:var(--live); display:inline-flex; align-items:center; gap:.3rem; }
@@ -124,6 +131,22 @@
   .sum { display:grid; grid-template-columns:1fr auto 1fr; gap:.6rem; padding:.8rem 1.2rem 0; text-align:center; font-size:.85rem; } .sum b { display:block; font-family:'Sora',sans-serif; font-size:1.05rem; }
   .leg { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; color:var(--muted); font-size:.78rem; padding:.6rem 1.2rem 1.4rem; }
   .btn2 { margin-top:.9rem; font:inherit; font-weight:600; cursor:pointer; color:var(--accent-ink); background:var(--accent); border:0; border-radius:10px; padding:.5rem 1.1rem; }
+  .feature-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem; }
+  .feature-card { min-width:0; padding:1rem 1.1rem; background:var(--surface); border:1px solid var(--line); border-radius:16px; }
+  .feature-card h3 { margin:0 0 .55rem; font:700 1rem 'Sora',sans-serif; }
+  .feature-card p { margin:.25rem 0; color:var(--muted); font-size:.9rem; overflow-wrap:anywhere; }
+  .feature-card a { color:var(--accent); }
+  .lookup { display:flex; align-items:end; flex-wrap:wrap; gap:.75rem; margin:1rem 0; padding:1rem; background:var(--surface); border:1px solid var(--line); border-radius:16px; }
+  .lookup label { display:grid; gap:.3rem; color:var(--muted); font-size:.78rem; font-weight:600; }
+  .lookup input,.lookup select { min-width:130px; max-width:100%; padding:.6rem .75rem; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:9px; font:inherit; }
+  .lookup button { border:0; border-radius:9px; padding:.65rem 1rem; background:var(--accent); color:var(--accent-ink); font-weight:700; cursor:pointer; }
+  .lookup-note { flex-basis:100%; margin:0; color:var(--muted); font-size:.82rem; }
+  .team-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:.5rem; padding:0 1rem 1rem; }
+  .team-actions button,.pl .profile-btn { font:inherit; font-size:.78rem; font-weight:600; cursor:pointer; color:var(--accent); background:transparent; border:1px solid var(--line); border-radius:8px; padding:.3rem .6rem; }
+  .team-actions button:hover,.pl .profile-btn:hover { border-color:var(--accent); }
+  .pl .profile-btn { margin-left:auto; flex:none; }
+  .data-section { margin:1.1rem 0; }
+  .data-section h2 { font-size:1.15rem; }
   .hg { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:1rem; }
   .hc { background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; cursor:pointer; text-align:left; padding:0; transition:border-color .15s; } .hc:hover { border-color:var(--accent); }
   .hc .th { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; background:linear-gradient(135deg,#2b3a67,#10162b); color:#fff; font:800 2.4rem 'Sora',sans-serif; }
@@ -131,8 +154,9 @@
   .hc .bd { padding:.7rem .9rem .85rem; display:grid; gap:.15rem; } .hc .bd b { font-weight:600; line-height:1.3; } .hc .bd small { color:var(--muted); }
   footer { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
   footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; } footer a { color:var(--muted); }
-  @media (max-width:600px) { .row { grid-template-columns:48px 1fr auto 1fr; padding:.7rem .6rem; gap:.4rem; } .team { font-size:.88rem; } .team img { width:20px; height:20px; }
-    .sc { min-width:52px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
+  @media (max-width:700px) { .scorehero { align-items:flex-start; flex-direction:column; gap:.8rem; padding-top:1.8rem; } .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); } .tab { padding:.55rem .4rem; } }
+  @media (max-width:600px) { .wrap { padding:0 1rem; } .row { grid-template-columns:46px minmax(0,1fr) auto minmax(0,1fr); padding:.75rem .55rem; gap:.35rem; } .team { font-size:.82rem; gap:.35rem; } .team img { width:20px; height:20px; }
+    .sc { min-width:48px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
     th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
 </style>
@@ -147,20 +171,41 @@
 </div></header>
 
 <div class="wrap">
-  <h1>Scores &amp; Fixtures</h1>
-  <p class="sub">Live scores, lineups, player ratings and league tables. Tap a match for the lineups. Times are in your local time.</p>
+  <section class="scorehero">
+    <div><h1>Scores &amp; Fixtures</h1>
+      <p class="sub">Live match centre, fixtures, league tables, player and team information, transfers and highlights. Kickoff times use your local timezone.</p></div>
+    <span class="provider"><i></i> FotMob data</span>
+  </section>
   <div class="tabs" role="group" aria-label="View">
     <button class="tab" data-v="matches" type="button">Matches</button>
     <button class="tab" data-v="tables" type="button">Tables</button>
     <button class="tab" data-v="highlights" type="button">Highlights</button>
+    <button class="tab" data-v="transfers" type="button">Transfers</button>
+    <button class="tab" data-v="totw" type="button">Team of the week</button>
+    <button class="tab" data-v="profiles" type="button">Team &amp; player lookup</button>
   </div>
   <div class="dn" id="dn">
     <button class="ib" id="prev" type="button" aria-label="Previous day">&larr;</button>
     <span class="lab" id="lab"></span>
     <button class="ib" id="next" type="button" aria-label="Next day">&rarr;</button>
     <button class="ib" id="today" type="button">Today</button>
+    <select class="country-select" id="country" aria-label="Choose country">
+      <option value="ENG">England</option><option value="ESP">Spain</option><option value="ITA">Italy</option><option value="GER">Germany</option>
+      <option value="FRA">France</option><option value="NED">Netherlands</option><option value="POR">Portugal</option><option value="USA">United States</option>
+      <option value="BRA">Brazil</option><option value="SAU">Saudi Arabia</option><option value="SCO">Scotland</option><option value="SWE">Sweden</option>
+    </select>
   </div>
+  <div class="match-summary" id="match-summary" aria-live="polite"></div>
+  <form class="lookup" id="profile-tools" hidden>
+    <label>Profile type<select id="profile-type"><option value="player">Player</option><option value="team">Team</option></select></label>
+    <label>FotMob ID<input id="profile-id" inputmode="numeric" pattern="[0-9]+" placeholder="Enter a player or team ID" required></label>
+    <label>League ID (optional)<input id="profile-league" inputmode="numeric" value="47" placeholder="47"></label>
+    <label>Season<input id="profile-season" value="" placeholder="2026/2027"></label>
+    <button type="submit">Search</button>
+    <p class="lookup-note">Open a match to jump to a team or player profile. You can also enter a FotMob ID from its profile URL.</p>
+  </form>
   <div class="chips" id="chips" aria-label="Competition"></div>
+  <div class="chips" id="round-chips" aria-label="Team of the week round" hidden></div>
   <div class="ad" id="ad-top"></div>
   <main id="out" aria-live="polite"></main>
   <div class="ad" id="ad-adscod"></div>
@@ -175,24 +220,25 @@
   <div id="ml"></div>
 </dialog>
 
-<footer><div class="wrap">Football data provided by PitchAPI, API-Football and football-data.org. Highlights provided by ScoreBat from official sources. Scores refresh every few minutes and lineups appear shortly before kickoff. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
+<footer><div class="wrap">Match information and statistics from FotMob via its unofficial API. Match highlights from ScoreBat official sources. Live scores refresh every five minutes. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
   const out = $('out'), chipsEl = $('chips');
   const yr = new Date().getFullYear(), euSeason = new Date().getMonth() >= 7 ? yr : yr - 1;
-  const TABLES = [[39, 'Premier League'], [140, 'La Liga'], [135, 'Serie A'], [78, 'Bundesliga'], [61, 'Ligue 1'], [88, 'Eredivisie'],
-    [94, 'Primeira Liga'], [40, 'Championship'], [2, 'Champions League'], [253, 'MLS', yr], [71, 'Brasileirao', yr], [307, 'Saudi Pro League']];
+  const TABLES = [[47, 'Premier League'], [87, 'La Liga'], [55, 'Serie A'], [54, 'Bundesliga'], [53, 'Ligue 1'], [57, 'Eredivisie'],
+    [61, 'Primeira Liga'], [48, 'Championship'], [42, 'Champions League'], [130, 'MLS', yr], [268, 'Brasileirao', yr], [536, 'Saudi Pro League']];
   const iso = (d) => d.toLocaleDateString('en-CA');
   const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
   const TODAY = iso(new Date());
-  let date = TODAY, matches = [], view = 'matches', comp = 'ALL', tableId = 39, state = 'loading', loadId = 0;
+  let date = TODAY, matches = [], view = 'matches', comp = 'ALL', tableId = 47, state = 'loading', loadId = 0, selectedRound = '', country = 'ENG';
 
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
   const note = (h, p) => el('div', { className: 'note' }, el('h2', { textContent: h }), el('p', { textContent: p }));
   const skel = () => [1, 2, 3, 4].map(() => el('div', { className: 'sk' }));
   const crest = (c) => { if (!c) return el('span'); const i = el('img', { src: c, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }); i.onerror = () => i.remove(); return i; };
   const LIVE = ['1H', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'], DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'];
+  const countryName = (code) => $('country').selectedOptions[0]?.textContent || code;
   const isLive = (m) => LIVE.includes(m.status) || m.status === 'HT';
   const showScore = (m) => isLive(m) || DONE.includes(m.status);
   const scoreText = (m) => showScore(m) ? (m.score.home ?? 0) + ' - ' + (m.score.away ?? 0) : 'vs';
@@ -212,10 +258,17 @@
   }
 
   function renderMatches() {
+    $('match-summary').hidden = view !== 'matches';
+    $('match-summary').replaceChildren();
     if (state === 'loading') return out.replaceChildren(...skel());
-    if (state === 'off') return out.replaceChildren(note('Scores are not switched on yet', 'Check back soon.'));
+    if (state === 'off') return out.replaceChildren(note('Scores temporarily unavailable', 'FotMob is not responding right now. Please try again shortly.'));
     if (state === 'far') return out.replaceChildren(note('Too far away', 'Pick a date closer to today.'));
-    if (state === 'error') return out.replaceChildren(note('Could not load scores', 'The server may be waking up, or the daily data limit was reached. Try again in a few minutes.'));
+    if (state === 'error') return out.replaceChildren(note('Could not load scores', 'FotMob and the backup score providers could not be reached. Try again shortly.'));
+    const liveCount = matches.filter(isLive).length;
+    $('match-summary').replaceChildren(
+      ...(liveCount ? [el('span', { className: 'live', textContent: liveCount + ' live now' })] : [el('span', { textContent: 'No live matches right now' })]),
+      el('span', { textContent: matches.length + (matches.length === 1 ? ' fixture' : ' fixtures') }),
+      el('span', { textContent: countryName(country) }));
     const list = matches.filter((m) => comp === 'ALL' || String(m.competition.id) === comp);
     if (!list.length) return out.replaceChildren(note('No matches', 'There are no matches for this day in the competitions we cover. Try another day.'));
     const groups = new Map();
@@ -236,12 +289,17 @@
   }
 
   const rcls = (v) => v >= 7 ? 'r3' : v >= 6 ? 'r2' : 'r1';
-  function playerLi(p, top) {
+  function playerLi(p, top, leagueId) {
     const av = p.photo ? el('img', { className: 'av', src: p.photo, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }) : el('span', { className: 'av ph' });
     av.onerror = () => av.replaceWith(el('span', { className: 'av ph' }));
     const li = el('li', {}, el('span', { className: 'n', textContent: p.number ?? '' }), av, el('span', { className: 'nm', textContent: p.name + (p.captain ? ' (C)' : '') }));
     if (p.pos) li.querySelector('.nm').append(' ', el('span', { className: 'ps', textContent: p.pos }));
     if (p.rating != null) li.append(el('span', { className: 'rt ' + rcls(p.rating), textContent: p.rating.toFixed(1) + (p.rating === top ? ' \u2605' : '') }));
+    if (p.fotmobId && /^\d+$/.test(String(p.fotmobId))) {
+      const profile = el('button', { type: 'button', className: 'profile-btn', textContent: 'Profile' });
+      profile.onclick = (event) => { event.stopPropagation(); openProfile('player', p.fotmobId, leagueId); };
+      li.append(profile);
+    }
     return li;
   }
 
@@ -282,7 +340,7 @@
     return box;
   }
 
-  // ----- The match pop-up: Facts, Lineups, Stats and Shots (the last three need PitchAPI; football from the backup source only has Lineups) -----
+  // ----- The match pop-up: FotMob details with PitchAPI/API-Football fallback support -----
   const NS = 'http://www.w3.org/2000/svg';
   const sv = (tag, attrs = {}, ...kids) => { const n = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); kids.forEach((k) => n.append(k)); return n; };
   const pad = (n) => el('div', { className: 'pad' }, n);
@@ -290,10 +348,103 @@
   async function getTab(m, kind) {
     const key = m.id + ':' + kind, hit = mcache[key];
     if (hit && (DONE.includes(m.status) || Date.now() - hit.at < 60000)) return hit.data;
+    if (String(m.id).startsWith('fm_')) {
+      const id = String(m.id).slice(3);
+      if (kind === 'media' || kind === 'odds') {
+        const response = await fetch('/api/fotmob/match/' + id + '/' + kind);
+        if (!response.ok) throw new Error();
+        const data = await response.json(); mcache[key] = { at: Date.now(), data }; return data;
+      }
+      const response = await fetch('/api/fotmob/match/' + id + '/details');
+      if (!response.ok) throw new Error();
+      const raw = await response.json(), content = raw.content || raw;
+      let data;
+      if (kind === 'lineups') data = fotmobLineups(content);
+      else if (kind === 'facts') data = fotmobFacts(content, m);
+      else if (kind === 'stats') data = fotmobStats(content, m);
+      else data = fotmobShots(content);
+      mcache[key] = { at: Date.now(), data }; return data;
+    }
     const q = '?s=' + encodeURIComponent(m.status);
     const r = await fetch(kind === 'lineups' ? '/api/match/' + m.id + q : '/api/match/' + m.id + '/' + (kind === 'facts' ? 'events' : kind) + q);
     if (!r.ok) throw new Error();
     const data = await r.json(); mcache[key] = { at: Date.now(), data }; return data;
+  }
+  const fmScalar = (value) => value && typeof value === 'object' ? (value.name || value.shortName || value.value || '') : value;
+  const fmSide = (item) => item.home === true || item.isHome === true || /home/i.test(String(item.side || item.team || '')) ? 'home' : 'away';
+  function fotmobFacts(content, match) {
+    const raw = content.matchFacts?.events || content.events || content.matchDetails?.events || [];
+    const events = raw.map((event) => {
+      const type = String(fmScalar(event.type) || event.event || event.eventType || '').toLowerCase();
+      const player = event.player || event.playerName || event.name;
+      const second = event.assist || event.relatedPlayer || event.playerOut || event.playerIn;
+      const time = event.time || {};
+      return {
+        type, minute: Number(time.minute || event.minute || event.timeMin || 0), added: Number(time.addedTime || event.addedTime || 0),
+        side: event.home === true || event.isHome === true ? 'home' : event.home === false || event.isHome === false ? 'away' : fmSide(event),
+        player: player ? { name: String(fmScalar(player.name || player)) } : null,
+        second: second ? { name: String(fmScalar(second.name || second)) } : null,
+        ownGoal: !!event.isOwnGoal, penalty: !!event.isPenalty,
+      };
+    });
+    const info = content.matchFacts?.info || {};
+    return { events, info: { stadium: fmScalar(info.Stadium || info.stadium), referee: fmScalar(info.Referee || info.referee), round: match.competition.round } };
+  }
+  function fotmobLineups(content) {
+    const lineup = content.lineup || content.matchFacts?.lineup || {};
+    const side = (value, key) => {
+      if (!value) return null;
+      const players = value.players || value.starters || value.startingLineup || value.startXI || [];
+      const bench = value.bench || value.substitutes || value.subs || [];
+      const player = (item) => ({
+        id: item.id, fotmobId: item.id, name: String(item.name || item.playerName || ''), number: item.shirt ?? item.shirtNumber ?? item.number ?? '',
+        pos: item.position || item.localizedPosition || '', rating: Number.isFinite(Number(item.rating?.num || item.rating)) ? Number(item.rating?.num || item.rating) : null,
+        captain: !!item.isCaptain, photo: item.imageUrl || item.photo || null,
+        pitch: item.positionX && item.positionY ? { x: Number(item.positionX), y: Number(item.positionY) } : null,
+      });
+      return {
+        side: key, team: { name: value.name || (key === 'home' ? 'Home' : 'Away'), crest: value.imageUrl || null },
+        formation: value.formation || null, coach: value.coach?.name || value.coach || null, predicted: !!value.isPredicted,
+        startXI: players.map(player).filter((p) => p.name), subs: bench.map(player).filter((p) => p.name),
+      };
+    };
+    const teams = [side(lineup.homeTeam || lineup.home, 'home'), side(lineup.awayTeam || lineup.away, 'away')].filter(Boolean);
+    return { teams };
+  }
+  function fotmobStats(content) {
+    const root = content.stats?.Periods || content.stats?.periods || content.stats || {};
+    const periodEntries = Array.isArray(root) ? root.map((value, index) => [value.period || value.title || String(index), value]) : Object.entries(root);
+    const periods = periodEntries.filter(([, value]) => value && typeof value === 'object').map(([period, value]) => {
+      const groups = value.stats || value.groups || [];
+      const groupList = Array.isArray(groups) ? groups : Object.values(groups);
+      return { period: period === 'All' ? 'All' : period, groups: groupList.map((group) => ({
+        name: group.title || group.name || group.key || 'Match stats',
+        items: (Array.isArray(group.stats || group.items) ? (group.stats || group.items) : Object.values(group.stats || group.items || {})).map((item) => {
+          const participants = item.stats || item.participants || [];
+          const values = Array.isArray(participants) ? participants : Object.values(participants);
+          return {
+            title: item.title || item.name || '',
+            home: fmScalar(values[0]?.value ?? item.home ?? item.homeValue ?? ''),
+            away: fmScalar(values[1]?.value ?? item.away ?? item.awayValue ?? ''),
+          };
+        }),
+      })) };
+    }).filter((p) => p.groups.some((g) => g.items.length));
+    return { periods };
+  }
+  function fotmobShots(content) {
+    const raw = content.shotmap?.shots || content.shotMap?.shots || [];
+    const shots = raw.map((shot) => {
+      let x = Number(shot.x), y = Number(shot.y);
+      if (x > 105 || y > 68) { x /= 10; y /= 10; }
+      return {
+        x, y, minute: Number(shot.min || shot.minute || 0), side: fmSide(shot),
+        player: shot.playerName ? { name: shot.playerName } : shot.player ? { name: shot.player.name } : null,
+        xg: Number(shot.expectedGoals || shot.xG || shot.xg || 0), onTarget: /on.?target|goal/i.test(String(shot.eventType || shot.outcome || '')),
+        outcome: shot.eventType || shot.outcome || 'shot', shotType: shot.situation || shot.shotType || '',
+      };
+    }).filter((shot) => Number.isFinite(shot.x) && Number.isFinite(shot.y));
+    return { shots, info: {} };
   }
   const infoLine = (i) => el('div', { className: 'info', textContent: [i && i.stadium, i && i.referee && 'Referee: ' + i.referee, i && i.round && 'Round ' + i.round].filter(Boolean).join(' \u00b7 ') });
   const teamOf = (m, side) => (side === 'home' ? m.home : side === 'away' ? m.away : null);
@@ -337,8 +488,8 @@
     const top = DONE.includes(m.status) && all.length ? Math.max(...all) : null;
     const cols = data.teams.map((t) => { const tm = teamOf(m, t.side) || t.team; return el('div', {}, el('h3', {}, crest(tm.crest), tm.name),
       el('small', { textContent: [t.formation && 'Formation ' + t.formation, t.coach && 'Coach ' + t.coach, t.predicted && 'Predicted lineup'].filter(Boolean).join(' \u00b7 ') }),
-      el('h4', { textContent: 'Starting XI' }), el('ul', { className: 'pl' }, ...t.startXI.map((p) => playerLi(p, top))),
-      ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top)))] : [])); });
+      el('h4', { textContent: 'Starting XI' }), el('ul', { className: 'pl' }, ...t.startXI.map((p) => playerLi(p, top, m.competition.id))),
+      ...(t.subs.length ? [el('h4', { textContent: 'Substitutes' }), el('ul', { className: 'pl' }, ...t.subs.map((p) => playerLi(p, top, m.competition.id)))] : [])); });
     const pitch = formationPitch(data.teams, m);
     box.replaceChildren(...(pitch ? [pitch] : []), el('div', { className: 'cols' }, ...cols));
   }
@@ -409,7 +560,133 @@
     box.replaceChildren(pad(el('div', { className: 'note' }, el('h2', { textContent: hlOff ? 'Highlights are not switched on yet' : 'No highlights found for this match' }),
       el('p', { textContent: hlOff ? 'Check back soon.' : 'They usually appear a few hours after full time, and only for competitions the video provider covers.' }), ...(hlOff ? [] : [go]))));
   }
-  const RENDER = { facts: renderFacts, lineups: renderLineups, stats: renderStats, shots: renderShots };
+  function renderFotmobExtra(data, box, title) {
+    const cards = [];
+    const collectLinks = (value, depth = 0, links = []) => {
+      if (depth > 4 || links.length >= 8 || !value || typeof value !== 'object') return links;
+      if (Array.isArray(value)) value.slice(0, 30).forEach((item) => collectLinks(item, depth + 1, links));
+      else Object.entries(value).forEach(([key, child]) => {
+        if (links.length >= 8) return;
+        if (/url|href|link/i.test(key) && typeof child === 'string') {
+          try { const url = new URL(child); if (['http:', 'https:'].includes(url.protocol)) links.push({ href: url.href, label: value.title || value.name || value.source || title }); } catch {}
+        } else if (child && typeof child === 'object') collectLinks(child, depth + 1, links);
+      });
+      return links;
+    };
+    const extraLinks = (item) => ['Match media', 'Player news'].includes(title) ? collectLinks(item).map(({ href, label }) => el('p', {}, el('a', { href, target: '_blank', rel: 'noopener noreferrer', textContent: 'Open ' + String(label).slice(0, 80) }))) : [];
+    const scalar = (value) => {
+      if (value == null || typeof value === 'boolean') return value == null ? '' : (value ? 'Yes' : 'No');
+      if (typeof value !== 'object') return String(value);
+      return String(value.name || value.shortName || value.value || value.title || '');
+    };
+    const fields = (item) => {
+      const out = [], visit = (value, prefix, depth) => {
+        if (depth > 2 || !value || typeof value !== 'object') return;
+        Object.entries(value).slice(0, 24).forEach(([key, child]) => {
+          if (/image|logo|crest|id$|url|href/i.test(key)) return;
+          if (child == null) return;
+          if (typeof child !== 'object') out.push([prefix ? prefix + ' · ' + key : key, scalar(child)]);
+          else if (!Array.isArray(child)) visit(child, prefix ? prefix + ' · ' + key : key, depth + 1);
+          else if (child.length && child.length <= 8 && child.every((x) => typeof x !== 'object')) out.push([prefix ? prefix + ' · ' + key : key, child.join(', ')]);
+        });
+      };
+      visit(item, '', 0);
+      return out.slice(0, 16);
+    };
+    const seek = (value, depth = 0) => {
+      if (depth > 4 || cards.length >= 60 || !value || typeof value !== 'object') return;
+      if (Array.isArray(value)) {
+        if (value.length && value.some((x) => x && typeof x === 'object' && !Array.isArray(x))) {
+          value.filter((x) => x && typeof x === 'object').slice(0, 40).forEach((item) => {
+            const entries = fields(item);
+            if (entries.length || extraLinks(item).length) cards.push(el('article', { className: 'feature-card' }, el('h3', { textContent: scalar(item.name || item.player || item.team || item.title) || title }), ...entries.map(([key, val]) => el('p', {}, el('b', { textContent: key + ': ' }), document.createTextNode(val))), ...extraLinks(item)));
+          });
+          return;
+        }
+        return;
+      }
+      for (const child of Object.values(value)) if (child && typeof child === 'object') seek(child, depth + 1);
+    };
+    seek(data);
+    if (!cards.length && data && typeof data === 'object') {
+      const entries = fields(data);
+      if (entries.length || extraLinks(data).length) cards.push(el('article', { className: 'feature-card' }, el('h3', { textContent: title }), ...entries.map(([key, val]) => el('p', {}, el('b', { textContent: key + ': ' }), document.createTextNode(val))), ...extraLinks(data)));
+    }
+    box.replaceChildren(...(cards.length ? [el('div', { className: 'feature-grid' }, ...cards)] : [note('No ' + title.toLowerCase() + ' available', 'FotMob has not published this information yet. Try again later.')]));
+  }
+  async function renderTransfers() {
+    out.replaceChildren(...skel().slice(0, 3));
+    try {
+      const response = await fetch('/api/fotmob/transfers');
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (view === 'transfers') renderFotmobExtra(data, out, 'Latest transfers');
+    } catch { if (view === 'transfers') out.replaceChildren(note('Transfers unavailable', 'FotMob could not load transfers right now. Please try again shortly.')); }
+  }
+  async function renderTeamOfWeek(roundId) {
+    out.replaceChildren(...skel().slice(0, 3));
+    const leagueId = TABLES.find((table) => String(table[0]) === comp)?.[0] || 47;
+    $('round-chips').hidden = true;
+    try {
+      const url = '/api/fotmob/team-of-week?leagueId=' + leagueId + '&season=' + encodeURIComponent(euSeason + '/' + (euSeason + 1)) + (roundId ? '&roundId=' + encodeURIComponent(roundId) : '');
+      const response = await fetch(url);
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (view !== 'totw') return;
+      if (!roundId) {
+        const rounds = data.rounds || data.items || data;
+        if (Array.isArray(rounds) && rounds.length) {
+          const buttons = rounds.map((round, index) => {
+            const id = round.roundId || round.id || round.round || round.number;
+            const label = round.name || round.title || round.roundName || (id ? 'Round ' + id : 'Round ' + (index + 1));
+            const button = el('button', { className: 'chip', type: 'button', textContent: String(label) });
+            button.setAttribute('aria-pressed', String(String(id) === String(selectedRound)));
+            button.onclick = () => { selectedRound = String(id || ''); renderTeamOfWeek(selectedRound); };
+            return button;
+          });
+          $('round-chips').replaceChildren(...buttons); $('round-chips').hidden = false;
+          renderFotmobExtra(data, out, 'Team of the week rounds');
+        } else renderFotmobExtra(data, out, 'Team of the week');
+      } else renderFotmobExtra(data, out, 'Team of the week');
+    } catch { if (view === 'totw') out.replaceChildren(note('Team of the week unavailable', 'FotMob does not have a team of the week for this competition or season yet.')); }
+  }
+  async function renderProfile(event) {
+    event?.preventDefault();
+    const id = $('profile-id').value.trim(), type = $('profile-type').value, leagueId = $('profile-league').value.trim();
+    if (!/^\d+$/.test(id)) return;
+    const season = $('profile-season').value.trim() || euSeason + '/' + (euSeason + 1);
+    out.replaceChildren(...skel().slice(0, 3));
+    try {
+      const query = new URLSearchParams({ ...(leagueId ? { leagueId } : {}), season });
+      const queryString = query.toString();
+      const response = await fetch('/api/fotmob/' + type + '/' + encodeURIComponent(id) + (queryString ? '?' + queryString : ''));
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (view !== 'profiles') return;
+      const sections = [el('section', { className: 'data-section' }, el('h2', { textContent: type === 'team' ? 'Team profile & season stats' : 'Player profile & season stats' }), el('div', { className: 'feature-grid' }))];
+      renderFotmobExtra(data, sections[0].lastChild, type === 'team' ? 'Team profile' : 'Player profile');
+      if (type === 'player') {
+        const newsResponse = await fetch('/api/fotmob/player/' + encodeURIComponent(id) + '/news');
+        if (newsResponse.ok) {
+          const news = await newsResponse.json();
+          sections.push(el('section', { className: 'data-section' }, el('h2', { textContent: 'Player news' }), el('div', { className: 'feature-grid' })));
+          renderFotmobExtra(news, sections[sections.length - 1].lastChild, 'Player news');
+        }
+      }
+      if (view === 'profiles') out.replaceChildren(...sections);
+    } catch { if (view === 'profiles') out.replaceChildren(note('Profile unavailable', 'Check the FotMob ID and try again. The profile may not have published data yet.')); }
+  }
+  function openProfile(type, id, leagueId) {
+    if (!id || !/^\d+$/.test(String(id))) return;
+    $('md').close(); view = 'profiles'; render();
+    $('profile-type').value = type; $('profile-id').value = String(id);
+    if (leagueId && /^\d+$/.test(String(leagueId))) $('profile-league').value = String(leagueId);
+    renderProfile();
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  const RENDER = { facts: renderFacts, lineups: renderLineups, stats: renderStats, shots: renderShots,
+    media: (data, _m, box) => renderFotmobExtra(data, box, 'Match media'),
+    odds: (data, _m, box) => renderFotmobExtra(data, box, 'Match odds') };
   async function showTab(kind, m) {
     const d = $('md'), myId = String(m.id), box = $('ml'); activeTab = kind;
     box.replaceChildren(el('div', { className: 'sk', style: 'margin:0 1.2rem' }));
@@ -432,14 +709,24 @@
     const d = $('md'), myId = String(m.id);
     d.dataset.id = myId;
     $('mt').textContent = m.competition.name + (m.competition.round ? ' \u00b7 ' + m.competition.round : '');
-    $('mb').replaceChildren(el('div', { className: 'big' }, teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false)),
-      el('div', { className: 'st', textContent: DONE.includes(m.status) ? 'Full time' : isLive(m) ? 'Live now' : new Date(m.utcDate).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }));
+    const statusText = DONE.includes(m.status) ? 'Full time' : isLive(m) ? 'Live now' : new Date(m.utcDate).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const header = [el('div', { className: 'big' }, teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false)),
+      el('div', { className: 'st', textContent: statusText })];
+    if (myId.startsWith('fm_')) {
+      const actions = el('div', { className: 'team-actions' });
+      if (m.home.id) actions.append(el('button', { type: 'button', textContent: m.home.name + ' profile', onclick: () => openProfile('team', m.home.id, m.competition.id) }));
+      if (m.away.id) actions.append(el('button', { type: 'button', textContent: m.away.name + ' profile', onclick: () => openProfile('team', m.away.id, m.competition.id) }));
+      if (actions.childNodes.length) header.push(actions);
+    }
+    $('mb').replaceChildren(...header);
     $('mh').replaceChildren();
     if (!d.open) d.showModal();
-    const full = myId.startsWith('m_'), done = DONE.includes(m.status);
+    const full = myId.startsWith('m_') || myId.startsWith('fm_'), fotmob = myId.startsWith('fm_'), done = DONE.includes(m.status);
     if (done) await loadHighlights();
     if (d.dataset.id !== myId) return;
-    const tabs = full ? [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['shots', 'Shots']] : [['lineups', 'Lineups']];
+    const tabs = fotmob
+      ? [['facts', 'Timeline'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['shots', 'Shot map'], ['media', 'Media'], ['odds', 'Odds']]
+      : full ? [['facts', 'Facts'], ['lineups', 'Lineups'], ['stats', 'Stats'], ['shots', 'Shots']] : [['lineups', 'Lineups']];
     if (done) tabs.push(['highlights', findHighlight(m) ? 'Highlights \u25b6' : 'Highlights']);
     buildTabs(tabs, full && (isLive(m) || done) ? 'facts' : 'lineups', m);
   }
@@ -500,13 +787,14 @@
   function renderChips() {
     let items;
     if (view === 'tables') items = TABLES.map((x) => [String(x[0]), x[1]]);
+    else if (view === 'totw') items = TABLES.map((x) => [String(x[0]), x[1]]);
     else if (view === 'highlights') items = [['ALL', 'All'], ...[...new Set(hlData.map((x) => x.competition).filter(Boolean))].map((c) => [c, c])];
     else { const seen = new Map(); matches.forEach((m) => seen.set(String(m.competition.id), m.competition.name)); items = [['ALL', 'All'], ...seen]; }
-    chipsEl.hidden = (view === 'matches' && items.length < 3) || (view === 'highlights' && items.length < 3);
+    chipsEl.hidden = !['matches', 'tables', 'highlights', 'totw'].includes(view) || ((view === 'matches' || view === 'highlights') && items.length < 3);
     chipsEl.replaceChildren(...items.map(([c, n]) => {
       const b = el('button', { className: 'chip', type: 'button', textContent: n });
-      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : view === 'highlights' ? hlComp : comp)));
-      b.onclick = () => { if (view === 'tables') tableId = Number(c); else if (view === 'highlights') hlComp = c; else comp = c; render(); };
+      b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : view === 'highlights' ? hlComp : view === 'totw' ? String(comp === 'ALL' ? 47 : comp) : comp)));
+      b.onclick = () => { if (view === 'tables') tableId = Number(c); else if (view === 'highlights') hlComp = c; else { comp = c; if (view === 'totw') selectedRound = ''; } render(); };
       return b;
     }));
   }
@@ -514,11 +802,17 @@
   function render() {
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.v === view)));
     $('dn').hidden = view !== 'matches';
+    $('match-summary').hidden = view !== 'matches';
+    $('profile-tools').hidden = view !== 'profiles';
+    $('round-chips').hidden = view !== 'totw';
     $('lab').textContent = labelFor();
     $('prev').disabled = date <= addDays(TODAY, -14); $('next').disabled = date >= addDays(TODAY, 14);
     renderChips();
     if (view === 'highlights') return renderHighlightsPage();
     if (view === 'tables') return renderTable();
+    if (view === 'transfers') return renderTransfers();
+    if (view === 'totw') return renderTeamOfWeek(selectedRound);
+    if (view === 'profiles') return;
     renderMatches();
   }
 
@@ -526,7 +820,7 @@
   async function loadMatches() {
     const my = ++loadId; state = 'loading'; comp = 'ALL'; matches = []; render();
     try {
-      const r = await fetch('/api/matches?date=' + date);
+      const r = await fetch('/api/matches?date=' + date + '&country=' + encodeURIComponent(country));
       if (my !== loadId) return;
       if (r.status === 503) state = 'off'; else if (r.status === 400) state = 'far'; else if (!r.ok) state = 'error';
       else { matches = await r.json(); state = 'ok'; if (matches.some((m) => DONE.includes(m.status))) loadHighlights().then(() => { if (my === loadId && view === 'matches') renderMatches(); }); }
@@ -535,12 +829,14 @@
     signalReady();
   }
 
-  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; render(); }; });
+  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; if (view === 'totw') { selectedRound = ''; comp = '47'; } render(); }; });
+  $('profile-tools').addEventListener('submit', renderProfile);
   $('prev').onclick = () => { date = addDays(date, -1); loadMatches(); };
   $('next').onclick = () => { date = addDays(date, 1); loadMatches(); };
   $('today').onclick = () => { date = TODAY; loadMatches(); };
+  $('country').onchange = (event) => { country = event.target.value; comp = 'ALL'; loadMatches(); };
   setInterval(() => { if (!document.hidden && view === 'matches' && date === TODAY && !$('md').open && state === 'ok') {
-    fetch('/api/matches?date=' + date).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 5 * 60000);
+    fetch('/api/matches?date=' + date + '&country=' + encodeURIComponent(country)).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 5 * 60000);
 
   // Ads appear only on this page, and only once ADSENSE_CLIENT is set on the server.
   function loadAds(client, slot) {
