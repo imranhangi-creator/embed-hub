@@ -131,6 +131,10 @@ const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
   console.error(e);
   res.status(500).json({ error: 'Server error. Please try again.' });
 });
+const wrapN = (fn) => (req, res, next) => fn(req, res, next).catch((e) => {
+  console.error(e);
+  res.status(500).json({ error: 'Server error. Please try again.' });
+});
 
 // ---------- Routes ----------
 const app = express();
@@ -474,10 +478,6 @@ const PA_KEY = process.env.PITCHAPI_KEY;
 const PA_BASE = process.env.PITCHAPI_URL || 'https://api.pitchapi.dev/v1';
 const PA_DAILY_LIMIT = Number(process.env.PITCHAPI_DAILY_LIMIT) || 12000; // the free plan allows 15,000 a day
 const pbudget = { day: '', used: 0 };
-const wrapN = (fn) => (req, res, next) => fn(req, res, next).catch((e) => {
-  console.error(e);
-  res.status(500).json({ error: 'Server error. Please try again.' });
-});
 
 async function paFetch(path, ttl) {
   const key = 'pa:' + path;
