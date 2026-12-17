@@ -378,6 +378,26 @@ app.get('/api/fotmob/transfers', wrapN(async (req, res) => {
   const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
   res.json(await fotmobGet('transfers', { showTop: true, page }, 15 * 60_000));
 }));
+app.get('/api/fotmob/search', wrapN(async (req, res) => {
+  const term = String(req.query.term || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (term.length < 2) return res.json([]);
+  const data = await fotmobGet('search/suggest', { term }, 5 * 60_000);
+  const rawSuggestions = Array.isArray(data) ? data : data.suggestions || data.results || data.data || [];
+  const suggestions = Array.isArray(rawSuggestions) ? rawSuggestions : [];
+  const results = suggestions.filter((item) => item && item.id && item.name)
+    .map((item) => {
+      const type = String(item.type || item.entityType || item.category || '').toLowerCase();
+      const kind = /coach|manager/.test(type) ? 'manager' : /team|club/.test(type) ? 'team' : /player/.test(type) ? 'player' : '';
+      if (!kind) return null;
+      const image = item.imageUrl || item.logo || item.image || item.imgUrl || null;
+      return {
+        id: String(item.id).slice(0, 24), type: kind, name: String(item.name).slice(0, 100),
+        detail: String(item.team || item.club || item.league || item.country || item.subtitle || '').slice(0, 100),
+        image: typeof image === 'string' && image.startsWith('https://') ? image.slice(0, 300) : null,
+      };
+    }).filter(Boolean).slice(0, 12);
+  res.json(results);
+}));
 app.get('/api/fotmob/team-of-week', wrapN(async (req, res) => {
   const leagueId = fotmobCompetitionId(req.query.leagueId);
   if (!leagueId) return res.status(400).json({ error: 'A valid FotMob leagueId is required.' });
