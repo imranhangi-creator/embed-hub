@@ -60,6 +60,11 @@
   .chip:hover { border-color:var(--accent); }
   .chip[aria-pressed="true"] { background:var(--text); color:var(--bg); border-color:var(--text); }
   main { padding:1rem 0 3.5rem; }
+  .match-stage { margin:1.6rem 0 2.2rem; }
+  .match-stage-title { display:flex; align-items:center; gap:.65rem; margin:0 0 .4rem; font-size:1.2rem; letter-spacing:-.02em; }
+  .match-stage-count { color:var(--muted); font-size:.8rem; font-weight:500; letter-spacing:0; }
+  .match-stage[data-stage="live"] .match-stage-title::before { content:""; width:9px; height:9px; border-radius:50%; background:var(--live); box-shadow:0 0 0 4px color-mix(in srgb,var(--live) 14%,transparent); }
+  .match-stage .cg { margin-top:1rem; }
   .cg { display:flex; align-items:center; gap:.65rem; margin:2rem 0 .75rem; padding:0 0 .65rem; border-bottom:1px solid var(--line); font-size:.8rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
   .cg img { width:20px; height:20px; object-fit:contain; }
   .list { background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 12px 30px rgba(0,0,0,.08); }
@@ -306,21 +311,36 @@
       el('span', { textContent: countryName(country) }));
     const list = matches.filter((m) => comp === 'ALL' || String(m.competition.id) === comp);
     if (!list.length) return out.replaceChildren(note('No matches', 'There are no matches for this day in the competitions we cover. Try another day.'));
-    const groups = new Map();
-    list.forEach((m) => { const k = m.competition.id; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); });
-    const nodes = [];
-    groups.forEach((ms) => {
-      ms.sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
-      nodes.push(el('div', { className: 'cg' }, crest(ms[0].competition.logo), el('span', { textContent: ms[0].competition.name })),
-        el('div', { className: 'list' }, ...ms.map((m) => {
-          const w = whenEl(m); if (DONE.includes(m.status) && findHighlight(m)) w.append(el('span', { className: 'hlb', textContent: '\u25b6 Video' }));
-          const r = el('button', { className: 'row', type: 'button' }, w, teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false));
-          r.setAttribute('aria-label', m.home.name + ' versus ' + m.away.name + '. Open lineups');
-          r.onclick = () => openMatch(m);
-          return r;
-        })));
-    });
-    out.replaceChildren(...nodes);
+    const stages = [
+      { key: 'live', label: 'Live', matches: list.filter(isLive) },
+      { key: 'upcoming', label: 'Upcoming', matches: list.filter((m) => !isLive(m) && !DONE.includes(m.status)) },
+      { key: 'finished', label: 'Finished', matches: list.filter((m) => DONE.includes(m.status)) },
+    ].filter((stage) => stage.matches.length);
+    out.replaceChildren(...stages.map((stage) => {
+      const competitions = new Map();
+      stage.matches.forEach((match) => {
+        const key = match.competition.id;
+        if (!competitions.has(key)) competitions.set(key, []);
+        competitions.get(key).push(match);
+      });
+      const section = el('section', { className: 'match-stage' });
+      section.dataset.stage = stage.key;
+      section.setAttribute('aria-label', stage.label + ' matches');
+      section.append(el('h2', { className: 'match-stage-title' }, document.createTextNode(stage.label),
+        el('span', { className: 'match-stage-count', textContent: stage.matches.length + (stage.matches.length === 1 ? ' match' : ' matches') })));
+      competitions.forEach((competitionMatches) => {
+        competitionMatches.sort((a, b) => new Date(a.utcDate) - new Date(b.utcDate));
+        section.append(el('div', { className: 'cg' }, crest(competitionMatches[0].competition.logo), el('span', { textContent: competitionMatches[0].competition.name })),
+          el('div', { className: 'list' }, ...competitionMatches.map((m) => {
+            const w = whenEl(m); if (DONE.includes(m.status) && findHighlight(m)) w.append(el('span', { className: 'hlb', textContent: '\u25b6 Video' }));
+            const r = el('button', { className: 'row', type: 'button' }, w, teamEl(m.home, true), el('div', { className: 'sc', textContent: scoreText(m) }), teamEl(m.away, false));
+            r.setAttribute('aria-label', m.home.name + ' versus ' + m.away.name + '. Open lineups');
+            r.onclick = () => openMatch(m);
+            return r;
+          })));
+      });
+      return section;
+    }));
   }
 
   const rcls = (v) => v >= 7 ? 'r3' : v >= 6 ? 'r2' : 'r1';

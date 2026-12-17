@@ -153,6 +153,7 @@ const smallJson = express.json({ limit: '20kb' });
 app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/admin/sponsors' ? next() : smallJson(req, res, next)));
 app.use(express.static(path.join(__dirname, 'public')));
 
+app.get('/tv', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'tv.html')));
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 app.get('/api/config', (_req, res) => res.json({
   siteName: SITE_NAME, scoresOnly: SCORES_ONLY, contactEmail: CONTACT_EMAIL,

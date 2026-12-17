@@ -59,7 +59,6 @@
   .navmeta { color: var(--muted); font-size: .88rem; padding-left: 1.2rem; border-left: 1px solid var(--line); }
   .navmeta:empty { display: none; }
 
-  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2.5rem; align-items: center; padding: 3.2rem 0 1.5rem; }
   .pill { display: inline-flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 500; color: var(--muted);
     border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: .3rem .8rem; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--glow); animation: pulse 2s infinite; }
@@ -168,19 +167,64 @@
   footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
   footer .wrap { padding-top: 1.3rem; padding-bottom: 1.3rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
-  .top { border-color: color-mix(in srgb, var(--line) 75%, transparent); }
-  .top .wrap { min-height: 74px; }
-  .hero { max-width: 1380px; margin: 0 auto; padding: 3rem 0 2rem; gap: 3rem; }
-  .hero > div:first-child { padding: 1.4rem 0; }
-  .hero .lede { max-width: 30rem; }
-  .hero .spot { aspect-ratio: 16 / 10; box-shadow: 0 34px 90px -38px var(--glow), 0 18px 55px rgba(0,0,0,.24); }
-  .hub-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 1.4rem; align-items: start; padding-bottom: 2rem; }
-  .hub-main { min-width: 0; }
-  .hub-rail { position: sticky; top: 92px; display: grid; gap: 1rem; }
-  .rail-card { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface) 88%, transparent); box-shadow: 0 16px 44px rgba(0,0,0,.12); backdrop-filter: blur(18px); }
+  body { background:color-mix(in srgb,var(--bg) 88%,#090a0d); }
+  body::before { background:radial-gradient(38rem 28rem at 52% 12%,rgba(132,111,85,.2),transparent 72%),radial-gradient(34rem 28rem at 8% 85%,rgba(154,103,63,.1),transparent 72%); }
+  body::after { opacity:.15; background-size:72px 72px; }
+  .wrap { max-width:1480px; }
+  .top { border-color:var(--line); background:color-mix(in srgb,var(--bg) 84%,transparent); }
+  .top .wrap { min-height:68px; }
+  .workspace { display:grid; grid-template-columns:54px minmax(0,1fr) 292px; gap:1rem; align-items:start; padding-top:1.2rem; padding-bottom:2.5rem; }
+  .tool-rail { position:sticky; top:88px; display:grid; justify-items:center; gap:.45rem; padding:.55rem; border:1px solid var(--line); border-radius:18px; background:color-mix(in srgb,var(--surface) 86%,transparent); box-shadow:0 18px 50px rgba(0,0,0,.24); backdrop-filter:blur(18px); }
+  .tool-rail a,.tool-rail button { display:grid; place-items:center; width:40px; height:40px; padding:0; color:var(--muted); border:0; border-radius:12px; background:transparent; cursor:pointer; }
+  .tool-rail a:hover,.tool-rail button:hover,.tool-rail [aria-current] { color:#fff; background:rgba(255,255,255,.1); }
+  .tool-rail svg { width:18px; height:18px; }
+  .hub-main { min-width:0; }
+  .workspace-head { display:flex; align-items:center; justify-content:space-between; gap:1.2rem; margin:.1rem 0 1rem; }
+  .workspace-title { min-width:0; }
+  .workspace-title .pill { padding:.15rem 0; border:0; background:none; font-size:.72rem; }
+  .workspace-title .dot { width:7px; height:7px; }
+  .workspace-title h1 { margin:.15rem 0 .25rem; font-size:clamp(1.45rem,2.4vw,2.1rem); line-height:1.15; background:none; color:var(--text); -webkit-text-fill-color:currentColor; }
+  .workspace-title .lede { max-width:none; margin:0; font-size:.84rem; }
+  .workspace-tools { display:flex; align-items:center; gap:1rem; }
+  .workspace-tools .stats { gap:1rem; margin:0; }
+  .workspace-tools .stat b { font-size:1.05rem; }
+  .workspace-tools .stat span { font-size:.72rem; }
+  .workspace-tools .search { width:min(240px,24vw); }
+  .workspace-tools .search input { padding:.65rem .8rem .65rem 2.4rem; border-radius:11px; background:var(--surface); box-shadow:none; font-size:.84rem; }
+  .workspace-tools .search svg { left:.8rem; }
+  .spatial-stage { padding:.65rem; border:1px solid var(--line); border-radius:22px; background:linear-gradient(145deg,color-mix(in srgb,var(--text) 8%,transparent),transparent 35%),color-mix(in srgb,var(--surface) 88%,transparent); box-shadow:0 26px 72px rgba(0,0,0,.32); backdrop-filter:blur(18px); }
+  .stage-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.35rem .5rem .7rem; }
+  .stage-head h2 { margin:0; font-size:.85rem; font-weight:600; }
+  .stage-head span { color:var(--muted); font-size:.72rem; }
+  .spatial-stage .spot { width:100%; aspect-ratio:16 / 9; border-radius:16px; box-shadow:none; }
+  .spatial-stage .spot:hover { transform:none; }
+  .spatial-stage .spot .info { padding:3rem 1.2rem 1rem; }
+  .spatial-stage .spot h2 { font-size:1.25rem; }
+  .spatial-stage .spot p { font-size:.82rem; }
+  .spatial-stage .spot .big { top:-1.8rem; font-size:9rem; }
+  .spatial-stage .player { margin:0; border:0; border-radius:16px; box-shadow:none; }
+  .spatial-stage .pbar { padding:.7rem .75rem; }
+  .spatial-stage .frame { border-radius:0 0 14px 14px; overflow:hidden; }
+  .stage-empty { display:grid; place-items:center; min-height:300px; padding:2rem; text-align:center; color:var(--muted); border:1px dashed var(--line); border-radius:16px; background:rgba(0,0,0,.16); }
+  .stage-empty[hidden] { display:none; }
+  .stage-empty b { display:block; margin-bottom:.3rem; color:var(--text); font-size:1rem; }
+  .hub-rail { position:sticky; top:88px; display:grid; gap:.8rem; }
+  .rail-card { min-width:0; padding:.9rem; border:1px solid var(--line); border-radius:18px; background:color-mix(in srgb,var(--surface) 88%,transparent); box-shadow:0 16px 44px rgba(0,0,0,.2); backdrop-filter:blur(18px); }
   .rail-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; }
   .rail-head h2 { margin: 0; font-size: 1rem; letter-spacing: -.02em; }
   .rail-head span { color: var(--muted); font-size: .75rem; }
+  .rail-feature { padding:1rem; }
+  .feature-status { display:inline-flex; align-items:center; gap:.4rem; margin:.15rem 0 .7rem; color:var(--muted); font-size:.68rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+  .feature-status[data-state="live"] { color:#ff6665; }
+  .feature-status[data-state="live"]::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+  .feature-title { margin:0 0 .2rem; font-size:1rem; line-height:1.35; overflow-wrap:anywhere; }
+  .feature-league { margin:0; color:var(--muted); font-size:.76rem; }
+  .feature-facts { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin:.9rem 0 0; padding-top:.8rem; border-top:1px solid var(--line); }
+  .feature-facts div { min-width:0; }
+  .feature-facts dt { color:var(--muted); font-size:.67rem; }
+  .feature-facts dd { margin:0; font-size:.8rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .feature-link { display:block; margin-top:.85rem; color:var(--text); text-decoration:none; text-align:center; font-size:.75rem; font-weight:600; padding:.55rem; border:1px solid var(--line); border-radius:10px; }
+  .feature-link:hover { border-color:var(--accent); }
   .rail-list { display: grid; gap: .35rem; }
   .rail-empty { margin: 0; padding: .5rem 0; color: var(--muted); font-size: .84rem; }
   .rail-item { display: grid; grid-template-columns: 42px minmax(0,1fr); align-items: center; gap: .7rem; width: 100%; padding: .55rem; border: 1px solid transparent; border-radius: 13px; background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer; transition: background .16s ease, border-color .16s ease; }
@@ -191,22 +235,22 @@
   .rail-copy b,.rail-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rail-copy b { font-size: .82rem; font-weight: 600; }
   .rail-copy small { margin-top: .13rem; color: var(--muted); font-size: .7rem; }
-  .bar { margin-top: 0; padding: .8rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .bar { margin-top:1.1rem; padding:.7rem 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
   .chips { gap: .45rem; }
   .chip { background: color-mix(in srgb, var(--surface) 90%, transparent); }
-  #grid { padding: .3rem 0 2rem; }
-  .sec { margin-top: 2rem; }
-  .sechead { margin-bottom: .9rem; padding: 0 .1rem .75rem; border-bottom: 1px solid var(--line); }
-  .cards { gap: 1.2rem; }
-  .card { border-radius: 17px; background: color-mix(in srgb, var(--surface) 94%, transparent); }
+  #grid { padding:.3rem 0 2rem; }
+  .sec { margin-top:1.5rem; }
+  .sechead { margin-bottom:.8rem; padding:0 .1rem .65rem; border-bottom:1px solid var(--line); font-size:1.08rem; }
+  .cards { gap:.8rem; }
+  .card { border-radius:15px; background:color-mix(in srgb,var(--surface) 94%,transparent); }
   .card:hover { transform: translateY(-3px); }
-  .player { margin: 0 0 1.3rem; border-radius: 20px; }
-  .pbar { padding: 1rem 1.15rem; }
+  .player { margin:0 0 1.3rem; border-radius:18px; }
+  .pbar { padding:.8rem 1rem; }
   .feed-status { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px; padding: .7rem .9rem; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
   footer .wrap { max-width: 1380px; }
-  @media (max-width: 980px) { .hub-layout { grid-template-columns: minmax(0,1fr) 270px; gap: 1rem; } }
-  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; padding: 2rem 0 1.5rem; gap: 1rem; } .hero > div:first-child { padding: 0; } .hub-layout { grid-template-columns: 1fr; } .hub-rail { position: static; grid-template-columns: repeat(2,minmax(0,1fr)); } .navmeta { display: none; } }
-  @media (max-width: 560px) { .hub-rail { grid-template-columns: 1fr; } .hero .spot { aspect-ratio: 16 / 10; border-radius: 18px; } .rail-card { padding: .85rem; } }
+  @media (max-width:1180px) { .workspace { grid-template-columns:50px minmax(0,1fr) 260px; gap:.75rem; } .workspace-tools .stats { display:none; } }
+  @media (max-width:900px) { .workspace { grid-template-columns:48px minmax(0,1fr); } .hub-rail { position:static; grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } .hub-rail .rail-feature { grid-column:1/-1; } }
+  @media (max-width:680px) { .workspace { grid-template-columns:1fr; padding-top:.6rem; } .tool-rail { position:static; grid-row:1; display:flex; justify-content:center; width:max-content; max-width:100%; margin:0 auto; } .hub-main { grid-row:2; } .hub-rail { grid-column:1; grid-row:3; grid-template-columns:1fr; } .hub-rail .rail-feature { grid-column:auto; } .workspace-head { align-items:flex-start; flex-direction:column; } .workspace-tools { width:100%; } .workspace-tools .stats { display:flex; } .workspace-tools .search { width:100%; max-width:none; } .spatial-stage { padding:.45rem; border-radius:18px; } .spatial-stage .spot { border-radius:13px; } .stage-empty { min-height:220px; } .navmeta { display:none; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
@@ -217,28 +261,37 @@
 <header class="top">
   <div class="wrap">
     <div class="brand"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></div>
-    <nav class="nav"><a href="/" aria-current="page">Home</a><a href="/scores.html">Scores</a><span class="navmeta" id="navmeta"></span></nav>
+    <nav class="nav"><a href="/" aria-current="page">Home</a><a href="/scores.html">Scores</a><a href="/tv.html">TV mode</a><span class="navmeta" id="navmeta"></span></nav>
   </div>
 </header>
 
 <div class="wrap">
-  <section class="hero">
-    <div>
-      <span class="pill"><i class="dot"></i><span id="pill">Loading</span></span>
-      <h1 id="headline">Embed Hub</h1>
-      <p class="lede">Choose anything below and it opens right here on the page.</p>
-      <div class="search">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Search" aria-label="Search">
-      </div>
-      <div class="stats" id="stats"></div>
-    </div>
-    <button class="spot" id="spot" type="button" hidden></button>
-  </section>
-
-  <div class="hub-layout">
-    <div class="hub-main">
-      <section class="player" id="player" aria-label="Player">
+  <div class="workspace">
+    <nav class="tool-rail" aria-label="Quick navigation">
+      <a href="/" aria-current="page" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
+      <a href="/scores.html" aria-label="Scores and fixtures" title="Scores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10l4 5-2 10H5L3 9z"/><path d="M7 4l5 5 5-5M3 9h18M12 9v10"/></svg></a>
+      <a href="#live-now" aria-label="Live streams" title="Live streams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M5 8a7 7 0 0 0 0 8M19 8a7 7 0 0 1 0 8M2 5a11 11 0 0 0 0 14M22 5a11 11 0 0 1 0 14"/></svg></a>
+      <button id="focus-search" type="button" aria-label="Search streams" title="Search streams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+    </nav>
+    <main class="hub-main">
+      <header class="workspace-head">
+        <div class="workspace-title">
+          <span class="pill"><i class="dot"></i><span id="pill">Loading</span></span>
+          <h1 id="headline">Embed Hub</h1>
+          <p class="lede">Live sports, fixtures and streams in one place.</p>
+        </div>
+        <div class="workspace-tools">
+          <div class="stats" id="stats"></div>
+          <div class="search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="q" type="search" placeholder="Search streams" aria-label="Search streams">
+          </div>
+        </div>
+      </header>
+      <section class="spatial-stage" aria-label="Featured stream">
+        <div class="stage-head"><h2>Featured stream</h2><span>Choose an event to watch</span></div>
+        <button class="spot" id="spot" type="button" hidden></button>
+        <section class="player" id="player" aria-label="Player">
         <div class="pbar">
           <div><h2 id="p-title"></h2><small id="p-cat"></small><small id="p-hint" style="display:block"></small></div>
           <div class="pbtns">
@@ -249,14 +302,25 @@
           </div>
         </div>
         <div class="frame" id="frame"></div>
+        </section>
+        <div class="stage-empty" id="stage-empty" hidden><div><b>No featured stream yet</b>Browse the stream library below or check Scores for fixtures.</div></div>
       </section>
-
       <div class="bar"><div class="chips" id="chips" aria-label="Categories"></div><span id="count"></span></div>
       <p class="feed-status" id="feed-status" role="status" hidden></p>
-      <main id="grid" aria-live="polite"></main>
-    </div>
-    <aside class="hub-rail" aria-label="Live and upcoming streams">
-      <section class="rail-card">
+      <section id="grid" aria-label="Stream library" aria-live="polite"></section>
+    </main>
+    <aside class="hub-rail" aria-label="Match center and stream schedule">
+      <section class="rail-card rail-feature" aria-labelledby="feature-panel-title">
+        <div class="rail-head"><h2 id="feature-panel-title">Match center</h2><span id="rail-feature-status" class="feature-status">Loading</span></div>
+        <h3 class="feature-title" id="rail-feature-title">Finding a stream…</h3>
+        <p class="feature-league" id="rail-feature-league">Live event information</p>
+        <dl class="feature-facts">
+          <div><dt>Sport / category</dt><dd id="rail-feature-category">—</dd></div>
+          <div><dt>Watching now</dt><dd id="rail-feature-viewers">—</dd></div>
+        </dl>
+        <a class="feature-link" href="/scores.html">Open scores &amp; fixtures</a>
+      </section>
+      <section class="rail-card" id="live-now">
         <div class="rail-head"><h2>Live now</h2><span id="rail-live-count">0 streams</span></div>
         <div class="rail-list" id="rail-live"></div>
       </section>
@@ -268,7 +332,7 @@
   </div>
 </div>
 
-<footer><div class="wrap"><span id="foot"></span><span>Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
+<footer><div class="wrap"><span id="foot"></span><span><a href="/tv.html">TV-friendly mode</a> · Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -436,6 +500,16 @@
     populate('rail-upcoming', 'rail-upcoming-count', upcoming, 'No upcoming streams listed.');
   }
 
+  function renderFeatureDetails(l, st) {
+    const status = $('rail-feature-status');
+    status.dataset.state = l ? st.kind : 'empty';
+    status.textContent = !l ? 'No event' : st.kind === 'live' ? 'Live now' : st.kind === 'up' ? 'Upcoming' : st.kind === 'ended' ? 'Finished' : st.kind === 'off' ? 'Postponed' : 'On demand';
+    $('rail-feature-title').textContent = l ? l.title : 'No featured stream yet';
+    $('rail-feature-league').textContent = l ? (l.league || sectionOf(l)) : 'Browse the stream library or check fixtures';
+    $('rail-feature-category').textContent = l ? sectionOf(l) : '—';
+    $('rail-feature-viewers').textContent = l && Number(l.viewers) > 0 ? Number(l.viewers).toLocaleString() : '—';
+  }
+
   function renderHero() {
     const secs = new Set(links.map(sectionOf)).size;
     $('pill').textContent = links.length ? 'Updated ' + ago(links[0].added) : 'Ready for your first link';
@@ -445,10 +519,13 @@
     $('navmeta').textContent = links.length ? links.length + (links.length === 1 ? ' link' : ' links') + ' available' : '';
     renderRail();
     const spot = $('spot');
-    spot.hidden = !links.length;
-    if (!links.length) return;
+    const hasActivePlayer = player.classList.contains('open');
+    spot.hidden = !links.length || hasActivePlayer;
+    $('stage-empty').hidden = Boolean(links.length) || hasActivePlayer;
+    if (!links.length) { renderFeatureDetails(null); return; }
     const items = links.map((l) => ({ l, st: stateOf(l) })).sort(byState);
-    const { l, st } = items[0];
+    const { l, st } = hasActivePlayer && current ? { l: current, st: stateOf(current) } : items[0];
+    renderFeatureDetails(l, st);
     const label = st.kind === 'live' ? 'Live now' : st.kind === 'up' ? 'Next up' : 'Latest';
     spot.replaceChildren(art(l.title), el('span', { className: 'big', textContent: initial(l.title) }),
       el('span', { className: 'bigplay', innerHTML: PLAY(30) }),
@@ -556,9 +633,11 @@
   }
   function play(l) {
     activeId = l.id; current = l; usingBackup = false;
+    $('spot').hidden = true; $('stage-empty').hidden = true;
     $('p-title').textContent = l.title;
     $('p-cat').textContent = sectionOf(l);
     const st = stateOf(l);
+    renderFeatureDetails(l, st);
     if (st.kind === 'up' && st.start - Date.now() > 30 * 60000) showNotice(l, st); else showFrame();
     player.classList.add('open');
     player.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -566,9 +645,10 @@
   }
   $('p-switch').onclick = () => { if (current && current.backup) { usingBackup = !usingBackup; showFrame(); } };
 
-  function closePlayer() { clearTimeout(slowTimer); frame.replaceChildren(); player.classList.remove('open'); activeId = null; renderGrid(); }
+  function closePlayer() { clearTimeout(slowTimer); frame.replaceChildren(); player.classList.remove('open'); activeId = null; current = null; renderHero(); renderGrid(); }
   $('p-close').onclick = closePlayer;
   $('p-full').onclick = () => { const r = frame.requestFullscreen || frame.webkitRequestFullscreen; if (r) r.call(frame); };
+  $('focus-search').onclick = () => { $('q').focus(); $('q').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
   $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
 

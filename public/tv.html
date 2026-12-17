@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101510">
+  <title>Sports TV | Embed Hub</title>
+  <style type="text/css">
+    html { background:#101510; color:#f4f4ed; }
+    body { margin:0; background:#101510; color:#f4f4ed; font:20px/1.45 Arial,Helvetica,sans-serif; }
+    a { color:inherit; }
+    button,input { font:inherit; }
+    button,a,input { outline:0; }
+    button:focus,a:focus,input:focus { outline:4px solid #e8c66a; outline-offset:3px; }
+    .header { padding:18px 3%; background:#1b211b; border-bottom:2px solid #343b31; }
+    .header h1 { display:inline; margin:0; font-size:28px; }
+    .header a { float:right; margin:2px 0 0 18px; color:#dfd3a6; font-size:18px; }
+    .page { width:94%; max-width:1000px; margin:0 auto; padding:22px 0 40px; }
+    .player { padding:12px; background:#202820; border:1px solid #465044; }
+    .player-title { margin:0 0 10px; font-size:24px; }
+    .screen { position:relative; width:100%; height:0; padding-bottom:56.25%; background:#050605; }
+    .screen iframe { position:absolute; top:0; left:0; width:100%; height:100%; border:0; }
+    .placeholder { position:absolute; top:0; left:0; right:0; bottom:0; padding:20px; color:#d5d9d0; text-align:center; }
+    .controls { margin:16px 0; padding:14px; background:#1b211b; border:1px solid #343b31; }
+    .search-label { display:block; margin-bottom:8px; font-weight:bold; }
+    .search { width:68%; min-width:200px; padding:11px; color:#171a16; background:#fff; border:2px solid #777; }
+    .search-button,.filter-button,.stream-button,.close-button { min-height:48px; padding:9px 16px; color:#f4f4ed; background:#303a2e; border:1px solid #6c7966; cursor:pointer; }
+    .search-button { margin-left:6px; color:#101510; background:#e8c66a; border-color:#e8c66a; font-weight:bold; }
+    .filters { margin-top:12px; }
+    .filter-button { margin:0 8px 8px 0; }
+    .filter-button.selected { color:#101510; background:#e8c66a; border-color:#e8c66a; font-weight:bold; }
+    .message { min-height:28px; margin:8px 0 0; color:#d6d9d1; }
+    .section-title { margin:26px 0 12px; padding-bottom:8px; border-bottom:1px solid #414a3e; font-size:24px; }
+    .stream-grid { width:100%; border-collapse:separate; border-spacing:8px; table-layout:fixed; }
+    .stream-grid td { width:50%; padding:0; vertical-align:top; }
+    .stream-button { display:block; width:100%; min-height:84px; padding:14px; text-align:left; background:#202820; border-color:#465044; }
+    .stream-button:hover,.stream-button:focus { background:#303a2e; }
+    .stream-name { display:block; font-size:20px; font-weight:bold; }
+    .stream-meta { display:block; margin-top:5px; color:#c0c8b9; font-size:16px; }
+    .stream-status { display:inline-block; margin-right:7px; padding:1px 6px; color:#101510; background:#e8c66a; font-size:14px; font-weight:bold; }
+    .stream-status.live { background:#88d2a0; }
+    .empty { padding:18px; color:#d5d9d0; background:#1b211b; }
+    .footer { margin-top:24px; padding-top:14px; border-top:1px solid #343b31; color:#bfc5bb; font-size:16px; }
+    .footer a { margin-right:18px; color:#dfd3a6; }
+    @media screen and (max-width:700px) {
+      body { font-size:18px; }
+      .header h1 { display:block; }
+      .header a { float:none; display:inline-block; margin:10px 16px 0 0; }
+      .search { width:96%; }
+      .search-button { margin:10px 0 0; }
+      .stream-grid,.stream-grid tbody,.stream-grid tr,.stream-grid td { display:block; width:100%; }
+      .stream-grid td { margin-bottom:8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1 id="site-name">Sports TV</h1>
+    <a href="/scores.html">Scores &amp; fixtures</a>
+    <a href="/">Full website</a>
+  </div>
+  <div class="page">
+    <div class="player" id="player">
+      <h2 class="player-title" id="player-title">Choose a stream below</h2>
+      <div class="screen" id="screen"><div class="placeholder">Use your remote to select a live stream or event.</div></div>
+      <button class="close-button" id="close-player" type="button" style="display:none">Close stream</button>
+    </div>
+    <div class="controls">
+      <label class="search-label" for="search">Find a stream</label>
+      <input class="search" id="search" type="text" autocomplete="off" placeholder="Search teams, events, or channels">
+      <button class="search-button" id="clear-search" type="button">Clear</button>
+      <div class="filters" id="filters" aria-label="Stream categories"></div>
+      <p class="message" id="message" role="status">Loading streams...</p>
+    </div>
+    <h2 class="section-title" id="streams-title">Streams and events</h2>
+    <div id="streams"><div class="empty">Loading streams. Please wait.</div></div>
+    <div class="footer">
+      <a href="/">Return to full site</a>
+      <a href="/scores.html">Open scores and fixtures</a>
+      <span>Use the arrow keys to move. Press OK or Enter to select. Press Back or Escape to close the player.</span>
+    </div>
+  </div>
+  <script type="text/javascript">
+  (function () {
+    var streamsNode = document.getElementById('streams');
+    var filtersNode = document.getElementById('filters');
+    var searchNode = document.getElementById('search');
+    var messageNode = document.getElementById('message');
+    var screenNode = document.getElementById('screen');
+    var titleNode = document.getElementById('player-title');
+    var closeNode = document.getElementById('close-player');
+    var items = [];
+    var categories = [];
+    var selectedCategory = 'All';
+    var previousFocus = null;
+    var requestId = 0;
+
+    function text(node, value) {
+      value = value === null || typeof value === 'undefined' ? '' : String(value);
+      if (typeof node.textContent !== 'undefined') node.textContent = value;
+      else node.innerText = value;
+    }
+
+    function addEvent(node, name, handler) {
+      if (node.addEventListener) node.addEventListener(name, handler, false);
+      else if (node.attachEvent) node.attachEvent('on' + name, handler);
+      else node['on' + name] = handler;
+    }
+
+    function request(url, callback) {
+      var xhr = new XMLHttpRequest();
+      var finished = false;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4 || finished) return;
+        finished = true;
+        if (xhr.status < 200 || xhr.status >= 300) {
+          callback(new Error('Request failed (' + xhr.status + ').'));
+          return;
+        }
+        try {
+          callback(null, JSON.parse(xhr.responseText));
+        } catch (error) {
+          callback(new Error('The server returned data this TV browser could not read.'));
+        }
+      };
+      xhr.onerror = function () {
+        if (finished) return;
+        finished = true;
+        callback(new Error('Could not connect to the server.'));
+      };
+      try {
+        xhr.open('GET', url, true);
+        xhr.send(null);
+      } catch (error) {
+        if (finished) return;
+        finished = true;
+        callback(new Error('This TV browser could not request the stream list.'));
+      }
+    }
+
+    function streamState(item) {
+      var status = String(item.status || '').toLowerCase();
+      if (status === 'live') return 'LIVE';
+      if (status === 'upcoming') return 'UPCOMING';
+      if (item.starts) {
+        var start = new Date(item.starts).getTime();
+        if (!isNaN(start) && start > new Date().getTime()) return 'UPCOMING';
+      }
+      return 'STREAM';
+    }
+
+    function addItem(item, target) {
+      if (!item || !item.id || !item.title || !item.url) return;
+      var i;
+      for (i = 0; i < target.length; i += 1) if (target[i].id === item.id) return;
+      item.category = item.category || 'Sports';
+      target.push(item);
+    }
+
+    function load() {
+      var completed = 0;
+      var liveFailed = false;
+      var linksFailed = false;
+      var freshItems = [];
+      var thisRequest = requestId + 1;
+      requestId = thisRequest;
+      messageNode.innerHTML = 'Loading live events and streams...';
+      function finish() {
+        completed += 1;
+        if (completed < 2) return;
+        if (thisRequest !== requestId) return;
+        if (!liveFailed || !linksFailed) items = freshItems;
+        render();
+        if (liveFailed && linksFailed) messageNode.innerHTML = 'The stream lists could not load. Check your TV network connection and try again.';
+        else if (liveFailed) messageNode.innerHTML = 'Live events could not be refreshed. Showing any other available streams.';
+        else if (linksFailed) messageNode.innerHTML = 'Saved streams could not be loaded. Showing live events that are available.';
+        else messageNode.innerHTML = items.length ? items.length + (items.length === 1 ? ' stream available.' : ' streams available.') : 'No streams are available right now. Try again shortly.';
+      }
+      request('/api/live-streams', function (error, data) {
+        var i;
+        if (error || !(data instanceof Array)) liveFailed = true;
+        else for (i = 0; i < data.length; i += 1) addItem(data[i], freshItems);
+        finish();
+      });
+      request('/api/links', function (error, data) {
+        var i;
+        if (error || !(data instanceof Array)) linksFailed = true;
+        else for (i = 0; i < data.length; i += 1) addItem(data[i], freshItems);
+        finish();
+      });
+    }
+
+    function matches(item) {
+      var term = String(searchNode.value || '').toLowerCase();
+      var category = String(item.category || 'Sports');
+      if (selectedCategory !== 'All' && category !== selectedCategory) return false;
+      if (!term) return true;
+      return (String(item.title) + ' ' + category + ' ' + String(item.league || '')).toLowerCase().indexOf(term) !== -1;
+    }
+
+    function renderFilters() {
+      var i, category, button;
+      categories = ['All'];
+      for (i = 0; i < items.length; i += 1) {
+        category = String(items[i].category || 'Sports');
+        var found = false;
+        var j;
+        for (j = 0; j < categories.length; j += 1) if (categories[j] === category) found = true;
+        if (!found) categories.push(category);
+      }
+      filtersNode.innerHTML = '';
+      for (i = 0; i < categories.length; i += 1) {
+        (function (name) {
+          button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'filter-button' + (name === selectedCategory ? ' selected' : '');
+          text(button, name);
+          button.onclick = function () { selectedCategory = name; render(); };
+          filtersNode.appendChild(button);
+        }(categories[i]));
+      }
+    }
+
+    function play(item, button) {
+      var iframe = document.createElement('iframe');
+      iframe.setAttribute('src', item.url);
+      iframe.setAttribute('title', item.title);
+      iframe.setAttribute('allowfullscreen', 'allowfullscreen');
+      iframe.setAttribute('frameborder', '0');
+      iframe.setAttribute('scrolling', 'no');
+      previousFocus = button || document.activeElement;
+      screenNode.innerHTML = '';
+      screenNode.appendChild(iframe);
+      text(titleNode, item.title);
+      closeNode.style.display = 'inline-block';
+      closeNode.focus();
+    }
+
+    function closePlayer() {
+      screenNode.innerHTML = '<div class="placeholder">Use your remote to select a live stream or event.</div>';
+      text(titleNode, 'Choose a stream below');
+      closeNode.style.display = 'none';
+      if (previousFocus && previousFocus.focus) previousFocus.focus();
+    }
+
+    function moveFocus(key) {
+      var nodes = document.getElementsByTagName('*');
+      var candidates = [];
+      var active = document.activeElement;
+      var current = active && active.getBoundingClientRect ? active.getBoundingClientRect() : null;
+      var best = null;
+      var bestScore = Infinity;
+      var i, node, rect, dx, dy, primary, secondary, score;
+      for (i = 0; i < nodes.length; i += 1) {
+        node = nodes[i];
+        if (!node || !node.getBoundingClientRect || node.disabled) continue;
+        if (node.tagName !== 'A' && node.tagName !== 'BUTTON' && node.tagName !== 'INPUT') continue;
+        rect = node.getBoundingClientRect();
+        if (rect.right - rect.left <= 0 || rect.bottom - rect.top <= 0 || node.tabIndex < 0) continue;
+        candidates.push(node);
+      }
+      if (!current) {
+        if (candidates.length) candidates[0].focus();
+        return;
+      }
+      for (i = 0; i < candidates.length; i += 1) {
+        node = candidates[i];
+        if (node === active) continue;
+        rect = node.getBoundingClientRect();
+        dx = (rect.left + rect.right - current.left - current.right) / 2;
+        dy = (rect.top + rect.bottom - current.top - current.bottom) / 2;
+        primary = key === 37 ? -dx : key === 39 ? dx : key === 38 ? -dy : dy;
+        if (primary <= 0) continue;
+        secondary = key === 37 || key === 39 ? Math.abs(dy) : Math.abs(dx);
+        score = primary + secondary * 2.5;
+        if (score < bestScore) { bestScore = score; best = node; }
+      }
+      if (!best && candidates.length) best = key === 37 || key === 38 ? candidates[candidates.length - 1] : candidates[0];
+      if (best) best.focus();
+    }
+
+    function render() {
+      var table, body, row, cell, button, status, meta, i, count;
+      renderFilters();
+      table = document.createElement('table');
+      table.className = 'stream-grid';
+      body = document.createElement('tbody');
+      row = null;
+      count = 0;
+      for (i = 0; i < items.length; i += 1) {
+        if (!matches(items[i])) continue;
+        if (count % 2 === 0) {
+          row = document.createElement('tr');
+          body.appendChild(row);
+        }
+        cell = document.createElement('td');
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'stream-button';
+        status = document.createElement('span');
+        status.className = 'stream-status' + (streamState(items[i]) === 'LIVE' ? ' live' : '');
+        text(status, streamState(items[i]));
+        meta = document.createElement('span');
+        meta.className = 'stream-meta';
+        text(meta, (items[i].league || items[i].category || 'Sports') + (Number(items[i].viewers) > 0 ? ' - ' + Number(items[i].viewers) + ' watching' : ''));
+        button.appendChild(status);
+        button.appendChild(document.createTextNode(' '));
+        button.appendChild(document.createElement('br'));
+        button.appendChild(document.createElement('br'));
+        button.appendChild((function (title) { var label = document.createElement('span'); label.className = 'stream-name'; text(label, title); return label; }(items[i].title)));
+        button.appendChild(meta);
+        (function (stream, control) {
+          control.onclick = function () { play(stream, control); };
+        }(items[i], button));
+        cell.appendChild(button);
+        row.appendChild(cell);
+        count += 1;
+      }
+      streamsNode.innerHTML = '';
+      if (!count) {
+        var empty = document.createElement('div');
+        empty.className = 'empty';
+        text(empty, items.length ? 'No streams match your search. Clear the search or choose another category.' : 'No streams are available right now.');
+        streamsNode.appendChild(empty);
+      } else {
+        streamsNode.appendChild(table);
+        table.appendChild(body);
+        if (document.activeElement === document.body) body.getElementsByTagName('button')[0].focus();
+      }
+    }
+
+    addEvent(searchNode, 'keyup', render);
+    addEvent(document.getElementById('clear-search'), 'click', function () {
+      searchNode.value = '';
+      selectedCategory = 'All';
+      render();
+      searchNode.focus();
+    });
+    addEvent(closeNode, 'click', closePlayer);
+    addEvent(document, 'keydown', function (event) {
+      event = event || window.event;
+      var key = event.keyCode || event.which;
+      if (key >= 37 && key <= 40) {
+        moveFocus(key);
+        if (event.preventDefault) event.preventDefault();
+        event.returnValue = false;
+        return;
+      }
+      if (key === 27 || key === 461 || key === 8) {
+        if (screenNode.getElementsByTagName('iframe').length) {
+          if (event.preventDefault) event.preventDefault();
+          closePlayer();
+        }
+      }
+    });
+
+    request('/api/config', function (error, data) {
+      if (!error && data && data.siteName) text(document.getElementById('site-name'), data.siteName + ' TV');
+    });
+    load();
+    window.setInterval(load, 60000);
+  }());
+  </script>
+</body>
+</html>
