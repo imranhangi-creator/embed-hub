@@ -152,10 +152,34 @@
   .hc .th { position:relative; aspect-ratio:16 / 9; display:grid; place-items:center; background:linear-gradient(135deg,#2b3a67,#10162b); color:#fff; font:800 2.4rem 'Sora',sans-serif; }
   .hc .th img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .hc .pl2 { position:absolute; right:.6rem; bottom:.6rem; width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.93); color:#0b0c14; display:grid; place-items:center; }
   .hc .bd { padding:.7rem .9rem .85rem; display:grid; gap:.15rem; } .hc .bd b { font-weight:600; line-height:1.3; } .hc .bd small { color:var(--muted); }
+  .wrap { max-width:1380px; }
+  .scorehero { position:relative; overflow:hidden; min-height:170px; padding:2rem 2rem 1.8rem; margin:2rem 0 1.2rem; border:1px solid var(--line); border-radius:24px;
+    background:radial-gradient(70% 150% at 100% 0%,color-mix(in srgb,var(--accent) 18%,transparent),transparent 70%),linear-gradient(120deg,var(--surface),color-mix(in srgb,var(--surface2) 70%,var(--surface))); }
+  .scorehero::after { content:""; position:absolute; right:-3rem; bottom:-6rem; width:19rem; height:19rem; border:1px solid color-mix(in srgb,var(--line) 75%,transparent); border-radius:50%; box-shadow:0 0 0 2.5rem color-mix(in srgb,var(--line) 28%,transparent),0 0 0 5rem color-mix(in srgb,var(--line) 18%,transparent); pointer-events:none; }
+  .scorehero > * { position:relative; z-index:1; }
+  .provider { background:color-mix(in srgb,var(--bg) 60%,transparent); }
+  .tabs { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); width:100%; margin:0 0 .9rem; }
+  .tab { white-space:nowrap; }
+  .dn { padding:.8rem; margin-top:0; border:1px solid var(--line); border-radius:15px; background:color-mix(in srgb,var(--surface) 92%,transparent); }
+  .country-select { margin-left:auto; }
+  .match-summary { padding:0 .2rem; }
+  .chips { padding-bottom:.2rem; scrollbar-width:thin; }
+  .chip { background:color-mix(in srgb,var(--surface) 92%,transparent); }
+  .cg { margin-top:1.6rem; padding:.2rem .15rem .65rem; }
+  .list { border-radius:18px; box-shadow:0 16px 38px rgba(0,0,0,.1); }
+  .row { min-height:78px; padding:1rem 1.2rem; transition:background .16s ease; }
+  .row:hover { background:color-mix(in srgb,var(--accent) 6%,var(--surface2)); }
+  .sc { min-width:72px; border:1px solid var(--line); border-radius:10px; }
+  .match-summary .live { padding:.18rem .55rem; border-radius:999px; background:color-mix(in srgb,var(--live) 10%,transparent); font-size:.78rem; font-weight:700; }
+  main { padding-top:.35rem; }
+  .tw table { border-radius:16px; }
+  .feature-card,.note { box-shadow:0 12px 30px rgba(0,0,0,.08); }
+  .ad { margin:1.2rem 0; }
   footer { margin-top:auto; border-top:1px solid var(--line); color:var(--muted); font-size:.82rem; }
   footer .wrap { padding-top:1.1rem; padding-bottom:1.1rem; } footer a { color:var(--muted); }
-  @media (max-width:700px) { .scorehero { align-items:flex-start; flex-direction:column; gap:.8rem; padding-top:1.8rem; } .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); } .tab { padding:.55rem .4rem; } }
-  @media (max-width:600px) { .wrap { padding:0 1rem; } .row { grid-template-columns:46px minmax(0,1fr) auto minmax(0,1fr); padding:.75rem .55rem; gap:.35rem; } .team { font-size:.82rem; gap:.35rem; } .team img { width:20px; height:20px; }
+  @media (max-width:900px) { .tabs { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media (max-width:700px) { .scorehero { align-items:flex-start; flex-direction:column; gap:.8rem; padding:1.5rem; min-height:0; } .scorehero::after { width:12rem; height:12rem; right:-4rem; bottom:-6rem; } .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); } .tab { padding:.55rem .4rem; font-size:.82rem; } .country-select { margin-left:0; } }
+  @media (max-width:600px) { .wrap { padding:0 1rem; } .scorehero { margin-top:1.2rem; border-radius:18px; } .row { grid-template-columns:46px minmax(0,1fr) auto minmax(0,1fr); padding:.75rem .55rem; gap:.35rem; } .team { font-size:.82rem; gap:.35rem; } .team img { width:20px; height:20px; }
     .sc { min-width:48px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
     th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
