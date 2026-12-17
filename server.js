@@ -160,11 +160,83 @@ app.get('/ads.txt', (_req, res) => {
 });
 app.get('/api/links', wrap(async (_req, res) => res.json(await store.list())));
 
+const DAMITV_URL = 'https://ondemand.st/papi/api/streams';
+const DAMITV_HOSTS = new Set(['ondemand.st', 'damitv.st']);
+const DAMITV_CACHE_MS = 60_000;
+let damitvCache = { at: 0, streams: [] };
+let damitvRequest = null;
+const SPORTS_LINK = /\b(football|soccer|basketball|tennis|rugby|cricket|baseball|hockey|mma|boxing|golf|racing|motorsport|american football|volleyball|cycling|athletics|nfl|nba|wnba|mlb|nhl|ufc|f1|motogp|match|fixture|kickoff|live\s+stream|vs\.?|v\.)\b/i;
+function damitvUrl(value) {
+  try {
+    const url = new URL(String(value || ''));
+    return url.protocol === 'https:' && [...DAMITV_HOSTS].some((host) => url.hostname === host || url.hostname.endsWith('.' + host)) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+function damitvDate(value) {
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 8640000000) return null;
+  return new Date(seconds * 1000).toISOString();
+}
+function cleanDamiStreams(data) {
+  if (!data || data.success !== true || !Array.isArray(data.streams)) throw new Error('DAMITV returned an invalid streams response.');
+  const result = [];
+  const added = damitvDate(data.timestamp) || new Date().toISOString();
+  for (const category of data.streams) {
+    if (!category || !Array.isArray(category.streams)) continue;
+    for (const stream of category.streams) {
+      if (!stream || !['live', 'upcoming'].includes(String(stream.status || '').toLowerCase())) continue;
+      const sources = Array.isArray(stream.sources) ? stream.sources : [];
+      const url = damitvUrl(stream.embed) || sources.map((source) => damitvUrl(source && source.embed)).find(Boolean);
+      if (!url || !stream.id || !stream.name) continue;
+      const backup = sources.map((source) => damitvUrl(source && source.embed)).find((candidate) => candidate && candidate !== url);
+      result.push({
+        id: 'damitv:' + String(stream.id),
+        title: String(stream.name).slice(0, 160),
+        category: String(category.category || stream.category_name || 'Sports').slice(0, 80),
+        league: String(stream.league || '').slice(0, 100),
+        url,
+        ...(backup ? { backup } : {}),
+        ...(damitvDate(stream.starts_at) ? { starts: damitvDate(stream.starts_at) } : {}),
+        ...(damitvDate(stream.ends_at) ? { ends: damitvDate(stream.ends_at) } : {}),
+        added,
+        status: String(stream.status).toLowerCase(),
+        poster: damitvUrl(stream.poster),
+        viewers: Number.isFinite(Number(stream.viewers)) ? Math.max(0, Number(stream.viewers)) : 0,
+        alwaysLive: Number(stream.always_live) === 1,
+        damitv: true,
+      });
+    }
+  }
+  return result;
+}
+async function loadDamiStreams() {
+  if (Date.now() - damitvCache.at < DAMITV_CACHE_MS) return damitvCache.streams;
+  if (damitvRequest) return damitvRequest;
+  damitvRequest = (async () => {
+    const response = await fetch(DAMITV_URL, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error('DAMITV returned HTTP ' + response.status + '.');
+    const streams = cleanDamiStreams(await response.json());
+    damitvCache = { at: Date.now(), streams };
+    return streams;
+  })();
+  try {
+    return await damitvRequest;
+  } finally {
+    damitvRequest = null;
+  }
+}
+app.get('/api/live-streams', wrap(async (_req, res) => res.json(await loadDamiStreams())));
+
 app.post('/api/auth', requireAdmin, (_req, res) => res.json({ ok: true }));
 
 app.post('/api/links', requireAdmin, wrap(async (req, res) => {
   const title = String(req.body.title || '').trim().slice(0, 120);
   const category = String(req.body.category || '').trim().slice(0, 40) || 'General';
+  if (SPORTS_LINK.test(title + ' ' + category)) {
+    return res.status(400).json({ error: 'Sports and match streams are imported automatically from DAMITV. Add only non-sports links here.' });
+  }
   const url = extractUrl(req.body.embed);
   if (!title || !url) {
     return res.status(400).json({ error: 'Add a title and a valid http(s) link or iframe code.' });

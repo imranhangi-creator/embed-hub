@@ -160,6 +160,7 @@
   .note h2 { margin: 0 0 .4rem; font-size: 1.3rem; }
   .note p { margin: 0; color: var(--muted); }
   .note a { color: var(--accent); font-weight: 600; }
+  .feed-status { margin-top: 1rem; color: var(--muted); font-size: .9rem; }
   .sk { aspect-ratio: 16 / 12; border-radius: 18px; border: 1px solid var(--line); background-size: 300% 100%; animation: sh 1.4s linear infinite;
     background-image: linear-gradient(100deg, var(--surface) 30%, var(--surface2) 50%, var(--surface) 70%); }
   @keyframes sh { to { background-position: -150% 0; } }
@@ -211,6 +212,7 @@
   </section>
 
   <div class="bar"><div class="chips" id="chips" aria-label="Categories"></div><span id="count"></span></div>
+  <p class="feed-status" id="feed-status" role="status" hidden></p>
   <main id="grid" aria-live="polite"></main>
 </div>
 
@@ -220,7 +222,7 @@
   const $ = (id) => document.getElementById(id);
   const grid = $('grid'), chips = $('chips'), player = $('player'), frame = $('frame');
   const PLAY = (n) => '<svg width="' + n + '" height="' + n + '" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-  let links = [], category = 'All', query = '', activeId = null, siteName = 'Embed Hub';
+  let links = [], category = 'All', query = '', activeId = null, siteName = 'Embed Hub', streamError = '';
 
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
   const hue = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
@@ -282,7 +284,7 @@
     if (credit && credit.author) (node.querySelector('.thumb') || node).append(el('span', { className: 'photocredit', textContent: 'Photo: ' + credit.author + ' (' + credit.license + ')' }));
   }
   async function loadCovers() {
-    const queue = links.map((l) => l.id);
+    const queue = links.filter((l) => !l.damitv).map((l) => l.id);
     const worker = async () => {
       while (queue.length) {
         const id = queue.shift();
@@ -309,6 +311,7 @@
   ];
   const LIVE_HOURS = { soccer: 2.5, basketball: 3, nfl: 4, combat: 5, motor: 3, tennis: 4, cricket: 8, rugby: 2.5, baseball: 3.5, hockey: 3, volleyball: 3, golf: 6, cycling: 5, athletics: 3 };
   function sectionOf(l) {
+    if (l.league) return l.league;
     const s = sched[l.id]; if (s && s.league) return s.league;
     const cat = (l.category || '').trim();
     if (cat && !GENERIC.test(cat)) return cat;
@@ -318,6 +321,10 @@
     const k = sportOf(l); return k ? SPORT_NAME[k] : 'Other';
   }
   function stateOf(l) {
+    if (l.damitv) {
+      const start = l.starts ? new Date(l.starts).getTime() : Date.now();
+      return l.status === 'live' ? { kind: 'live', start } : { kind: 'up', start };
+    }
     const s = sched[l.id]; if (!s || !s.starts) return { kind: 'none' };
     const start = new Date(s.starts).getTime(), now = Date.now(), hours = LIVE_HOURS[sportOf(l) || 'soccer'] || 3;
     if (s.status && !s.manual) {
@@ -344,7 +351,7 @@
     return null;
   }
   function metaText(l, st) {
-    if (st.kind === 'live') return 'Live now' + (st.minute ? " \u00b7 " + st.minute + "'" : '') + ' \u00b7 started ' + whenText(st.start);
+    if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
     if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
     if (st.kind === 'ended') return 'Ended \u00b7 started ' + whenText(st.start);
     if (st.kind === 'off') return 'Postponed or cancelled \u00b7 ' + whenText(st.start);
@@ -373,6 +380,7 @@
     spot.dataset.id = l.id;
     paintSport(spot, l);
     if (covers[l.id]) paint(spot, covers[l.id], credits[l.id]);
+    if (l.poster) paint(spot, l.poster);
     spot.onclick = () => play(l);
   }
 
@@ -401,6 +409,7 @@
     card.dataset.id = l.id;
     paintSport(card, l);
     if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
+    if (l.poster) paint(card, l.poster);
     card.style.setProperty('--i', Math.min(i, 12));
     card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
     if (l.id === activeId) card.setAttribute('aria-current', 'true');
@@ -486,13 +495,30 @@
   $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
 
   function signalReady() { if (!window.__appReady) { window.__appReady = true; document.dispatchEvent(new Event('app:ready')); } }
+  function showFeedStatus() {
+    const status = $('feed-status');
+    status.hidden = !streamError;
+    status.textContent = streamError ? 'Live sports streams could not be refreshed from DAMITV. ' + streamError : '';
+  }
+  const isSportsLink = (l) => !!sportOf(l);
+  async function loadLiveStreams() {
+    const response = await fetch('/api/live-streams');
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(body.error || 'Please try again shortly.');
+    if (!Array.isArray(body)) throw new Error('The stream list was not valid.');
+    return body;
+  }
+  function updateLinks() {
+    links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
+  }
+  let manualLinks = [], damitvLinks = [];
   grid.replaceChildren(el('div', { className: 'cards' }, ...Array.from({ length: 6 }, () => el('div', { className: 'sk' }))));
 
   (async () => {
     try {
       const [cfg, data] = await Promise.all([fetch('/api/config').then((r) => r.json()), fetch('/api/links').then((r) => r.json())]);
       siteName = cfg.siteName;
-      links = Array.isArray(data) ? data : [];
+      manualLinks = Array.isArray(data) ? data : [];
     } catch (e) {
       $('pill').textContent = 'Waking up';
       signalReady();
@@ -500,6 +526,9 @@
         el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
       return;
     }
+    try { damitvLinks = await loadLiveStreams(); } catch (e) { streamError = e.message; }
+    updateLinks();
+    showFeedStatus();
     $('site-name').textContent = siteName;
     $('logoL').textContent = initial(siteName);
     $('headline').textContent = siteName;
@@ -510,7 +539,13 @@
     grid.classList.add('noanim');
     // keep times and LIVE tags fresh without reloading the page
     const refresh = () => { renderHero(); renderChips(); renderGrid(); };
-    setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+    setInterval(() => {
+      if (document.hidden) return;
+      loadLiveStreams().then((items) => {
+        damitvLinks = items; streamError = ''; updateLinks(); showFeedStatus(); refresh();
+      }).catch((e) => { streamError = e.message; showFeedStatus(); });
+      refresh();
+    }, 60000);
     setInterval(() => { if (!document.hidden) fetchSchedule().then(refresh); }, 180000);
   })();
 </script>
