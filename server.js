@@ -1002,20 +1002,38 @@ function coverTarget(title, category) {
   return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
 }
 
+// Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
+async function playerPhoto(name) {
+  const q = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: `${name} player`, gsrnamespace: '6', gsrlimit: '10', prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '800', formatversion: '2' });
+  const pages = ((q.query && q.query.pages) || []).sort((a, b) => a.index - b.index);
+  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
+  for (const p of pages) {
+    const info = p.imageinfo && p.imageinfo[0];
+    if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || (info.width || 0) < 600) continue;
+    const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
+    if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) continue;
+    const image = onCommons(info.thumburl) || onCommons(info.url);
+    if (!image) continue;
+    const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/' + encodeURI(String(p.title).replace(/ /g, '_'));
+    return { image, kind: 'player', venue: '', team: name.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
+  }
+  return null;
+}
+
 app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
-  const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
+  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
   const target = link ? coverTarget(link.title, link.category) : null;
   if (!target) return none();
   const key = target.key;
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
+  if (hit && !hit.image && (hit.v !== 4 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
-    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
+    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
-    hit.at = Date.now(); hit.v = 3;
+    hit.at = Date.now(); hit.v = 4;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
