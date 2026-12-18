@@ -916,10 +916,11 @@ async function venuePhoto(venueId, note) {
   const file = vEnt && claimText(vEnt.claims, 'P18');
   if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
   note(`Photo file: ${file}`);
-  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '800', formatversion: '2' });
+  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '1920', formatversion: '2' });
   const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
   if (!info) { note('Commons has no such file.'); return null; }
   if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
+  if ((info.width || 0) < 1000) { note('Rejected: the photo is too small to look sharp.'); return null; }
   const meta = info.extmetadata || {};
   const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
   note(`Licence: ${license || '(none given)'}`);
@@ -929,7 +930,7 @@ async function venuePhoto(venueId, note) {
   let image = onCommons(info.thumburl) || onCommons(info.url);
   if (!image) {
     note(`Commons sent an unexpected image address (thumburl=${String(info.thumburl).slice(0, 120)} | url=${String(info.url).slice(0, 120)}). Building the standard address instead.`);
-    image = onCommons(commonsThumb(file, Math.min(800, Number(info.width) || 800)));
+    image = onCommons(commonsThumb(file, Math.min(1920, Number(info.width) || 1920)));
   }
   if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
   const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
@@ -1004,12 +1005,12 @@ function coverTarget(title, category) {
 
 // Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
 async function playerPhoto(name) {
-  const q = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: `${name} player`, gsrnamespace: '6', gsrlimit: '10', prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '800', formatversion: '2' });
+  const q = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: `${name} player`, gsrnamespace: '6', gsrlimit: '10', prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
   const pages = ((q.query && q.query.pages) || []).sort((a, b) => a.index - b.index);
   const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
   for (const p of pages) {
     const info = p.imageinfo && p.imageinfo[0];
-    if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || (info.width || 0) < 600) continue;
+    if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || (info.width || 0) < 1200 || info.width < (info.height || 0) * 1.2) continue;
     const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
     if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) continue;
     const image = onCommons(info.thumburl) || onCommons(info.url);
@@ -1028,12 +1029,13 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
   const key = target.key;
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && !hit.image && (hit.v !== 4 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
+  if (hit && hit.v !== 5) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
+  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
     try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
-    hit.at = Date.now(); hit.v = 4;
+    hit.at = Date.now(); hit.v = 5;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
