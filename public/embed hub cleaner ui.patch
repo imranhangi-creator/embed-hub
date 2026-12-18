@@ -1,5 +1,5 @@
 diff --git a/public/index.html b/public/index.html
-index 14452a8..27a3311 100644
+index 14452a8..904a456 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,16 +34,9 @@
@@ -65,7 +65,7 @@ index 14452a8..27a3311 100644
    .player { display: none; margin: 1.5rem 0 .5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
      box-shadow: 0 40px 90px -30px var(--glow); }
    .player.open { display: block; }
-@@ -111,146 +67,74 @@
+@@ -111,146 +67,110 @@
    .btn.pulse { border-color: var(--accent2); box-shadow: 0 0 0 3px var(--glow); animation: pulse 1.4s infinite; }
    .frame { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; }
    .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -128,29 +128,40 @@ index 14452a8..27a3311 100644
 -
    footer { margin-top: auto; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
    footer .wrap { padding-top: 1.3rem; padding-bottom: 1.3rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
-+  /* ===== Layout ===== */
++  /* ===== Layout: top bar, sidebar, content ===== */
 +  [hidden] { display: none !important; }
-+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(40rem 26rem at 85% -6%, var(--glow), transparent 70%); }
-+  .wrap { max-width: 980px; }
-+  .top .wrap { min-height: 64px; }
-+  .page { display: grid; gap: .9rem; padding-top: 1.5rem; padding-bottom: 3rem; }
-+  .intro h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.15; letter-spacing: -.03em; }
-+  .sub { margin: .2rem 0 0; color: var(--muted); font-size: .92rem; }
-+  .player { margin: 0; border-radius: 16px; scroll-margin-top: 8rem; }
-+
-+  /* ===== Toolbar: search, status tabs, competition ===== */
-+  .toolbar { position: sticky; top: 64px; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .6rem 0; background: var(--bg); }
-+  .search { position: relative; flex: 1 1 220px; }
++  :root { --glow2: rgba(56, 189, 248, .22); }
++  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(46rem 30rem at 0% 0%, var(--glow), transparent 70%), radial-gradient(42rem 28rem at 100% 4%, var(--glow2), transparent 70%); }
++  .wrap { max-width: 1320px; }
++  .top .wrap { min-height: 68px; gap: 1rem; }
++  .nav { gap: .3rem; padding: .3rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
++  .pn, .si { display: flex; align-items: center; gap: .7rem; font: inherit; font-size: .92rem; font-weight: 500; color: var(--muted); text-align: left; text-decoration: none; background: none; border: 0; cursor: pointer; }
++  .pn { padding: .45rem 1.1rem; border-radius: 999px; } .si { padding: .7rem .9rem; border-radius: 12px; } .si svg { flex: none; }
++  .pn:hover, .si:hover { color: var(--text); }
++  .pn[aria-current], .si[aria-current] { color: var(--bg); background: var(--text); }
++  .search { position: relative; flex: 0 1 240px; }
 +  .search svg { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: var(--muted); }
-+  .search input, #comp { font: inherit; font-size: .9rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .6rem .9rem; }
-+  .search input { width: 100%; padding-left: 2.5rem; }
-+  .search input:focus, #comp:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
-+  #comp { max-width: 14rem; }
-+  .tabs { display: flex; gap: .35rem; }
-+  .tab { font: inherit; font-size: .86rem; font-weight: 500; cursor: pointer; color: var(--muted); background: none; border: 1px solid transparent; border-radius: 10px; padding: .45rem .8rem; }
-+  .tab:hover { color: var(--text); }
-+  .tab em { font-style: normal; margin-left: .35rem; font-size: .75rem; opacity: .7; }
-+  .tab[aria-pressed="true"] { color: var(--text); font-weight: 600; background: var(--surface2); border-color: var(--line); }
++  .search input { width: 100%; font: inherit; font-size: .9rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: .55rem .9rem .55rem 2.5rem; }
++  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
++  .shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 1.5rem; align-items: start; padding-top: 1.25rem; padding-bottom: 3rem; }
++  .side { position: sticky; top: 88px; display: grid; gap: .2rem; padding: .6rem; border: 1px solid var(--line); border-radius: 18px; background: color-mix(in srgb, var(--surface) 90%, transparent); }
++  .page { display: grid; gap: 1.1rem; min-width: 0; }
++  .player { margin: 0; border-radius: 20px; scroll-margin-top: 90px; }
++
++  /* ===== Photos (stadium, else player, else a coloured fallback) ===== */
++  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 70% 42%), hsl(calc(var(--h) + 50) 75% 20%)) center / cover; }
++  .ph.player { background-position: center 20%; } .ph.has .emo { display: none; }
++  .emo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; opacity: .85; }
++
++  /* ===== Featured hero ===== */
++  .hero { position: relative; display: flex; align-items: flex-end; min-height: 290px; overflow: hidden; color: #fff; border-radius: 24px; }
++  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.72), transparent 70%); }
++  .hinfo { position: relative; z-index: 1; display: grid; justify-items: start; gap: .5rem; max-width: 34rem; padding: 1.6rem; }
++  .hinfo h2 { margin: 0; font-size: clamp(1.6rem, 3.6vw, 2.6rem); line-height: 1.1; letter-spacing: -.03em; } .hinfo p { margin: 0; opacity: .85; }
++  .watch { display: inline-flex; align-items: center; gap: .6rem; margin-top: .4rem; padding: .7rem 1.4rem; font: inherit; font-weight: 600; color: #111; background: #fff; border: 0; border-radius: 999px; cursor: pointer; }
++  .hdots { position: absolute; z-index: 1; left: 50%; bottom: .9rem; display: flex; gap: .4rem; transform: translateX(-50%); }
++  .hd { width: 8px; height: 8px; padding: 0; background: rgba(255,255,255,.45); border: 0; border-radius: 50%; cursor: pointer; } .hd[aria-current="true"] { background: #fff; }
++  .hcredit { position: absolute; z-index: 1; right: 1rem; top: .7rem; font-size: .64rem; opacity: .85; text-shadow: 0 1px 2px #000; }
  
 -  body { background:color-mix(in srgb,var(--bg) 88%,#090a0d); }
 -  body::before { background:radial-gradient(38rem 28rem at 52% 12%,rgba(132,111,85,.2),transparent 72%),radial-gradient(34rem 28rem at 8% 85%,rgba(154,103,63,.1),transparent 72%); }
@@ -236,6 +247,31 @@ index 14452a8..27a3311 100644
 -  @media (max-width:1180px) { .workspace { grid-template-columns:50px minmax(0,1fr) 260px; gap:.75rem; } .workspace-tools .stats { display:none; } }
 -  @media (max-width:900px) { .workspace { grid-template-columns:48px minmax(0,1fr); } .hub-rail { position:static; grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } .hub-rail .rail-feature { grid-column:1/-1; } }
 -  @media (max-width:680px) { .workspace { grid-template-columns:1fr; padding-top:.6rem; } .tool-rail { position:static; grid-row:1; display:flex; justify-content:center; width:max-content; max-width:100%; margin:0 auto; } .hub-main { grid-row:2; } .hub-rail { grid-column:1; grid-row:3; grid-template-columns:1fr; } .hub-rail .rail-feature { grid-column:auto; } .workspace-head { align-items:flex-start; flex-direction:column; } .workspace-tools { width:100%; } .workspace-tools .stats { display:flex; } .workspace-tools .search { width:100%; max-width:none; } .spatial-stage { padding:.45rem; border-radius:18px; } .spatial-stage .spot { border-radius:13px; } .stage-empty { min-height:220px; } .navmeta { display:none; } }
++  /* ===== Sport chips ===== */
++  .sports { display: flex; align-items: center; gap: .6rem; overflow-x: auto; scrollbar-width: none; }
++  .sp { display: inline-flex; flex: none; align-items: center; gap: .55rem; padding: .45rem 1.1rem .45rem .5rem; font: inherit; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
++  .sp i { display: grid; place-items: center; width: 30px; height: 30px; font-style: normal; border-radius: 50%; background: var(--surface2); }
++  .sp[aria-pressed="true"] { color: var(--bg); background: var(--text); }
++  .more { flex: none; margin-left: auto; font: inherit; font-size: .84rem; font-weight: 600; color: var(--text); background: none; border: 0; cursor: pointer; }
++
++  /* ===== Live Now cards + Upcoming Fixtures ===== */
++  .cols { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
++  .panel { padding: 1rem; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--surface) 92%, transparent); }
++  .phead { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .8rem; }
++  .phead h2 { display: flex; align-items: center; gap: .5rem; margin: 0; font-size: 1.05rem; } .phead .more { margin: 0; }
++  .ldot { width: 9px; height: 9px; background: #e53935; border-radius: 50%; animation: pulse 1.4s infinite; }
++  .empty { margin: 0; padding: .6rem 0; color: var(--muted); font-size: .9rem; }
++  .lcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: .7rem; }
++  .lcard { position: relative; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; color: #fff; text-align: left; font: inherit; border: 0; border-radius: 16px; cursor: pointer; }
++  .lcard::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.75), transparent 60%); }
++  .lcard .ph { transition: transform .35s; } .lcard:hover .ph { transform: scale(1.06); }
++  .lcard b { position: absolute; z-index: 1; left: .8rem; right: .8rem; bottom: 2.4rem; font-size: .95rem; line-height: 1.25; }
++  .lcard .livepill { position: absolute; z-index: 1; left: .8rem; bottom: .8rem; }
++  .fxrow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: .75rem; width: 100%; padding: .65rem 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; }
++  .fxrow:last-child { border-bottom: 0; } .fxrow:hover { color: var(--accent); }
++  .fxrow b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; } .fxrow small { color: var(--muted); font-size: .76rem; }
++  .fxav { position: relative; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; } .fxav .emo { font-size: 1.3rem; }
++
 +  /* ===== Competition groups and stream rows ===== */
 +  .sec { margin-bottom: .75rem; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 +  .sechead { display: flex; align-items: center; gap: .6rem; padding: .75rem 1rem; cursor: pointer; list-style: none; font: 700 .95rem 'Sora', 'Inter', sans-serif; }
@@ -258,15 +294,21 @@ index 14452a8..27a3311 100644
 +  .row:hover .rplay { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 +  .rows .sk { height: 56px; border-radius: 12px; background-size: 300% 100%; animation: sh 1.4s linear infinite; background-image: linear-gradient(100deg, var(--surface) 30%, var(--surface2) 50%, var(--surface) 70%); }
 +  .feed-status { margin: 0; padding: .7rem .9rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
++  @media (max-width: 900px) { .shell, .cols { grid-template-columns: 1fr; } .side { display: none; } }
 +  @media (max-width: 680px) {
-+    .tabs { order: 3; width: 100%; overflow-x: auto; } .tab { flex: none; } #comp { flex: 1; max-width: none; }
-+    .row { grid-template-columns: 4rem minmax(0, 1fr) auto; gap: .6rem; padding: .6rem .8rem; }
-+    .nav { gap: .9rem; } .navmeta { display: none; }
++    .top .wrap { flex-wrap: wrap; padding-top: .6rem; padding-bottom: .6rem; } .nav { order: 3; width: 100%; overflow-x: auto; } .pn { flex: none; } .top .search { flex: 1; }
++    .hero { min-height: 240px; } .row { grid-template-columns: 4rem minmax(0, 1fr) auto; gap: .6rem; padding: .6rem .8rem; }
 +  }
    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
  </style>
  <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
-@@ -265,83 +149,41 @@
+@@ -261,87 +181,42 @@
+ <header class="top">
+   <div class="wrap">
+     <div class="brand"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></div>
+-    <nav class="nav"><a href="/" aria-current="page">Home</a><a href="/scores.html">Scores</a><a href="/tv.html">TV mode</a><span class="navmeta" id="navmeta"></span></nav>
++    <nav class="nav" aria-label="Main"><button class="pn" type="button" data-view="home">Home</button><button class="pn" type="button" data-view="live">Live</button><button class="pn" type="button" data-view="up">Upcoming</button><button class="pn" type="button" data-view="sports">Sports</button></nav>
++    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search teams or competitions" aria-label="Search streams"></div>
    </div>
  </header>
  
@@ -334,9 +376,10 @@ index 14452a8..27a3311 100644
 -        <div class="rail-list" id="rail-upcoming"></div>
 -      </section>
 -    </aside>
-+<main class="wrap page">
-+  <div class="intro"><h1 id="headline">Embed Hub</h1><p class="sub" id="summary" role="status">Loading streams…</p></div>
-+  <section class="player" id="player" aria-label="Player">
++<div class="wrap shell">
++  <aside class="side" id="side" aria-label="Sections"></aside>
++  <main class="page">
++    <section class="player" id="player" aria-label="Player">
 +  <div class="pbar">
 +    <div><h2 id="p-title"></h2><small id="p-cat"></small><small id="p-hint" style="display:block"></small></div>
 +    <div class="pbtns">
@@ -346,22 +389,17 @@ index 14452a8..27a3311 100644
 +      <button class="btn" id="p-close" type="button">Close</button>
 +    </div>
    </div>
--</div>
 +  <div class="frame" id="frame"></div>
 +  </section>
-+  <div class="toolbar">
-+    <div class="search">
-+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-+      <input id="q" type="search" placeholder="Search teams or competitions" aria-label="Search streams">
-+    </div>
-+    <div class="tabs" id="tabs" aria-label="Stream status"></div>
-+    <select id="comp" aria-label="Competition" hidden></select>
-+  </div>
-+  <p class="feed-status" id="feed-status" role="status" hidden></p>
-+  <div id="grid" aria-live="polite"></div>
-+</main>
++    <section class="hero" id="hero" aria-label="Featured stream" hidden></section>
++    <div class="sports" id="sports" aria-label="Sports"></div>
++    <p class="feed-status" id="feed-status" role="status" hidden></p>
++    <div id="grid" aria-live="polite"></div>
++  </main>
+ </div>
  
- <footer><div class="wrap"><span id="foot"></span><span><a href="/tv.html">TV-friendly mode</a> · Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
+-<footer><div class="wrap"><span id="foot"></span><span><a href="/tv.html">TV-friendly mode</a> · Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
++<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
  
  <script>
    const $ = (id) => document.getElementById(id);
@@ -375,7 +413,7 @@ index 14452a8..27a3311 100644
    const initial = (s) => s.trim().charAt(0).toUpperCase() || '?';
    const ago = (iso) => {
      const m = Math.floor((Date.now() - new Date(iso)) / 60000);
-@@ -353,7 +195,6 @@
+@@ -353,7 +228,6 @@
      const d = Math.floor(h / 24);
      return d < 30 ? d + (d === 1 ? ' day ago' : ' days ago') : new Date(iso).toLocaleDateString();
    };
@@ -383,7 +421,7 @@ index 14452a8..27a3311 100644
    // ----- Sport covers: line-art pitches and courts drawn in the browser, picked from the words in each title -----
    const SPORTS = [
      ['nfl', /\b(nfl|american football|super bowl|ncaa football)\b/], ['basketball', /\b(basketball|nba|wnba|euroleague|fiba)\b/],
-@@ -364,55 +205,8 @@
+@@ -364,55 +238,8 @@
      ['athletics', /\b(athletics|olympics|marathon|diamond league)\b/],
      ['soccer', /\b(football|soccer|league|cup|fifa|uefa|caf|afcon|vs|v)\b/],
    ];
@@ -439,7 +477,7 @@ index 14452a8..27a3311 100644
  
    // ----- Kickoff times, status and competition sections -----
    let sched = {};
-@@ -459,13 +253,6 @@
+@@ -459,13 +286,6 @@
    function untilText(ms) { const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const hr = Math.floor(m / 60); return hr < 24 ? hr + 'h ' + (m % 60) + 'm' : Math.floor(hr / 24) + ' days'; }
    const RANK = { live: 0, up: 1, none: 2, off: 3, ended: 4 };
    const byState = (a, b) => RANK[a.st.kind] - RANK[b.st.kind] || (a.st.kind === 'ended' ? b.st.start - a.st.start : a.st.kind === 'up' ? a.st.start - b.st.start : new Date(b.l.added) - new Date(a.l.added));
@@ -453,7 +491,7 @@ index 14452a8..27a3311 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,132 +262,70 @@
+@@ -475,133 +295,144 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -480,8 +518,26 @@ index 14452a8..27a3311 100644
 -    };
 -    populate('rail-live', 'rail-live-count', live, 'No streams are live right now.');
 -    populate('rail-upcoming', 'rail-upcoming-count', upcoming, 'No upcoming streams listed.');
--  }
--
++  // ----- Stream list: status tabs, competition filter, collapsible competition groups -----
++  let view = 'home', sport = 'All', heroIdx = 0, heroItems = []; const folded = new Map();
++
++  function rowFor({ l, st }) {
++    const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
++    const badge = st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' })
++      : st.kind === 'up' ? el('span', { className: 'badge' + (st.start - Date.now() < 36e5 ? ' soon' : ''), textContent: clock(st.start) })
++      : el('span', { className: 'badge end', textContent: st.kind === 'ended' ? 'Ended' : st.kind === 'off' ? 'Off' : 'Link' });
++    const sub = st.kind === 'live' ? [l.viewers ? l.viewers.toLocaleString() + ' watching' : 'Live now', st.minute ? st.minute + "'" : ''].filter(Boolean).join(' \u00b7 ')
++      : st.kind === 'up' ? whenText(st.start) : metaText(l, st);
++    const row = el('button', { className: 'row' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, badge,
++      el('span', { className: 'rtext' }, el('span', { className: 'rtitle', textContent: l.title }), el('span', { className: 'rsub', textContent: sub })),
++      el('span', { className: 'rplay', innerHTML: PLAY(16) }));
++    row.dataset.id = l.id;
++    row.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'live' ? ', live now' : st.kind === 'up' ? ', starts ' + whenText(st.start) : ''));
++    if (l.id === activeId) row.setAttribute('aria-current', 'true');
++    row.onclick = () => play(l);
++    return row;
+   }
+ 
 -  function renderFeatureDetails(l, st) {
 -    const status = $('rail-feature-status');
 -    status.dataset.state = l ? st.kind : 'empty';
@@ -490,14 +546,48 @@ index 14452a8..27a3311 100644
 -    $('rail-feature-league').textContent = l ? (l.league || sectionOf(l)) : 'Browse the stream library or check fixtures';
 -    $('rail-feature-category').textContent = l ? sectionOf(l) : '—';
 -    $('rail-feature-viewers').textContent = l && Number(l.viewers) > 0 ? Number(l.viewers).toLocaleString() : '—';
--  }
-+  // ----- Stream list: status tabs, competition filter, collapsible competition groups -----
-+  let status = 'all', comp = 'All'; const folded = new Map();
-+  const STATUS = [['all', 'All'], ['live', 'Live'], ['up', 'Upcoming'], ['ended', 'Ended']];
-+  const tabOf = (x) => ({ live: 'live', up: 'up', ended: 'ended', off: 'ended', none: 'none' })[x.st.kind];
-+  $('comp').onchange = (e) => { comp = e.target.value; renderGrid(); };
++  const hue = (t) => [...t].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
++  const EMOJI = { soccer: '⚽', basketball: '🏀', tennis: '🎾', cricket: '🏏', rugby: '🏉', nfl: '🏈', baseball: '⚾', hockey: '🏒', motor: '🏎️', combat: '🥊', volleyball: '🏐', golf: '⛳', cycling: '🚴', athletics: '🏃' };
++  const sportKey = (l) => sportOf(l) || 'other';
++  const ICON = { home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', live: '<circle cx="12" cy="12" r="2"/><path d="M5 8a7 7 0 0 0 0 8M19 8a7 7 0 0 1 0 8"/>', up: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', sports: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>', scores: '<path d="M4 5h16v14H4zM4 10h16M10 5v14"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>' };
++  const svg = (k) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
++  function setView(v) { view = v; renderGrid(); }
++  const side = (k, text, extra) => el(extra.href ? 'a' : 'button', Object.assign({ className: 'si', type: 'button', innerHTML: svg(k) + text }, extra));
++  $('side').replaceChildren(
++    ...[['home', 'Home'], ['live', 'Live'], ['up', 'Upcoming'], ['sports', 'Sports']].map(([v, t]) => { const b = side(v, t, { onclick: () => setView(v) }); b.dataset.view = v; return b; }),
++    side('scores', 'Scores', { href: '/scores.html' }), side('tv', 'TV mode', { href: '/tv.html' }),
++    side('gear', 'Settings', { onclick: () => { const g = $('eh-gear'); if (g) g.click(); } }));
++  document.querySelectorAll('.pn').forEach((b) => { b.onclick = () => setView(b.dataset.view); });
++
++  // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured fallback.
++  const covers = {}, asked = new Set(); let coverBusy = false;
++  function photo(l) { const n = el('div', { className: 'ph' }, el('span', { className: 'emo', textContent: EMOJI[sportOf(l)] || '🏟️' })); n.dataset.id = l.id; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l); return n; }
++  function setPhoto(n, l) {
++    const c = covers[l.id], url = c ? c.image : l.poster;
++    if (!url) return;
++    n.style.backgroundImage = 'url("' + url + '")'; n.classList.add('has'); n.classList.toggle('player', !!(c && c.kind === 'player'));
++    n.title = c && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
++  }
++  async function loadCovers() {
++    if (coverBusy) return; coverBusy = true;
++    const queue = links.map((l) => ({ l, st: stateOf(l) })).sort(byState).map((x) => x.l).filter((l) => !asked.has(l.id));
++    const worker = async () => {
++      while (queue.length) {
++        const l = queue.shift(); asked.add(l.id);
++        try {
++          const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id))).json();
++          if (!d.image || !/^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) continue;
++          covers[l.id] = d;
++          document.querySelectorAll('.ph[data-id="' + CSS.escape(l.id) + '"]').forEach((n) => setPhoto(n, l));
++          if (heroItems[heroIdx] && heroItems[heroIdx].l.id === l.id) renderHero();
++        } catch (e) {}
++      }
++    };
++    await Promise.all([worker(), worker(), worker()]);
++    coverBusy = false;
+   }
  
--  function renderHero() {
+   function renderHero() {
 -    const secs = new Set(links.map(sectionOf)).size;
 -    $('pill').textContent = links.length ? 'Updated ' + ago(links[0].added) : 'Ready for your first link';
 -    $('stats').replaceChildren(
@@ -524,21 +614,16 @@ index 14452a8..27a3311 100644
 -    if (covers[l.id]) paint(spot, covers[l.id], credits[l.id]);
 -    if (l.poster) paint(spot, l.poster);
 -    spot.onclick = () => play(l);
-+  function rowFor({ l, st }) {
-+    const clock = (ms) => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-+    const badge = st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' })
-+      : st.kind === 'up' ? el('span', { className: 'badge' + (st.start - Date.now() < 36e5 ? ' soon' : ''), textContent: clock(st.start) })
-+      : el('span', { className: 'badge end', textContent: st.kind === 'ended' ? 'Ended' : st.kind === 'off' ? 'Off' : 'Link' });
-+    const sub = st.kind === 'live' ? [l.viewers ? l.viewers.toLocaleString() + ' watching' : 'Live now', st.minute ? st.minute + "'" : ''].filter(Boolean).join(' \u00b7 ')
-+      : st.kind === 'up' ? whenText(st.start) : metaText(l, st);
-+    const row = el('button', { className: 'row' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, badge,
-+      el('span', { className: 'rtext' }, el('span', { className: 'rtitle', textContent: l.title }), el('span', { className: 'rsub', textContent: sub })),
-+      el('span', { className: 'rplay', innerHTML: PLAY(16) }));
-+    row.dataset.id = l.id;
-+    row.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'live' ? ', live now' : st.kind === 'up' ? ', starts ' + whenText(st.start) : ''));
-+    if (l.id === activeId) row.setAttribute('aria-current', 'true');
-+    row.onclick = () => play(l);
-+    return row;
++    const box = $('hero'), show = view === 'home' && !query.trim() && !player.classList.contains('open') && heroItems.length;
++    box.hidden = !show; if (!show) return;
++    heroIdx %= heroItems.length;
++    const { l, st } = heroItems[heroIdx], c = covers[l.id];
++    const watch = el('button', { className: 'watch', type: 'button', innerHTML: PLAY(18) + (st.kind === 'live' ? 'Watch Live' : 'Watch') }); watch.onclick = () => play(l);
++    box.replaceChildren(photo(l),
++      el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
++        el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) }), watch),
++      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })),
++      ...(c && c.credit ? [el('span', { className: 'hcredit', textContent: 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' })] : []));
    }
  
 -  function renderChips() {
@@ -549,18 +634,22 @@ index 14452a8..27a3311 100644
 -      const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
 -      b.setAttribute('aria-pressed', String(c === category));
 -      b.onclick = () => { category = c; renderChips(); renderGrid(); };
-+  function renderGrid() {
-+    const all = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) }));
-+    const n = (k) => all.filter((x) => tabOf(x) === k).length;
-+    $('summary').textContent = all.length ? n('live') + ' live now \u00b7 ' + n('up') + ' upcoming \u00b7 ' + all.length + ' total' : '';
-+    $('tabs').replaceChildren(...STATUS.map(([k, label]) => {
-+      const b = el('button', { className: 'tab', type: 'button' }, label, el('em', { textContent: k === 'all' ? all.length : n(k) }));
-+      b.setAttribute('aria-pressed', String(k === status));
-+      b.onclick = () => { status = k; renderGrid(); };
-       return b;
-     }));
--  }
--
+-      return b;
+-    }));
++  const more = (v, text) => { const b = el('button', { className: 'more', type: 'button', textContent: text + ' →' }); b.onclick = () => setView(v); return b; };
++  const panel = (title, live, link, body) => el('section', { className: 'panel' }, el('div', { className: 'phead' }, el('h2', {}, ...(live ? [el('span', { className: 'ldot' })] : []), title), ...(link ? [link] : [])), body);
++  const empty = (t) => el('p', { className: 'empty', textContent: t });
++  function liveCard({ l }) {
++    const b = el('button', { className: 'lcard', type: 'button' }, photo(l), el('b', { textContent: l.title }), el('span', { className: 'livepill', textContent: '● LIVE' }));
++    b.setAttribute('aria-label', 'Watch ' + l.title + ', live now'); b.onclick = () => play(l); return b;
++  }
++  function fixture({ l, st }) {
++    const b = el('button', { className: 'fxrow', type: 'button' }, el('span', { className: 'fxav' }, photo(l)), el('span', {}, el('b', { textContent: l.title }), el('small', { textContent: whenText(st.start) })), el('span', { innerHTML: PLAY(16) }));
++    b.onclick = () => play(l); return b;
+   }
++  const cardsOf = (xs, none) => xs.length ? el('div', { className: 'lcards' }, ...xs.map(liveCard)) : empty(none);
++  const fixturesOf = (xs, none) => xs.length ? el('div', {}, ...xs.map(fixture)) : empty(none);
+ 
 -  function cardFor(x, i) {
 -    const { l, st } = x;
 -    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
@@ -580,57 +669,87 @@ index 14452a8..27a3311 100644
 -    if (l.id === activeId) card.setAttribute('aria-current', 'true');
 -    card.onclick = () => play(l);
 -    return card;
--  }
--
--  function renderGrid() {
-+    const names = [...new Set(all.map((x) => x.sec))].sort((a, b) => a.localeCompare(b));
-+    if (comp !== 'All' && !names.includes(comp)) comp = 'All';
-+    const sel = $('comp');
-+    sel.replaceChildren(el('option', { value: 'All', textContent: 'All competitions' }), ...names.map((c) => el('option', { value: c, textContent: c })));
-+    sel.value = comp; sel.hidden = names.length < 2;
-     if (!links.length) {
++  function grouped(items) {
++    const groups = new Map();
++    items.forEach((x) => { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); });
++    return [...groups].map(([name, rows]) => {
++      const next = rows.filter((x) => x.st.kind === 'up').map((x) => x.st.start);
++      return { name, rows, live: rows.filter((x) => x.st.kind === 'live').length, next: next.length ? Math.min(...next) : Infinity, ended: rows.every((x) => x.st.kind === 'ended') };
++    }).sort((a, b) => (b.live > 0) - (a.live > 0) || a.ended - b.ended || a.next - b.next || a.name.localeCompare(b.name)).map((s) => {
++      const head = el('summary', { className: 'sechead' }, el('span', { textContent: s.name }),
++        ...(s.live ? [el('span', { className: 'livepill', textContent: s.live + ' LIVE' })] : []), el('span', { className: 'scount', textContent: s.rows.length }));
++      const d = el('details', { className: 'sec' }, head, el('div', { className: 'rows' }, ...s.rows.map(rowFor)));
++      d.open = folded.has(s.name) ? !folded.get(s.name) : (!s.ended || !!query.trim());
++      head.onclick = () => folded.set(s.name, d.open);
++      return d;
++    });
+   }
+ 
+   function renderGrid() {
+-    if (!links.length) {
 -      $('count').textContent = '';
-       grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
-         el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
-       return;
-     }
+-      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
+-        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
+-      return;
+-    }
      const q = query.trim().toLowerCase();
 -    const shown = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) }))
 -      .filter((x) => (category === 'All' || x.sec === category) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
 -    $('count').textContent = 'Showing ' + shown.length + ' of ' + links.length;
-+    const shown = all.filter((x) => (status === 'all' || tabOf(x) === status) && (comp === 'All' || x.sec === comp)
-+      && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
-     if (!shown.length) {
+-    if (!shown.length) {
 -      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'No matches' }), el('p', { textContent: 'Try a different search or category.' })));
-+      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'No matches' }), el('p', { textContent: 'Try another search, status or competition.' })));
-       return;
+-      return;
++    const all = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) })).sort(byState);
++    document.querySelectorAll('[data-view]').forEach((b) => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
++
++    const counts = new Map(); all.forEach((x) => counts.set(sportKey(x.l), (counts.get(sportKey(x.l)) || 0) + 1));
++    let keys = [...counts].sort((a, b) => b[1] - a[1]).map(([k]) => k);
++    const trimmed = keys.length > 5 && view !== 'sports';
++    if (trimmed) keys = [...new Set([...(sport !== 'All' ? [sport] : []), ...keys])].slice(0, 5);
++    const chip = (k, label, icon) => { const b = el('button', { className: 'sp', type: 'button', innerHTML: '<i>' + icon + '</i>' }); b.append(label); b.setAttribute('aria-pressed', String(sport === k)); b.onclick = () => { sport = k; renderGrid(); }; return b; };
++    $('sports').replaceChildren(chip('All', 'All', '✦'), ...keys.map((k) => chip(k, SPORT_NAME[k] || 'Other', EMOJI[k] || '🏟️')), ...(trimmed ? [more('sports', 'See All')] : []));
++    $('sports').hidden = !links.length || counts.size < 2;
++
++    const items = all.filter((x) => (sport === 'All' || sportKey(x.l) === sport) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
++    const live = items.filter((x) => x.st.kind === 'live').sort((a, b) => (b.l.viewers || 0) - (a.l.viewers || 0));
++    const up = items.filter((x) => x.st.kind === 'up').sort((a, b) => a.st.start - b.st.start);
++    heroItems = [...live, ...up].slice(0, 5);
++    renderHero();
++
++    if (!links.length) {
++      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }), el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
++    } else if (!items.length) {
++      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'No matches' }), el('p', { textContent: 'Try another search or sport.' })));
++    } else if (q || view === 'sports') {
++      grid.replaceChildren(...grouped(items));
++    } else if (view === 'live') {
++      grid.replaceChildren(panel('Live Now', true, null, cardsOf(live, 'No streams are live right now.')));
++    } else if (view === 'up') {
++      grid.replaceChildren(panel('Upcoming Fixtures', false, null, fixturesOf(up, 'No upcoming streams listed.')));
++    } else {
++      grid.replaceChildren(el('div', { className: 'cols' },
++        panel('Live Now', true, live.length > 6 ? more('live', 'See All') : null, cardsOf(live.slice(0, 6), 'No streams are live right now.')),
++        panel('Upcoming Fixtures', false, up.length > 6 ? more('up', 'See All') : null, fixturesOf(up.slice(0, 6), 'No upcoming streams listed.'))));
      }
-     const groups = new Map();
-     shown.forEach((x) => { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); });
-     const secs = [...groups].map(([name, items]) => {
-       items.sort(byState);
+-    const groups = new Map();
+-    shown.forEach((x) => { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); });
+-    const secs = [...groups].map(([name, items]) => {
+-      items.sort(byState);
 -      const live = items.filter((x) => x.st.kind === 'live').length, next = items.filter((x) => x.st.kind === 'up').map((x) => x.st.start);
 -      return { name, items, live, next: next.length ? Math.min(...next) : Infinity, ended: items.every((x) => x.st.kind === 'ended') };
-+      const next = items.filter((x) => x.st.kind === 'up').map((x) => x.st.start);
-+      return { name, items, live: items.filter((x) => x.st.kind === 'live').length, next: next.length ? Math.min(...next) : Infinity, ended: items.every((x) => x.st.kind === 'ended') };
-     }).sort((a, b) => (b.live > 0) - (a.live > 0) || a.ended - b.ended || a.next - b.next || a.name.localeCompare(b.name));
+-    }).sort((a, b) => (b.live > 0) - (a.live > 0) || a.ended - b.ended || a.next - b.next || a.name.localeCompare(b.name));
 -    let n = 0;
-     grid.replaceChildren(...secs.map((s) => {
+-    grid.replaceChildren(...secs.map((s) => {
 -      const sport = sportOf(s.items[0].l);
 -      return el('section', { className: 'sec' },
 -        el('h2', { className: 'sechead' }, s.name, ...(s.live ? [el('span', { className: 'livepill', textContent: s.live + ' LIVE' })] : []),
 -          ...(sport && SPORT_NAME[sport] && SPORT_NAME[sport] !== s.name ? [el('small', { textContent: SPORT_NAME[sport] })] : [])),
 -        el('div', { className: 'cards' }, ...s.items.map((x) => cardFor(x, n++))));
-+      const head = el('summary', { className: 'sechead' }, el('span', { textContent: s.name }),
-+        ...(s.live ? [el('span', { className: 'livepill', textContent: s.live + ' LIVE' })] : []), el('span', { className: 'scount', textContent: s.items.length }));
-+      const d = el('details', { className: 'sec' }, head, el('div', { className: 'rows' }, ...s.items.map(rowFor)));
-+      d.open = folded.has(s.name) ? !folded.get(s.name) : (!s.ended || q.length > 0);
-+      head.onclick = () => folded.set(s.name, d.open);
-+      return d;
-     }));
+-    }));
    }
  
-@@ -633,22 +358,19 @@
+   // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
+@@ -633,22 +464,19 @@
    }
    function play(l) {
      activeId = l.id; current = l; usingBackup = false;
@@ -655,7 +774,7 @@ index 14452a8..27a3311 100644
    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
    $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
  
-@@ -670,7 +392,7 @@
+@@ -670,7 +498,7 @@
      links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
    }
    let manualLinks = [], damitvLinks = [];
@@ -664,25 +783,76 @@ index 14452a8..27a3311 100644
  
    (async () => {
      try {
-@@ -678,7 +400,7 @@
+@@ -678,7 +506,6 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
 -      $('pill').textContent = 'Waking up';
-+      $('summary').textContent = 'Waking up\u2026';
        signalReady();
        grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
          el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
-@@ -693,10 +415,10 @@
+@@ -689,14 +516,14 @@
+     showFeedStatus();
+     $('site-name').textContent = siteName;
+     $('logoL').textContent = initial(siteName);
+-    $('headline').textContent = siteName;
      $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
      document.title = siteName;
      await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
 -    renderHero(); renderChips(); renderGrid(); loadCovers(); signalReady();
-+    renderGrid(); signalReady();
++    renderGrid(); loadCovers(); signalReady();
      grid.classList.add('noanim');
++    setInterval(() => { if (heroItems.length > 1 && !document.hidden && !$('hero').hidden) { heroIdx++; renderHero(); } }, 8000);
      // keep times and LIVE tags fresh without reloading the page
 -    const refresh = () => { renderHero(); renderChips(); renderGrid(); };
-+    const refresh = renderGrid;
++    const refresh = () => { renderGrid(); loadCovers(); };
      setInterval(() => {
        if (document.hidden) return;
        loadLiveStreams().then((items) => {
+diff --git a/server.js b/server.js
+index 56debe2..909074d 100644
+--- a/server.js
++++ b/server.js
+@@ -1002,20 +1002,38 @@ function coverTarget(title, category) {
+   return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
+ }
+ 
++// Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
++async function playerPhoto(name) {
++  const q = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: `${name} player`, gsrnamespace: '6', gsrlimit: '10', prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '800', formatversion: '2' });
++  const pages = ((q.query && q.query.pages) || []).sort((a, b) => a.index - b.index);
++  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
++  for (const p of pages) {
++    const info = p.imageinfo && p.imageinfo[0];
++    if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || (info.width || 0) < 600) continue;
++    const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
++    if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) continue;
++    const image = onCommons(info.thumburl) || onCommons(info.url);
++    if (!image) continue;
++    const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/' + encodeURI(String(p.title).replace(/ /g, '_'));
++    return { image, kind: 'player', venue: '', team: name.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
++  }
++  return null;
++}
++
+ app.get('/api/cover/:id', wrap(async (req, res) => {
+   const none = () => res.json({ image: null });
+-  const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
++  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
+   const target = link ? coverTarget(link.title, link.category) : null;
+   if (!target) return none();
+   const key = target.key;
+   let hit = await store.getCover(key);
+   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
+-  if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
++  if (hit && !hit.image && (hit.v !== 4 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
+   if (!hit) {
+     let found;
+-    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
++    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
+     hit = found || { image: null };
+-    hit.at = Date.now(); hit.v = 3;
++    hit.at = Date.now(); hit.v = 4;
+     await store.setCover(key, hit); // remembered, so each team is looked up only once
+   }
+   res.set('Cache-Control', 'public, max-age=86400');
