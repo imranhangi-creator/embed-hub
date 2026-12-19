@@ -197,6 +197,43 @@
     .sc { min-width:48px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
     th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
+
+  /* ===== Same look as the home page ===== */
+  body::before { background: radial-gradient(46rem 30rem at 0% 0%, var(--glow), transparent 70%), radial-gradient(42rem 28rem at 100% 4%, rgba(56,189,248,.22), transparent 70%); }
+  .top { background: color-mix(in srgb, var(--bg) 78%, transparent); backdrop-filter: blur(14px); }
+  .top .wrap { min-height: 68px; }
+  .pnav { display: flex; gap: .3rem; padding: .3rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .pnav a { margin: 0; padding: .45rem 1.1rem; border: 0; border-radius: 999px; color: var(--muted); font-size: .92rem; }
+  .pnav a:hover { color: var(--text); } .pnav a[aria-current] { color: var(--bg); background: var(--text); }
+  .scorehero { min-height: 0; margin: 1.2rem 0 .8rem; padding: .2rem 0; overflow: visible; background: none; border: 0; box-shadow: none; }
+  .scorehero::after { display: none; }
+  h1 { font-size: clamp(1.7rem, 3.6vw, 2.4rem); }
+  .tabs { display: inline-flex; width: auto; margin: 0 0 1rem; border-radius: 999px; background: color-mix(in srgb, var(--surface) 80%, transparent); }
+  .tab { padding: .5rem 1.2rem; border-radius: 999px; }
+  .tab[aria-pressed="true"] { color: var(--bg); background: var(--text); }
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .chip { flex: none; padding: .45rem 1rem; border-radius: 999px; }
+  .dn, .list, .feature-card, .note, .person-result, .tw table, .news-card { border-radius: 18px; }
+  .country-select { padding: .48rem .8rem; border-radius: 999px; }
+
+  /* ===== Team of the week, news ===== */
+  .tn { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 1.4rem; align-items: start; }
+  .news-col h2, .tn .data-section h2 { margin: 0 0 .8rem; font-size: 1.15rem; }
+  .news-list { display: grid; gap: .7rem; } .news-list.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .news-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: .8rem; align-items: center; padding: .6rem; color: inherit; text-decoration: none; background: var(--surface); border: 1px solid var(--line); }
+  a.news-card:hover { border-color: var(--accent); }
+  .news-card img { width: 96px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--surface2); }
+  .news-card:not(:has(img)) { grid-template-columns: 1fr; padding: .8rem 1rem; }
+  .nb b { display: -webkit-box; overflow: hidden; font-size: .92rem; line-height: 1.3; -webkit-line-clamp: 3; -webkit-box-orient: vertical; } .nb small { color: var(--muted); font-size: .74rem; }
+  .totw-pitch { position: relative; display: grid; align-content: space-around; gap: 1.2rem; min-height: 540px; padding: 1.4rem .6rem; background: repeating-linear-gradient(180deg, #1f7a46 0 56px, #1c6e40 56px 112px); border: 1px solid var(--line); border-radius: 22px; }
+  .totw-pitch::before { content: ""; position: absolute; inset: 10px; border: 2px solid rgba(255,255,255,.3); border-radius: 14px; pointer-events: none; }
+  .tl-row { position: relative; display: flex; justify-content: space-around; gap: .4rem; }
+  .tp { display: grid; justify-items: center; gap: .15rem; width: 86px; padding: 0; color: #fff; text-align: center; font: inherit; background: none; border: 0; cursor: pointer; }
+  .tpi { position: relative; display: block; width: 56px; height: 56px; }
+  .tpi img, .tpi .av0 { display: grid; place-items: center; width: 56px; height: 56px; object-fit: cover; font-weight: 700; background: #0e3a22; border: 2px solid #fff; border-radius: 50%; }
+  .tpi .rt { position: absolute; right: -10px; bottom: -4px; }
+  .tp b { font-size: .75rem; line-height: 1.1; text-shadow: 0 1px 3px rgba(0,0,0,.6); } .tp small { font-size: .64rem; opacity: .85; }
+  @media (max-width: 900px) { .tn { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) { .tabs { display: flex; width: 100%; overflow-x: auto; } .tab { flex: 1; } .top .wrap { min-height: 58px; } .pnav a { padding: .4rem .8rem; } .tp { width: 66px; } .tpi, .tpi img, .tpi .av0 { width: 46px; height: 46px; } }
 </style>
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/app.css">
@@ -205,7 +242,7 @@
 <body>
 <header class="top"><div class="wrap">
   <a class="brand" href="/"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></a>
-  <nav><a href="/">Home</a><a href="/scores.html" aria-current="page">Scores</a></nav>
+  <nav class="pnav"><a href="/">Home</a><a href="/scores.html" aria-current="page">Scores</a><a href="/tv.html">TV mode</a></nav>
 </div></header>
 
 <div class="wrap">
@@ -236,6 +273,7 @@
     <button class="chip" data-discover="profiles" type="button">Players, teams &amp; managers</button>
     <button class="chip" data-discover="transfers" type="button">Transfers</button>
     <button class="chip" data-discover="totw" type="button">Team of the week</button>
+    <button class="chip" data-discover="news" type="button">News</button>
   </div>
   <form class="lookup" id="profile-tools" hidden>
     <label for="profile-search">Search by name</label>
@@ -267,7 +305,8 @@
   const out = $('out'), chipsEl = $('chips');
   const yr = new Date().getFullYear(), euSeason = new Date().getMonth() >= 7 ? yr : yr - 1;
   const TABLES = [[47, 'Premier League'], [87, 'La Liga'], [55, 'Serie A'], [54, 'Bundesliga'], [53, 'Ligue 1'], [57, 'Eredivisie'],
-    [61, 'Primeira Liga'], [48, 'Championship'], [42, 'Champions League'], [130, 'MLS', yr], [268, 'Brasileirao', yr], [536, 'Saudi Pro League']];
+    [61, 'Primeira Liga'], [48, 'Championship'], [42, 'Champions League'], [130, 'MLS', yr], [268, 'Brasileirao', yr], [536, 'Saudi Pro League'],
+    [73, 'Europa League'], [848, 'Conference League'], [64, 'Scottish Premiership'], [40, 'Belgian Pro League'], [71, 'S\u00fcper Lig']];
   const iso = (d) => d.toLocaleDateString('en-CA');
   const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
   const TODAY = iso(new Date());
@@ -678,32 +717,100 @@
       if (view === 'transfers') renderFotmobExtra(data, out, 'Latest transfers');
     } catch { if (view === 'transfers') out.replaceChildren(note('Transfers unavailable', 'FotMob could not load transfers right now. Please try again shortly.')); }
   }
-  async function renderTeamOfWeek(roundId) {
-    out.replaceChildren(...skel().slice(0, 3));
-    const leagueId = TABLES.find((table) => String(table[0]) === comp)?.[0] || 47;
-    $('round-chips').hidden = true;
+  // ----- News -----
+  const FM_IMG = 'https://images.fotmob.com/image_resources/';
+  const ago = (t) => { const d = new Date(t); if (isNaN(d)) return ''; const m = Math.max(1, Math.round((Date.now() - d) / 6e4)); return m < 60 ? m + 'm ago' : m < 1440 ? Math.round(m / 60) + 'h ago' : Math.round(m / 1440) + 'd ago'; };
+  function newsCard(n) {
+    const kids = [...(n.image ? [el('img', { src: n.image, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })] : []),
+      el('span', { className: 'nb' }, el('b', { textContent: n.title }), el('small', { textContent: [n.source, ago(n.time)].filter(Boolean).join(' · ') }))];
+    return n.url ? el('a', { className: 'news-card', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, ...kids) : el('div', { className: 'news-card' }, ...kids);
+  }
+  async function fillNews(box, leagueId, max) {
+    box.replaceChildren(...skel().slice(0, 3));
     try {
-      const url = '/api/fotmob/team-of-week?leagueId=' + leagueId + '&season=' + encodeURIComponent(euSeason + '/' + (euSeason + 1)) + (roundId ? '&roundId=' + encodeURIComponent(roundId) : '');
-      const response = await fetch(url);
-      if (!response.ok) throw new Error();
-      const data = await response.json();
+      const r = await fetch('/api/fotmob/news' + (leagueId ? '?leagueId=' + leagueId : ''));
+      if (!r.ok) throw new Error();
+      const list = await r.json();
+      box.replaceChildren(...(list.length ? list.slice(0, max).map(newsCard) : [note('No news yet', 'Check back soon.')]));
+    } catch { box.replaceChildren(note('News unavailable', 'FotMob news could not load right now. Please try again shortly.')); }
+  }
+  function newsPanel(leagueId) { const box = el('div', { className: 'news-list' }); fillNews(box, leagueId, 10); return el('aside', { className: 'news-col' }, el('h2', { textContent: 'Latest news' }), box); }
+  function renderNews() {
+    const box = el('div', { className: 'news-list wide' });
+    out.replaceChildren(el('section', { className: 'data-section' }, el('h2', { textContent: comp === 'ALL' ? 'Top stories' : (TABLES.find((t) => String(t[0]) === comp) || [0, 'News'])[1] + ' news' }), box));
+    fillNews(box, comp === 'ALL' ? '' : comp, 24);
+  }
+
+  // ----- Team of the week -----
+  const seasonOf = (id) => { const t = TABLES.find((x) => x[0] === Number(id)); return t && t[2] ? String(t[2]) : euSeason + '/' + (euSeason + 1); };
+  const pname = (p) => String(p.name || p.playerName || p.shortName || (p.player && p.player.name) || '');
+  const pid = (p) => p.id || p.playerId || (p.player && p.player.id);
+  function findSquad(node, depth = 0) { // the list of about eleven players, wherever it sits in FotMob's answer
+    if (!node || typeof node !== 'object' || depth > 5) return null;
+    if (Array.isArray(node)) {
+      const objs = node.filter((x) => x && typeof x === 'object');
+      if (objs.length >= 9 && objs.length <= 14 && objs.filter((x) => pname(x) && pid(x)).length >= 9) return objs;
+      for (const x of node) { const hit = findSquad(x, depth + 1); if (hit) return hit; }
+      return null;
+    }
+    for (const v of Object.values(node)) { const hit = findSquad(v, depth + 1); if (hit) return hit; }
+    return null;
+  }
+  function lineOf(p) {
+    const raw = p.position || p.role || p.positionLabel || p.positionStringShort || p.positionString || '';
+    const pos = String(typeof raw === 'object' ? raw.label || raw.key || '' : raw).toLowerCase();
+    if (/^(gk|g$|goal)/.test(pos)) return 0;
+    if (/(cb|lb|rb|wb|def|back)/.test(pos)) return 1;
+    if (/(dm|cm|am|mid|^lm|^rm)/.test(pos)) return 2;
+    if (/(st|cf|lw|rw|fw|forw|att|wing|^ss)/.test(pos)) return 3;
+    return -1;
+  }
+  function totwPitch(data, leagueId) {
+    const squad = findSquad(data);
+    if (!squad) return null;
+    let lines = [[], [], [], []];
+    squad.forEach((p) => { const l = lineOf(p); if (l >= 0) lines[l].push(p); });
+    if (squad.some((p) => lineOf(p) < 0) || lines.some((l) => !l.length)) lines = [squad.slice(0, 1), squad.slice(1, 5), squad.slice(5, 8), squad.slice(8, 11)];
+    const card = (p) => {
+      const id = pid(p), raw = p.rating && typeof p.rating === 'object' ? (p.rating.num ?? p.rating.value) : p.rating, r = Number(raw);
+      const img = el('img', { src: FM_IMG + 'playerimages/' + id + '.png', alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+      img.onerror = () => img.replaceWith(el('span', { className: 'av0', textContent: pname(p).charAt(0) }));
+      const b = el('button', { className: 'tp', type: 'button' }, el('span', { className: 'tpi' }, img, ...(r > 0 ? [el('span', { className: 'rt ' + (r >= 7.5 ? 'r3' : r >= 6.5 ? 'r2' : 'r1'), textContent: r.toFixed(1) })] : [])),
+        el('b', { textContent: pname(p).split(' ').slice(-1)[0] }), el('small', { textContent: String(p.teamName || (p.team && p.team.name) || '') }));
+      b.onclick = () => openProfile('player', id, leagueId);
+      return b;
+    };
+    return el('div', { className: 'totw-pitch' }, ...[3, 2, 1, 0].map((i) => el('div', { className: 'tl-row' }, ...lines[i].map(card))));
+  }
+  const roundLabel = (r, i) => { const k = String(r.localizedKey || ''), n = k.match(/\d+/); return r.name || r.title || (n ? 'Round ' + n[0] : k ? k.replace(/[_-]+/g, ' ') : 'Round ' + (i + 1)); };
+  async function renderTeamOfWeek() {
+    const leagueId = Number(comp === 'ALL' ? 47 : comp) || 47;
+    out.replaceChildren(...skel().slice(0, 3));
+    const base = '/api/fotmob/team-of-week?leagueId=' + leagueId + '&season=' + encodeURIComponent(seasonOf(leagueId));
+    const unavailable = () => { if (view !== 'totw') return; $('round-chips').hidden = true; out.replaceChildren(el('div', { className: 'tn' }, note('Team of the week unavailable', 'FotMob has not published a team of the week for this competition and season yet.'), newsPanel(leagueId))); };
+    try {
+      const rr = await fetch(base);
+      if (!rr.ok) throw new Error();
+      const rd = await rr.json();
       if (view !== 'totw') return;
-      if (!roundId) {
-        const rounds = data.rounds || data.items || data;
-        if (Array.isArray(rounds) && rounds.length) {
-          const buttons = rounds.map((round, index) => {
-            const id = round.roundId || round.id || round.round || round.number;
-            const label = round.name || round.title || round.roundName || (id ? 'Round ' + id : 'Round ' + (index + 1));
-            const button = el('button', { className: 'chip', type: 'button', textContent: String(label) });
-            button.setAttribute('aria-pressed', String(String(id) === String(selectedRound)));
-            button.onclick = () => { selectedRound = String(id || ''); renderTeamOfWeek(selectedRound); };
-            return button;
-          });
-          $('round-chips').replaceChildren(...buttons); $('round-chips').hidden = false;
-          renderFotmobExtra(data, out, 'Team of the week rounds');
-        } else renderFotmobExtra(data, out, 'Team of the week');
-      } else renderFotmobExtra(data, out, 'Team of the week');
-    } catch { if (view === 'totw') out.replaceChildren(note('Team of the week unavailable', 'FotMob does not have a team of the week for this competition or season yet.')); }
+      const list = (Array.isArray(rd) ? rd : rd.rounds || rd.items || []).filter((r) => r && (r.link || r.roundId || r.id));
+      if (!list.length) return unavailable();
+      const keyOf = (r) => String(r.link || r.roundId || r.id);
+      const done = list.filter((r) => r.isCompleted !== false);
+      const picked = list.find((r) => keyOf(r) === selectedRound) || done[done.length - 1] || list[list.length - 1];
+      selectedRound = keyOf(picked);
+      const sel = el('select', { className: 'country-select' }, ...list.map((r, i) => el('option', { value: keyOf(r), textContent: roundLabel(r, i), selected: keyOf(r) === selectedRound })));
+      sel.setAttribute('aria-label', 'Round'); sel.onchange = () => { selectedRound = sel.value; renderTeamOfWeek(); };
+      $('round-chips').replaceChildren(sel); $('round-chips').hidden = false;
+      const pr = await fetch(base + '&' + (picked.link ? 'link=' + encodeURIComponent(picked.link) : 'roundId=' + encodeURIComponent(picked.roundId || picked.id)));
+      if (!pr.ok) throw new Error();
+      const data = await pr.json();
+      if (view !== 'totw' || selectedRound !== keyOf(picked)) return;
+      const left = el('section', { className: 'data-section' }, el('h2', { textContent: 'Team of the week \u00b7 ' + roundLabel(picked, list.indexOf(picked)) }));
+      const pitch = totwPitch(data, leagueId);
+      if (pitch) left.append(pitch); else { const grid = el('div', { className: 'feature-grid' }); renderFotmobExtra(data, grid, 'Team of the week'); left.append(grid); }
+      out.replaceChildren(el('div', { className: 'tn' }, left, newsPanel(leagueId)));
+    } catch { unavailable(); }
   }
   function renderPeopleResults(results) {
     const cards = results.map((person) => {
@@ -714,12 +821,12 @@
       const button = el('button', { type: 'button', className: 'person-result' }, avatar,
         el('span', {}, el('b', { textContent: person.name }), el('small', { textContent: [person.type, person.detail].filter(Boolean).join(' · ') })));
       button.onclick = () => {
-        if (person.type === 'manager' || !/^\d+$/.test(person.id)) {
+        if (!/^\d+$/.test(person.id)) {
           const details = el('article', { className: 'feature-card' }, el('h3', { textContent: person.type === 'manager' ? 'Manager' : person.type }));
           if (person.detail) details.append(el('p', { textContent: person.detail }));
           out.replaceChildren(el('section', { className: 'data-section' },
             el('h2', { textContent: person.name }), el('div', { className: 'feature-grid' }, details)));
-        } else openProfile(person.type, person.id);
+        } else openProfile(person.type === 'team' ? 'team' : 'player', person.id);
         out.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
       return button;
@@ -880,9 +987,10 @@
     let items;
     if (view === 'tables') items = TABLES.map((x) => [String(x[0]), x[1]]);
     else if (view === 'totw') items = TABLES.map((x) => [String(x[0]), x[1]]);
+    else if (view === 'news') items = [['ALL', 'Top stories'], ...TABLES.map((x) => [String(x[0]), x[1]])];
     else if (view === 'highlights') items = [['ALL', 'All'], ...[...new Set(hlData.map((x) => x.competition).filter(Boolean))].map((c) => [c, c])];
     else { const seen = new Map(); matches.forEach((m) => seen.set(String(m.competition.id), m.competition.name)); items = [['ALL', 'All'], ...seen]; }
-    chipsEl.hidden = !['matches', 'tables', 'highlights', 'totw'].includes(view) || ((view === 'matches' || view === 'highlights') && items.length < 3);
+    chipsEl.hidden = !['matches', 'tables', 'highlights', 'totw', 'news'].includes(view) || ((view === 'matches' || view === 'highlights') && items.length < 3);
     chipsEl.replaceChildren(...items.map(([c, n]) => {
       const b = el('button', { className: 'chip', type: 'button', textContent: n });
       b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : view === 'highlights' ? hlComp : view === 'totw' ? String(comp === 'ALL' ? 47 : comp) : comp)));
@@ -892,11 +1000,11 @@
   }
 
   function render() {
-    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.v === view || t.dataset.v === 'profiles' && ['profiles', 'transfers', 'totw'].includes(view))));
+    document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.v === view || t.dataset.v === 'profiles' && ['profiles', 'transfers', 'totw', 'news'].includes(view))));
     $('dn').hidden = view !== 'matches';
     $('match-summary').hidden = view !== 'matches';
     $('profile-tools').hidden = view !== 'profiles';
-    $('discover-tabs').hidden = !['profiles', 'transfers', 'totw'].includes(view);
+    $('discover-tabs').hidden = !['profiles', 'transfers', 'totw', 'news'].includes(view);
     $('person-results').hidden = view !== 'profiles';
     if (view === 'profiles' && !$('person-results').childElementCount && !$('profile-search').value.trim()) {
       $('person-results').replaceChildren(note('Search for a name', 'Find players, teams, and managers by typing a name above.'));
@@ -909,7 +1017,8 @@
     if (view === 'highlights') return renderHighlightsPage();
     if (view === 'tables') return renderTable();
     if (view === 'transfers') return renderTransfers();
-    if (view === 'totw') return renderTeamOfWeek(selectedRound);
+    if (view === 'totw') return renderTeamOfWeek();
+    if (view === 'news') return renderNews();
     if (view === 'profiles') return;
     renderMatches();
   }
@@ -927,7 +1036,7 @@
     signalReady();
   }
 
-  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; if (view === 'totw') { selectedRound = ''; comp = '47'; } render(); }; });
+  document.querySelectorAll('.tab').forEach((t) => { t.onclick = () => { view = t.dataset.v; if (view === 'totw') { selectedRound = ''; comp = '47'; } if (view === 'news') comp = 'ALL'; render(); }; });
   $('profile-tools').addEventListener('submit', searchPeople);
   $('profile-search').addEventListener('input', () => {
     clearTimeout(profileSearchTimer);
@@ -936,7 +1045,7 @@
   let profileSearchTimer;
   document.querySelectorAll('[data-discover]').forEach((button) => { button.onclick = () => {
     view = button.dataset.discover;
-    if (view === 'totw') { selectedRound = ''; comp = '47'; }
+    if (view === 'totw') { selectedRound = ''; comp = '47'; } if (view === 'news') comp = 'ALL';
     render();
   }; });
   $('prev').onclick = () => { date = addDays(date, -1); loadMatches(); };
