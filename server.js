@@ -299,11 +299,13 @@ function fotmobThrottle() {
   fotmobQueue = next.catch(() => {});
   return next;
 }
+const fmLegacy = new Set(); // endpoints that only answer on the old /api/<name> route
 async function fotmobGet(path, params = {}, ttl = 60_000) {
   const search = new URLSearchParams(Object.entries(params).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
-  const query = search.toString();
-  const url = FOTMOB_BASE + '/' + path.replace(/^\/+/, '') + (query ? '?' + query : '');
-  const key = 'fm:' + url;
+  const query = search.toString(), qs = query ? '?' + query : '', clean = path.replace(/^\/+/, '');
+  // FotMob now serves its JSON under /api/data/<name>; the old route stays as a fallback.
+  const urls = [...(clean && !clean.startsWith('data/') && !fmLegacy.has(clean) ? [FOTMOB_BASE + '/data/' + clean + qs] : []), FOTMOB_BASE + '/' + clean + qs];
+  const key = 'fm:' + FOTMOB_BASE + '/' + clean + qs;
   const mem = cache.get(key);
   if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
   const saved = await store.getCover(key).catch(() => null);
@@ -312,14 +314,21 @@ async function fotmobGet(path, params = {}, ttl = 60_000) {
   try {
     if (!inflight.has(key)) {
       inflight.set(key, (async () => {
-        await fotmobThrottle();
-        const response = await fetch(url, { headers: FOTMOB_HEADERS, signal: AbortSignal.timeout(10_000) });
-        if (!response.ok) throw new Error('FotMob returned HTTP ' + response.status + '.');
-        const data = await response.json();
-        const entry = { data, at: Date.now(), ttl };
-        cache.set(key, entry);
-        store.setCover(key, entry).catch(() => {});
-        return data;
+        let lastError;
+        for (const url of urls) {
+          try {
+            await fotmobThrottle();
+            const response = await fetch(url, { headers: FOTMOB_HEADERS, signal: AbortSignal.timeout(10_000) });
+            if (!response.ok) throw new Error('FotMob returned HTTP ' + response.status + '.');
+            const text = await response.text(), data = JSON.parse(text);
+            if (urls.length > 1 && url !== urls[0]) fmLegacy.add(clean);
+            const entry = { data, at: Date.now(), ttl };
+            cache.set(key, entry);
+            if (text.length < 400_000) store.setCover(key, entry).catch(() => {}); // very large pages (whole leagues) stay in memory only
+            return data;
+          } catch (e) { lastError = e; }
+        }
+        throw lastError;
       })().finally(() => inflight.delete(key)));
     }
     return await inflight.get(key);
@@ -377,59 +386,83 @@ async function fotmobMatches(date, country) {
 }
 app.get('/api/fotmob/transfers', wrapN(async (req, res) => {
   const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
-  res.json(await fotmobGet('transfers', { showTop: true, page }, 15 * 60_000));
+  res.json(await fotmobGet('top-transfers', {}, 15 * 60_000).catch(() => fotmobGet('transfers', { showTop: true, page }, 15 * 60_000)));
 }));
+const FM_IMAGES = 'https://images.fotmob.com/image_resources/';
 app.get('/api/fotmob/search', wrapN(async (req, res) => {
   const term = String(req.query.term || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   if (term.length < 2) return res.json([]);
-  const data = await fotmobGet('search/suggest', { term }, 5 * 60_000);
-  const rawSuggestions = Array.isArray(data) ? data : data.suggestions || data.results || data.data || [];
-  const suggestions = Array.isArray(rawSuggestions) ? rawSuggestions : [];
-  const results = suggestions.filter((item) => item && item.id && item.name)
-    .map((item) => {
-      const type = String(item.type || item.entityType || item.category || '').toLowerCase();
-      const kind = /coach|manager/.test(type) ? 'manager' : /team|club/.test(type) ? 'team' : /player/.test(type) ? 'player' : '';
-      if (!kind) return null;
-      const image = item.imageUrl || item.logo || item.image || item.imgUrl || null;
-      return {
-        id: String(item.id).slice(0, 24), type: kind, name: String(item.name).slice(0, 100),
-        detail: String(item.team || item.club || item.league || item.country || item.subtitle || '').slice(0, 100),
-        image: typeof image === 'string' && image.startsWith('https://') ? image.slice(0, 300) : null,
-      };
-    }).filter(Boolean).slice(0, 12);
+  const data = await fotmobGet('search/suggest', { term, lang: 'en' }, 5 * 60_000);
+  // FotMob answers with groups that each hold their own "suggestions"; older answers listed the suggestions directly.
+  const items = (Array.isArray(data) ? data : [data]).flatMap((g) => (g && Array.isArray(g.suggestions) ? g.suggestions : g && g.id && g.name ? [g] : []));
+  const seen = new Set();
+  const results = items.map((item) => {
+    const type = String(item.type || '').toLowerCase(), m = String(item.id || '').match(/^\d+/);
+    const kind = item.isCoach || /coach|manager/.test(type) ? 'manager' : /team|club/.test(type) ? 'team' : /player/.test(type) ? 'player' : '';
+    if (!kind || !m || !item.name || seen.has(kind + m[0])) return null;
+    seen.add(kind + m[0]);
+    return {
+      id: m[0], type: kind, name: String(item.name).slice(0, 100),
+      detail: String(kind === 'team' ? item.leagueName || item.country || '' : item.teamName || '').slice(0, 100),
+      image: FM_IMAGES + (kind === 'team' ? 'logo/teamlogo/' : 'playerimages/') + m[0] + '.png',
+    };
+  }).filter(Boolean).slice(0, 12);
   res.json(results);
 }));
 app.get('/api/fotmob/team-of-week', wrapN(async (req, res) => {
+  const season = fotmobSeason(req.query.season), link = String(req.query.link || '');
+  if (link) { // every round lists the exact FotMob address of its team, so we fetch that (FotMob pages only)
+    let u; try { u = new URL(link, 'https://www.fotmob.com'); } catch { return res.status(400).json({ error: 'Invalid link.' }); }
+    if (u.origin !== 'https://www.fotmob.com' || !/^\/api\/(data\/)?team-of-the-week\//.test(u.pathname)) return res.status(400).json({ error: 'Invalid link.' });
+    const params = {}; ['leagueId', 'roundId', 'season'].forEach((k) => { if (u.searchParams.get(k)) params[k] = u.searchParams.get(k).slice(0, 40); });
+    return res.json(await fotmobGet(u.pathname.replace(/^\/api\//, ''), params, 6 * 60 * 60_000));
+  }
   const leagueId = fotmobCompetitionId(req.query.leagueId);
   if (!leagueId) return res.status(400).json({ error: 'A valid FotMob leagueId is required.' });
-  const season = fotmobSeason(req.query.season);
-  const roundId = fotmobCompetitionId(req.query.roundId);
-  if (req.query.roundId && !roundId) return res.status(400).json({ error: 'A valid roundId is required.' });
-  const result = roundId
+  const roundId = String(req.query.roundId || '');
+  if (roundId && !/^[\w./%-]{1,40}$/.test(roundId)) return res.status(400).json({ error: 'A valid roundId is required.' });
+  res.json(roundId
     ? await fotmobGet('team-of-the-week/team', { leagueId, roundId, season }, 6 * 60 * 60_000)
-    : await fotmobGet('team-of-the-week/rounds', { leagueId, season }, 6 * 60 * 60_000);
-  res.json(result);
+    : await fotmobGet('team-of-the-week/rounds', { leagueId, season }, 6 * 60 * 60_000));
+}));
+// Football news: a competition's news when leagueId is given, otherwise FotMob's trending stories.
+function cleanNews(raw) {
+  const list = Array.isArray(raw) ? raw : raw && (raw.news || raw.items || raw.articles || raw.data) || [];
+  const https = (u) => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href.slice(0, 300) : null; } catch { return null; } };
+  return (Array.isArray(list) ? list : []).map((n) => {
+    const title = String(n && n.title || '').trim().slice(0, 160);
+    if (!title) return null;
+    const page = (n.page && n.page.url) || n.pageUrl || n.url || '';
+    const url = https(String(page).startsWith('/') ? 'https://www.fotmob.com' + page : page);
+    return { id: String(n.id || title).slice(0, 40), title, image: https(n.imageUrl || (n.image && n.image.url) || n.image), source: String(n.sourceStr || (n.source && n.source.name) || n.source || '').slice(0, 40),
+      time: n.gmtTime || n.date || n.time || null, url: url && /^https:\/\/(www\.)?fotmob\.com\//.test(url) ? url : null };
+  }).filter(Boolean).slice(0, 24);
+}
+app.get('/api/fotmob/news', wrapN(async (req, res) => {
+  const leagueId = fotmobCompetitionId(req.query.leagueId);
+  const raw = leagueId ? await fotmobGet('tlnews', { id: leagueId, type: 'league', startIndex: 0, lang: 'en' }, 10 * 60_000) : await fotmobGet('trendingnews', { lang: 'en' }, 10 * 60_000);
+  res.json(cleanNews(raw));
 }));
 app.get('/api/fotmob/team/:id', wrapN(async (req, res) => {
   const id = fotmobCompetitionId(req.params.id), tournamentId = fotmobCompetitionId(req.query.tournamentId || req.query.leagueId);
   if (!id) return res.status(400).json({ error: 'A valid FotMob team id is required.' });
   const [team, stats] = await Promise.all([
-    fotmobGet('teams', { id, ccode3: process.env.FOTMOB_COUNTRY || 'ENG' }, 60 * 60_000),
-    tournamentId ? fotmobGet('teamseasonstats', { teamId: id, tournamentId, isTeamSubTab: false }, 6 * 60 * 60_000) : Promise.resolve(null),
+    fotmobGet('teams', { id, tab: 'overview', type: 'team', timeZone: 'UTC', ccode3: process.env.FOTMOB_COUNTRY || 'ENG' }, 60 * 60_000),
+    tournamentId ? fotmobGet('teamseasonstats', { teamId: id, tournamentId, isTeamSubTab: false }, 6 * 60 * 60_000).catch(() => null) : Promise.resolve(null),
   ]);
   res.json({ team, stats });
 }));
 app.get('/api/fotmob/player/:id/news', wrapN(async (req, res) => {
   const id = fotmobCompetitionId(req.params.id);
   if (!id) return res.status(400).json({ error: 'A valid FotMob player id is required.' });
-  res.json(await fotmobGet('playerNews', { id, lang: 'en-GB' }, 30 * 60_000));
+  res.json(await fotmobGet('playerNews', { id, lang: 'en-GB' }, 30 * 60_000).catch(() => []));
 }));
 app.get('/api/fotmob/player/:id', wrapN(async (req, res) => {
   const id = fotmobCompetitionId(req.params.id), leagueId = fotmobCompetitionId(req.query.leagueId);
   if (!id) return res.status(400).json({ error: 'A valid FotMob player id is required.' });
   const player = await fotmobGet('playerData', { id }, 60 * 60_000);
   const season = fotmobSeason(req.query.season);
-  const stats = leagueId ? await fotmobGet('playerStats', { playerId: id, seasonId: season + '-' + leagueId }, 6 * 60 * 60_000) : null;
+  const stats = leagueId ? await fotmobGet('playerStats', { playerId: id, seasonId: season + '-' + leagueId }, 6 * 60 * 60_000).catch(() => null) : null;
   res.json({ player, stats });
 }));
 app.get('/api/fotmob/match/:id/:kind', wrapN(async (req, res) => {
@@ -725,7 +758,7 @@ app.get('/api/match/:id', wrap(async (req, res) => {
 const FD_KEY = process.env.FOOTBALL_DATA_KEY;
 const FD_BASE = process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4';
 const FD_CODES = { 39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 88: 'DED', 94: 'PPL', 40: 'ELC', 2: 'CL', 71: 'BSA', 1: 'WC', 4: 'EC' };
-const FOTMOB_TABLES = new Set(['47', '87', '55', '54', '53', '57', '61', '48', '42', '130', '268', '536']);
+const FOTMOB_TABLES = new Set(['47', '87', '55', '54', '53', '57', '61', '48', '42', '130', '268', '536', '73', '848', '64', '40', '71']);
 
 async function fdFetch(path, ttl) {
   const key = 'fd:' + path;
@@ -772,6 +805,27 @@ async function afStandings(league, season) {
   }));
   return { competition: lg ? lg.name : '', groups };
 }
+// Reads a league table from FotMob's /api/data/leagues page, whatever nesting it arrives in (one table, or one per group).
+function fotmobLeagueTable(data) {
+  const crest = (id) => (Number(id) > 0 ? FM_IMAGES + 'logo/teamlogo/' + Number(id) + '.png' : null);
+  const rowsOf = (t) => (t && Array.isArray(t.all) ? t.all : null);
+  const norm = (r, i) => {
+    const [gf, ga] = String(r.scoresStr || '').split('-').map(Number);
+    return { position: Number(r.idx || r.position) || i + 1, team: { name: String(r.shortName || r.name || 'Team').slice(0, 40), crest: crest(r.id) },
+      played: Number(r.played || 0), won: Number(r.wins ?? 0), draw: Number(r.draws ?? 0), lost: Number(r.losses ?? 0),
+      gd: Number(r.goalConDiff ?? ((gf || 0) - (ga || 0))), points: Number(r.pts ?? r.points ?? 0) };
+  };
+  const find = (node, depth) => {
+    if (!node || typeof node !== 'object' || depth > 6) return null;
+    if (Array.isArray(node.tables) && node.tables.some((t) => rowsOf(t && (t.table || t)))) return node.tables.map((t) => ({ group: t.leagueName || t.name || null, rows: rowsOf(t.table || t) })).filter((g) => g.rows);
+    if (rowsOf(node.table)) return [{ group: null, rows: node.table.all }];
+    for (const child of Array.isArray(node) ? node : Object.values(node)) { const hit = find(child, depth + 1); if (hit) return hit; }
+    return null;
+  };
+  const found = find(data, 0);
+  if (!found || !found.length) return null;
+  return { competition: String((data.details && data.details.name) || data.leagueName || ''), groups: found.map((g) => ({ group: found.length > 1 ? g.group : null, table: g.rows.map(norm) })) };
+}
 function fotmobStandings(data) {
   const candidates = [
     data && data.table && data.table.all,
@@ -799,8 +853,9 @@ app.get('/api/standings/:league/:season', wrap(async (req, res) => {
   if ((!LEAGUES.has(req.params.league) && !fmLeague) || !(season >= yr - 2 && season <= yr + 1)) return res.status(404).json({ error: 'Unknown competition.' });
   if (fmLeague) {
     try {
-      const data = await fotmobGet('tltable', { leagueId: req.params.league }, 6 * 36e5);
-      const result = fotmobStandings(data);
+      let result = null;
+      try { result = fotmobLeagueTable(await fotmobGet('leagues', { id: req.params.league, tab: 'table', type: 'league', timeZone: 'UTC' }, 3 * 36e5)); } catch (e) { console.error('FotMob league table unavailable:', e.message); }
+      if (!result) result = fotmobStandings(await fotmobGet('tltable', { leagueId: req.params.league }, 6 * 36e5));
       if (result) return res.json(result);
     } catch (e) { console.error('FotMob standings unavailable:', e.message); }
   }
