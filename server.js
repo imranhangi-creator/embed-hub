@@ -303,9 +303,10 @@ const fmLegacy = new Set(); // endpoints that only answer on the old /api/<name>
 async function fotmobGet(path, params = {}, ttl = 60_000) {
   const search = new URLSearchParams(Object.entries(params).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
   const query = search.toString(), qs = query ? '?' + query : '', clean = path.replace(/^\/+/, '');
+  const abs = /^https:\/\/apigw\.fotmob\.com\//.test(path); // FotMob's search lives on its own host
   // FotMob now serves its JSON under /api/data/<name>; the old route stays as a fallback.
-  const urls = [...(clean && !clean.startsWith('data/') && !fmLegacy.has(clean) ? [FOTMOB_BASE + '/data/' + clean + qs] : []), FOTMOB_BASE + '/' + clean + qs];
-  const key = 'fm:' + FOTMOB_BASE + '/' + clean + qs;
+  const urls = abs ? [path + qs] : [...(clean && !clean.startsWith('data/') && !fmLegacy.has(clean) ? [FOTMOB_BASE + '/data/' + clean + qs] : []), FOTMOB_BASE + '/' + clean + qs];
+  const key = abs ? 'fm:' + path + qs : 'fm:' + FOTMOB_BASE + '/' + clean + qs;
   const mem = cache.get(key);
   if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
   const saved = await store.getCover(key).catch(() => null);
@@ -389,25 +390,44 @@ app.get('/api/fotmob/transfers', wrapN(async (req, res) => {
   res.json(await fotmobGet('top-transfers', {}, 15 * 60_000).catch(() => fotmobGet('transfers', { showTop: true, page }, 15 * 60_000)));
 }));
 const FM_IMAGES = 'https://images.fotmob.com/image_resources/';
+function parseSuggestions(data) {
+  const out = [], seen = new Set(), plain = (x) => String(x || '').replace(/<[^>]*>/g, '').trim();
+  const add = (hint, p, text) => {
+    if (!p || typeof p !== 'object') return;
+    const m = String(p.id ?? '').match(/^\d+/), name = plain(p.name || text);
+    const tag = (hint + ' ' + (p.type || '')).toLowerCase();
+    const kind = p.isCoach || /coach|manager/.test(tag) ? 'manager' : /team|club/.test(tag) ? 'team' : /squad|player/.test(tag) ? 'player' : '';
+    if (!kind || !m || !name || seen.has(kind + m[0])) return;
+    seen.add(kind + m[0]);
+    out.push({ id: m[0], type: kind, name: name.slice(0, 100), detail: plain(kind === 'team' ? p.leagueName || p.country || '' : p.teamName || (p.team && p.team.name) || '').slice(0, 100),
+      image: FM_IMAGES + (kind === 'team' ? 'logo/teamlogo/' : 'playerimages/') + m[0] + '.png' });
+  };
+  // Shapes seen: { teamSuggest: [{ options: [{ payload }] }], squadMemberSuggest: [...] }, [{ suggestions: [...] }], and { squadMember: [...], team: [...] }.
+  for (const [key, list] of Array.isArray(data) ? [['', data]] : Object.entries(data && typeof data === 'object' ? data : {})) {
+    if (!Array.isArray(list)) continue;
+    for (const g of list) {
+      if (g && Array.isArray(g.options)) g.options.forEach((o) => add(key, o.payload || o, o.text));
+      else if (g && Array.isArray(g.suggestions)) g.suggestions.forEach((x) => add(key, x, ''));
+      else add(key, g, '');
+    }
+  }
+  return out;
+}
+async function fotmobSuggest(term) {
+  const tries = [
+    () => fotmobGet('https://apigw.fotmob.com/searchapi/suggest', { term, lang: 'en' }, 5 * 60_000),
+    () => fotmobGet('search/suggest', { term, lang: 'en' }, 5 * 60_000),
+    () => fotmobGet('searchData', { term }, 5 * 60_000),
+  ];
+  let lastError;
+  for (const t of tries) { try { const r = parseSuggestions(await t()); if (r.length) return r; } catch (e) { lastError = e; console.error('FotMob search attempt failed:', e.message); } }
+  if (lastError) throw lastError;
+  return [];
+}
 app.get('/api/fotmob/search', wrapN(async (req, res) => {
   const term = String(req.query.term || '').trim().replace(/\s+/g, ' ').slice(0, 60);
   if (term.length < 2) return res.json([]);
-  const data = await fotmobGet('search/suggest', { term, lang: 'en' }, 5 * 60_000);
-  // FotMob answers with groups that each hold their own "suggestions"; older answers listed the suggestions directly.
-  const items = (Array.isArray(data) ? data : [data]).flatMap((g) => (g && Array.isArray(g.suggestions) ? g.suggestions : g && g.id && g.name ? [g] : []));
-  const seen = new Set();
-  const results = items.map((item) => {
-    const type = String(item.type || '').toLowerCase(), m = String(item.id || '').match(/^\d+/);
-    const kind = item.isCoach || /coach|manager/.test(type) ? 'manager' : /team|club/.test(type) ? 'team' : /player/.test(type) ? 'player' : '';
-    if (!kind || !m || !item.name || seen.has(kind + m[0])) return null;
-    seen.add(kind + m[0]);
-    return {
-      id: m[0], type: kind, name: String(item.name).slice(0, 100),
-      detail: String(kind === 'team' ? item.leagueName || item.country || '' : item.teamName || '').slice(0, 100),
-      image: FM_IMAGES + (kind === 'team' ? 'logo/teamlogo/' : 'playerimages/') + m[0] + '.png',
-    };
-  }).filter(Boolean).slice(0, 12);
-  res.json(results);
+  res.json((await fotmobSuggest(term)).slice(0, 12));
 }));
 app.get('/api/fotmob/team-of-week', wrapN(async (req, res) => {
   const season = fotmobSeason(req.query.season), link = String(req.query.link || '');
@@ -974,7 +994,7 @@ async function venuePhoto(venueId, note) {
   const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '1920', formatversion: '2' });
   const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
   if (!info) { note('Commons has no such file.'); return null; }
-  if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
+  if (!/^image\/(jpeg|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
   if ((info.width || 0) < 1000) { note('Rejected: the photo is too small to look sharp.'); return null; }
   const meta = info.extmetadata || {};
   const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
@@ -1058,39 +1078,79 @@ function coverTarget(title, category) {
   return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
 }
 
+// A free-licensed, sharp, landscape Commons photo from a search result (JPEG or WebP only, so logos, maps and transparent PNGs never get in).
+function commonsCandidate(p, minWidth) {
+  const info = p.imageinfo && p.imageinfo[0];
+  if (!info || !/^image\/(jpeg|webp)$/.test(info.mime || '') || (info.width || 0) < minWidth || info.width < (info.height || 0) * 1.2) return null;
+  const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
+  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) return null;
+  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
+  const image = onCommons(info.thumburl) || onCommons(info.url);
+  if (!image) return null;
+  const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/' + encodeURI(String(p.title).replace(/ /g, '_'));
+  return { image, credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
+}
+const commonsSearch = async (q, limit) => {
+  const r = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: q, gsrnamespace: '6', gsrlimit: String(limit), prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
+  return ((r.query && r.query.pages) || []).sort((x, y) => x.index - y.index);
+};
 // Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
 async function playerPhoto(name) {
-  const q = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: `${name} player`, gsrnamespace: '6', gsrlimit: '10', prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
-  const pages = ((q.query && q.query.pages) || []).sort((a, b) => a.index - b.index);
-  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
-  for (const p of pages) {
-    const info = p.imageinfo && p.imageinfo[0];
-    if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || (info.width || 0) < 1200 || info.width < (info.height || 0) * 1.2) continue;
-    const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
-    if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) continue;
-    const image = onCommons(info.thumburl) || onCommons(info.url);
-    if (!image) continue;
-    const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/' + encodeURI(String(p.title).replace(/ /g, '_'));
-    return { image, kind: 'player', venue: '', team: name.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
+  for (const p of await commonsSearch(`${name} player`, 10)) {
+    const c = commonsCandidate(p, 1200);
+    if (c) return { ...c, kind: 'player', venue: '', team: name.slice(0, 80) };
   }
   return null;
+}
+// Last fallback for any sport (hockey, basketball, tennis, cricket...): a photo of the sport itself. The list is saved per sport and each title picks one by a fixed number, so streams do not all share one picture.
+const SPORT_QUERIES = [
+  [/\b(nhl|ice hockey|hockey|flyers|penguins|bruins|canadiens|maple leafs|sabres|kraken|red wings|blackhawks|oilers|canucks)\b/i, 'ice hockey game arena'],
+  [/\b(nba|wnba|basketball|euroleague|lakers|celtics|warriors|knicks|bulls|ncaab)\b/i, 'basketball game arena'],
+  [/\b(nfl|american football|ncaaf|super bowl)\b/i, 'American football game stadium'],
+  [/\b(mlb|baseball)\b/i, 'baseball game stadium'],
+  [/\b(tennis|atp|wta|wimbledon|roland garros|us open|australian open)\b/i, 'tennis match court'],
+  [/\b(cricket|ipl|test match|t20|odi|bbl)\b/i, 'cricket match stadium'],
+  [/\b(rugby|six nations|super rugby)\b/i, 'rugby union match'],
+  [/\b(ufc|mma|bellator|pfl)\b/i, 'mixed martial arts cage fight'],
+  [/\b(boxing)\b/i, 'boxing match ring'],
+  [/\b(formula 1|formula one|f1|grand prix)\b/i, 'Formula One race car'],
+  [/\b(motogp|moto gp)\b/i, 'MotoGP motorcycle race'],
+  [/\b(nascar|indycar)\b/i, 'NASCAR race'],
+  [/\b(golf|pga|masters)\b/i, 'golf tournament'],
+  [/\b(volleyball)\b/i, 'volleyball match'],
+  [/\b(handball)\b/i, 'handball match'],
+  [/\b(cycling|tour de france)\b/i, 'road cycling race'],
+];
+const sportQuery = (title, category) => (SPORT_QUERIES.find(([re]) => re.test(`${title} ${category || ''}`)) || [null, 'football match stadium'])[1];
+const hashOf = (t) => [...String(t)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
+async function sportPhoto(query, seed) {
+  const key = 'sp:' + query;
+  let saved = await store.getCover(key).catch(() => null);
+  if (!saved || !Array.isArray(saved.list) || Date.now() - (saved.at || 0) > 7 * 864e5) {
+    let pages = await commonsSearch(`${query} filemime:jpeg filew:>1600 fileh:>900`, 30);
+    if (pages.length < 4) pages = await commonsSearch(query, 30);
+    saved = { list: pages.map((p) => commonsCandidate(p, 1600)).filter(Boolean).slice(0, 12), at: Date.now() };
+    await store.setCover(key, saved);
+  }
+  return saved.list.length ? { ...saved.list[seed % saved.list.length], kind: 'sport', venue: '', team: '' } : null;
 }
 
 app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
-  const target = link ? coverTarget(link.title, link.category) : null;
-  if (!target) return none();
+  if (!link) return none();
+  const target = coverTarget(link.title, link.category), query = sportQuery(link.title, link.category), seed = hashOf(link.title);
+  if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
   const key = target.key;
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && hit.v !== 5) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
+  if (hit && hit.v !== 6) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
   if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
-    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
+    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); if (!found) found = await sportPhoto(query, seed); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
-    hit.at = Date.now(); hit.v = 5;
+    hit.at = Date.now(); hit.v = 6;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
