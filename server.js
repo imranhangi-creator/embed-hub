@@ -143,7 +143,7 @@ const app = express();
 if (SCORES_ONLY) {
   const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
   app.use((req, res, next) => {
-    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
     next();
   });
@@ -394,7 +394,7 @@ function parseSuggestions(data) {
   const out = [], seen = new Set(), plain = (x) => String(x || '').replace(/<[^>]*>/g, '').trim();
   const add = (hint, p, text) => {
     if (!p || typeof p !== 'object') return;
-    const m = String(p.id ?? '').match(/^\d+/), name = plain(p.name || text);
+    const m = String(p.id ?? '').match(/^\d+/), name = plain(p.name || text).split('|')[0].trim();
     const tag = (hint + ' ' + (p.type || '')).toLowerCase();
     const kind = p.isCoach || /coach|manager/.test(tag) ? 'manager' : /team|club/.test(tag) ? 'team' : /squad|player/.test(tag) ? 'player' : '';
     if (!kind || !m || !name || seen.has(kind + m[0])) return;
@@ -491,6 +491,69 @@ app.get('/api/fotmob/match/:id/:kind', wrapN(async (req, res) => {
   if (kind === 'details') return res.json(await fotmobGet('matchDetails', { matchId: id }, 60_000));
   if (kind === 'media') return res.json(await fotmobGet('matchMedia', { matchId: id, ccode3: process.env.FOTMOB_COUNTRY || 'ENG' }, 5 * 60_000));
   res.json(await fotmobGet('', { matchId: id, ccode3: process.env.FOTMOB_COUNTRY || 'ENG' }, 5 * 60_000));
+}));
+
+// Shows exactly what FotMob answers to this server, so a problem can be read off a web page: open /api/fotmob/health
+let fmHealth = { at: 0, data: null };
+app.get('/api/fotmob/health', wrapN(async (_req, res) => {
+  if (fmHealth.data && Date.now() - fmHealth.at < 60_000) return res.json(fmHealth.data);
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const probe = async (label, url) => {
+    await fotmobThrottle();
+    try {
+      const r = await fetch(url, { headers: FOTMOB_HEADERS, signal: AbortSignal.timeout(10_000) }), text = await r.text();
+      return { label, status: r.status, ok: r.ok, ...(r.ok ? { bytes: text.length } : { reply: text.replace(/\s+/g, ' ').slice(0, 140) }) };
+    } catch (e) { return { label, ok: false, error: e.message }; }
+  };
+  const results = [];
+  for (const [label, url] of [['Search', 'https://apigw.fotmob.com/searchapi/suggest?term=arsenal&lang=en'], ['League table', FOTMOB_BASE + '/data/leagues?id=47&tab=table&type=league&timeZone=UTC'],
+    ['Team page', FOTMOB_BASE + '/data/teams?id=8633&tab=overview&type=team&timeZone=UTC'], ['Player page', FOTMOB_BASE + '/data/playerData?id=1077894'], ['Matches', FOTMOB_BASE + '/data/matches?date=' + day + '&timezone=UTC']]) results.push(await probe(label, url));
+  fmHealth = { at: Date.now(), data: { checkedAt: new Date().toISOString(), footballDataKeySet: !!FD_KEY, apiFootballKeySet: !!AF_KEY, results } };
+  res.json(fmHealth.data);
+}));
+
+// ----- Profiles from Wikipedia and Wikidata (free, no key), used when FotMob will not give a profile -----
+const WP_API = 'https://en.wikipedia.org/w/api.php';
+async function wikidataFacts(qid, kind) {
+  const ent = (await wikiGet(WD_API, { action: 'wbgetentities', ids: qid, props: 'claims', languages: 'en' })).entities[qid];
+  const claims = (ent && ent.claims) || {};
+  const current = (pr) => (claims[pr] || []).filter((c) => c.mainsnak && c.mainsnak.datavalue && !(c.qualifiers && c.qualifiers.P582)).map((c) => c.mainsnak.datavalue.value);
+  const wanted = kind === 'team' ? ['P17', 'P118', 'P115', 'P286'] : ['P19', 'P27', 'P413', 'P54'];
+  const refs = [...new Set(wanted.flatMap((pr) => current(pr).map((v) => v && v.id).filter(Boolean)))].slice(0, 40), labels = {};
+  if (refs.length) Object.entries((await wikiGet(WD_API, { action: 'wbgetentities', ids: refs.join('|'), props: 'labels', languages: 'en' })).entities || {}).forEach(([id, e]) => { labels[id] = e.labels && e.labels.en && e.labels.en.value; });
+  const names = (pr, max = 4) => [...new Set(current(pr).map((v) => v && labels[v.id]).filter(Boolean))].slice(0, max).join(', ');
+  const date = (pr) => { const v = current(pr)[0]; if (!v || !v.time) return ''; const d = v.time.replace(/^\+/, '').slice(0, 10); return v.precision >= 11 ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : d.slice(0, 4); };
+  const height = () => { const v = current('P2048')[0], n = v && parseFloat(v.amount); return n ? Math.round(/Q174728/.test(v.unit) ? n : n * 100) + ' cm' : ''; };
+  const rows = kind === 'team'
+    ? [['Country', names('P17')], ['League', names('P118')], ['Stadium', names('P115')], ['Founded', date('P571')], ['Head coach', names('P286', 1)]]
+    : [['Born', [date('P569'), names('P19', 1)].filter(Boolean).join(' \u00b7 ')], ['Nationality', names('P27')], ['Position', names('P413')], ['Height', height()], ['Plays for', names('P54')]];
+  return rows.filter(([, v]) => v);
+}
+async function wikiProfile(name, kind) {
+  const want = cleanName(name);
+  if (want.length < 3) return null;
+  const hint = kind === 'team' ? 'football club' : kind === 'manager' ? 'football manager' : 'footballer';
+  const found = await wikiGet(WP_API, { action: 'query', list: 'search', srsearch: `${name} ${hint}`, srlimit: '4', srnamespace: '0' });
+  const hit = ((found.query && found.query.search) || []).find((x) => { const c = cleanName(x.title); return c.includes(want) || (c.length >= 5 && want.includes(c)); });
+  if (!hit) return null;
+  const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(hit.title.replace(/ /g, '_')), { headers: { 'User-Agent': WIKI_UA, Accept: 'application/json' } });
+  if (!r.ok) return null;
+  const sum = await r.json();
+  if (sum.type === 'disambiguation' || !sum.extract) return null;
+  const facts = sum.wikibase_item ? await wikidataFacts(sum.wikibase_item, kind).catch(() => []) : [];
+  const page = sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page;
+  return { source: 'Wikipedia', title: String(sum.title || hit.title).slice(0, 100), description: String(sum.description || '').slice(0, 160), extract: String(sum.extract).slice(0, 900), facts,
+    url: /^https:\/\/en\.wikipedia\.org\//.test(page || '') ? page : 'https://en.wikipedia.org/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_')) };
+}
+app.get('/api/profile', wrapN(async (req, res) => {
+  const name = String(req.query.name || '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  const kind = ['team', 'manager', 'player'].includes(req.query.type) ? req.query.type : 'player';
+  if (name.length < 3) return res.status(400).json({ error: 'A name is required.' });
+  const key = 'wp:' + kind + ':' + name.toLowerCase();
+  let hit = await store.getCover(key).catch(() => null);
+  if (!hit || Date.now() - (hit.at || 0) > (hit.profile ? 7 : 1) * 864e5) { hit = { profile: await wikiProfile(name, kind), at: Date.now() }; await store.setCover(key, hit).catch(() => {}); }
+  if (!hit.profile) return res.status(404).json({ error: 'No profile found.' });
+  res.json(hit.profile);
 }));
 
 const AF_KEY = process.env.API_FOOTBALL_KEY;
@@ -778,6 +841,8 @@ app.get('/api/match/:id', wrap(async (req, res) => {
 const FD_KEY = process.env.FOOTBALL_DATA_KEY;
 const FD_BASE = process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4';
 const FD_CODES = { 39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 88: 'DED', 94: 'PPL', 40: 'ELC', 2: 'CL', 71: 'BSA', 1: 'WC', 4: 'EC' };
+const FM_TO_FD = { 47: 'PL', 87: 'PD', 55: 'SA', 54: 'BL1', 53: 'FL1', 57: 'DED', 61: 'PPL', 48: 'ELC', 42: 'CL', 268: 'BSA' }; // FotMob id -> football-data.org code
+const FM_TO_AF = { 47: 39, 87: 140, 55: 135, 54: 78, 53: 61, 57: 88, 61: 94, 48: 40, 42: 2, 73: 3, 848: 848, 130: 253, 268: 71, 536: 307, 64: 179, 40: 144, 71: 203 }; // FotMob id -> API-Football id
 const FOTMOB_TABLES = new Set(['47', '87', '55', '54', '53', '57', '61', '48', '42', '130', '268', '536', '73', '848', '64', '40', '71']);
 
 async function fdFetch(path, ttl) {
@@ -801,7 +866,7 @@ async function fdFetch(path, ttl) {
   }
 }
 async function fdStandings(league) {
-  const code = FD_CODES[league];
+  const code = typeof league === 'string' ? league : FD_CODES[league];
   if (!FD_KEY || !code) return null;
   const data = await fdFetch(`/competitions/${code}/standings`, 6 * 36e5);
   const groups = (data.standings || []).filter((x) => x.type === 'TOTAL').map((x) => ({
@@ -870,6 +935,7 @@ function fotmobStandings(data) {
 app.get('/api/standings/:league/:season', wrap(async (req, res) => {
   const season = parseInt(req.params.season, 10), yr = new Date().getFullYear();
   const fmLeague = FOTMOB_TABLES.has(req.params.league);
+  const afId = fmLeague ? FM_TO_AF[req.params.league] : req.params.league, fdCode = fmLeague ? FM_TO_FD[req.params.league] : FD_CODES[Number(req.params.league)];
   if ((!LEAGUES.has(req.params.league) && !fmLeague) || !(season >= yr - 2 && season <= yr + 1)) return res.status(404).json({ error: 'Unknown competition.' });
   if (fmLeague) {
     try {
@@ -879,11 +945,11 @@ app.get('/api/standings/:league/:season', wrap(async (req, res) => {
       if (result) return res.json(result);
     } catch (e) { console.error('FotMob standings unavailable:', e.message); }
   }
-  if (!AF_KEY && !FD_KEY) return res.status(503).json({ error: 'not_configured' });
+  if (!AF_KEY && !FD_KEY) { console.error('League tables: FotMob did not answer and neither FOOTBALL_DATA_KEY nor API_FOOTBALL_KEY is set.'); return res.status(503).json({ error: 'not_configured' }); }
   let out = null;
-  if (AF_KEY) { try { out = await afStandings(req.params.league, season); } catch (e) { console.error(e.message); } }
+  if (AF_KEY && afId) { try { out = await afStandings(afId, season); } catch (e) { console.error(e.message); } }
   if (!out || !out.groups.length) {
-    try { out = (await fdStandings(Number(req.params.league))) || out; } catch (e) { console.error(e.message); }
+    try { out = (fdCode && (await fdStandings(fdCode))) || out; } catch (e) { console.error(e.message); }
   }
   if (out) return res.json(out);
   res.status(502).json({ error: 'unavailable' });
