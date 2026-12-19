@@ -1,5 +1,5 @@
 diff --git a/public/index.html b/public/index.html
-index 14452a8..5432501 100644
+index 14452a8..8b650b0 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,16 +34,9 @@
@@ -154,31 +154,6 @@ index 14452a8..5432501 100644
 +  .feed-status { margin: 0; padding: .7rem .9rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 +  .empty { margin: 0; padding: .6rem 0; color: var(--muted); font-size: .92rem; }
 +  .rows { display: grid; gap: .8rem; } .rows .sk { height: 120px; border-radius: 16px; background-size: 300% 100%; animation: sh 1.4s linear infinite; background-image: linear-gradient(100deg, var(--surface) 30%, var(--surface2) 50%, var(--surface) 70%); }
-+
-+  /* ===== Photos: stadium, else player, else a coloured tile ===== */
-+  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 70% 42%), hsl(calc(var(--h) + 50) 75% 20%)) center / cover; }
-+  .ph.player { background-position: center 20%; } .ph.has .emo { display: none; }
-+  .emo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; opacity: .85; }
-+
-+  /* ===== Featured hero ===== */
-+  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
-+  .hero .ph { animation: fade .7s ease both, kb 14s ease-out forwards; }
-+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.08) 75%), linear-gradient(to top, rgba(0,0,0,.55), transparent 45%); }
-+  .hinfo { position: relative; z-index: 1; display: grid; justify-items: start; gap: .5rem; max-width: 36rem; padding: 2rem; }
-+  .hinfo h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 3.2rem); line-height: 1.1; letter-spacing: -.03em; } .hinfo p { margin: 0; opacity: .85; }
-+  .badge { padding: .2rem .55rem; color: #fff; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.8); border-radius: 6px; }
-+  .badge.live { background: #e53935; } .badge.soon { color: var(--accent-ink); background: var(--accent2); }
-+  .watch { display: inline-flex; align-items: center; gap: .6rem; margin-top: .4rem; padding: .7rem 1.4rem; font: inherit; font-weight: 600; color: #111; background: #fff; border: 0; border-radius: 999px; cursor: pointer; }
-+  .hdots { position: absolute; z-index: 1; left: 50%; bottom: .9rem; display: flex; gap: .4rem; transform: translateX(-50%); }
-+  .hd { width: 8px; height: 8px; padding: 0; background: rgba(255,255,255,.45); border: 0; border-radius: 50%; cursor: pointer; } .hd[aria-current="true"] { background: #fff; }
-+  .hcredit { position: absolute; z-index: 1; right: 1rem; top: .7rem; font-size: .64rem; opacity: .85; text-shadow: 0 1px 2px #000; }
-+
-+  /* ===== Sport chips ===== */
-+  .sports { display: flex; align-items: center; gap: .6rem; overflow-x: auto; scrollbar-width: none; }
-+  .sp { display: inline-flex; flex: none; align-items: center; gap: .55rem; padding: .45rem 1.1rem .45rem .5rem; font: inherit; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-+  .sp i { display: grid; place-items: center; width: 30px; height: 30px; font-style: normal; border-radius: 50%; background: var(--surface2); }
-+  .sp[aria-pressed="true"] { color: var(--bg); background: var(--text); }
-+  .more { flex: none; margin-left: auto; font: inherit; font-size: .84rem; font-weight: 600; color: var(--text); background: none; border: 0; cursor: pointer; }
  
 -  body { background:color-mix(in srgb,var(--bg) 88%,#090a0d); }
 -  body::before { background:radial-gradient(38rem 28rem at 52% 12%,rgba(132,111,85,.2),transparent 72%),radial-gradient(34rem 28rem at 8% 85%,rgba(154,103,63,.1),transparent 72%); }
@@ -264,6 +239,31 @@ index 14452a8..5432501 100644
 -  @media (max-width:1180px) { .workspace { grid-template-columns:50px minmax(0,1fr) 260px; gap:.75rem; } .workspace-tools .stats { display:none; } }
 -  @media (max-width:900px) { .workspace { grid-template-columns:48px minmax(0,1fr); } .hub-rail { position:static; grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } .hub-rail .rail-feature { grid-column:1/-1; } }
 -  @media (max-width:680px) { .workspace { grid-template-columns:1fr; padding-top:.6rem; } .tool-rail { position:static; grid-row:1; display:flex; justify-content:center; width:max-content; max-width:100%; margin:0 auto; } .hub-main { grid-row:2; } .hub-rail { grid-column:1; grid-row:3; grid-template-columns:1fr; } .hub-rail .rail-feature { grid-column:auto; } .workspace-head { align-items:flex-start; flex-direction:column; } .workspace-tools { width:100%; } .workspace-tools .stats { display:flex; } .workspace-tools .search { width:100%; max-width:none; } .spatial-stage { padding:.45rem; border-radius:18px; } .spatial-stage .spot { border-radius:13px; } .stage-empty { min-height:220px; } .navmeta { display:none; } }
++  /* ===== Photos: stadium, else player, else a coloured tile ===== */
++  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 70% 42%), hsl(calc(var(--h) + 50) 75% 20%)) center / cover; }
++  .ph.player { background-position: center 20%; } .ph.has .emo { display: none; } .ph.dim { filter: brightness(1.45) contrast(1.05); }
++  .emo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; opacity: .85; }
++
++  /* ===== Featured hero ===== */
++  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
++  .hero .ph { animation: fade .7s ease both, kb 14s ease-out forwards; }
++  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 70%), linear-gradient(to top, rgba(0,0,0,.5), transparent 45%); }
++  .hinfo { position: relative; z-index: 1; display: grid; justify-items: start; gap: .5rem; max-width: 36rem; padding: 2rem; }
++  .hinfo h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 3.2rem); line-height: 1.1; letter-spacing: -.03em; } .hinfo p { margin: 0; opacity: .85; }
++  .badge { padding: .2rem .55rem; color: #fff; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.8); border-radius: 6px; }
++  .badge.live { background: #e53935; } .badge.soon { color: var(--accent-ink); background: var(--accent2); }
++  .watch { display: inline-flex; align-items: center; gap: .6rem; margin-top: .4rem; padding: .7rem 1.4rem; font: inherit; font-weight: 600; color: #111; background: #fff; border: 0; border-radius: 999px; cursor: pointer; }
++  .hdots { position: absolute; z-index: 1; left: 50%; bottom: .9rem; display: flex; gap: .4rem; transform: translateX(-50%); }
++  .hd { width: 8px; height: 8px; padding: 0; background: rgba(255,255,255,.45); border: 0; border-radius: 50%; cursor: pointer; } .hd[aria-current="true"] { background: #fff; }
++  .hcredit { position: absolute; z-index: 1; right: 1rem; top: .7rem; font-size: .64rem; opacity: .85; text-shadow: 0 1px 2px #000; }
++
++  /* ===== Sport chips ===== */
++  .sports { display: flex; align-items: center; gap: .6rem; overflow-x: auto; scrollbar-width: none; }
++  .sp { display: inline-flex; flex: none; align-items: center; gap: .55rem; padding: .45rem 1.1rem .45rem .5rem; font: inherit; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
++  .sp i { display: grid; place-items: center; width: 30px; height: 30px; font-style: normal; border-radius: 50%; background: var(--surface2); }
++  .sp[aria-pressed="true"] { color: var(--bg); background: var(--text); }
++  .more { flex: none; margin-left: auto; font: inherit; font-size: .84rem; font-weight: 600; color: var(--text); background: none; border: 0; cursor: pointer; }
++
 +  /* ===== Rows: heading + side-scrolling cards ===== */
 +  .strip { display: grid; gap: .7rem; min-width: 0; }
 +  .rh { margin: 0; }
@@ -277,9 +277,9 @@ index 14452a8..5432501 100644
 +  .track::-webkit-scrollbar { display: none; }
 +  .arr { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -28px; color: #111; background: #fff; border: 0; border-radius: 50%; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; }
 +  .arr.prev { left: -12px; } .arr.next { right: -12px; }
-+  .mc { position: relative; flex: none; width: 310px; height: 176px; padding: 0; overflow: hidden; color: #fff; text-align: left; font: inherit; background: #111; border: 0; border-radius: 16px; cursor: pointer; scroll-snap-align: start; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 40ms); transition: transform .2s; }
++  .mc { position: relative; flex: none; width: 310px; height: 176px; padding: 0; overflow: hidden; color: #fff; text-align: left; font: inherit; background: var(--surface2); border: 0; border-radius: 16px; cursor: pointer; scroll-snap-align: start; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 40ms); transition: transform .2s; }
 +  #grid.noanim .mc { animation: none; } .mc:hover { transform: translateY(-3px); } .mc .ph { transition: transform .35s; } .mc:hover .ph { transform: scale(1.05); }
-+  .mc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.3) 60%, rgba(0,0,0,.5)); }
++  .mc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.82), rgba(0,0,0,0) 65%); }
 +  .mc.ended .ph { filter: grayscale(.7); }
 +  .mc > :not(.ph) { position: absolute; z-index: 1; }
 +  .when { top: 0; left: 0; padding: .45rem .8rem; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.85); border-radius: 0 0 14px 0; } .when.live { background: #e53935; }
@@ -512,7 +512,7 @@ index 14452a8..5432501 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,133 +316,159 @@
+@@ -475,133 +316,175 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -543,6 +543,14 @@ index 14452a8..5432501 100644
 +  // ----- Stream list: status tabs, competition filter, collapsible competition groups -----
 +  let view = 'home', sport = 'All', heroIdx = 0, heroItems = [];
 +
++
++  const hue = (t) => [...t].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
++  const EMOJI = { soccer: '⚽', basketball: '🏀', tennis: '🎾', cricket: '🏏', rugby: '🏉', nfl: '🏈', baseball: '⚾', hockey: '🏒', motor: '🏎️', combat: '🥊', volleyball: '🏐', golf: '⛳', cycling: '🚴', athletics: '🏃' };
++  const sportKey = (l) => sportOf(l) || 'other';
++  const ICON = { home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', live: '<circle cx="12" cy="12" r="2"/><path d="M5 8a7 7 0 0 0 0 8M19 8a7 7 0 0 1 0 8"/>', up: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', sports: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>', scores: '<path d="M4 5h16v14H4zM4 10h16M10 5v14"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>' };
++  const svg = (k, z = 18) => '<svg width="' + z + '" height="' + z + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
++  const VIEWS = [['home', 'Home'], ['live', 'Live'], ['up', 'Upcoming'], ['sports', 'Sports']];
++  function setView(v, s) { view = v; if (s) sport = s; renderGrid(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
  
 -  function renderFeatureDetails(l, st) {
 -    const status = $('rail-feature-status');
@@ -552,14 +560,6 @@ index 14452a8..5432501 100644
 -    $('rail-feature-league').textContent = l ? (l.league || sectionOf(l)) : 'Browse the stream library or check fixtures';
 -    $('rail-feature-category').textContent = l ? sectionOf(l) : '—';
 -    $('rail-feature-viewers').textContent = l && Number(l.viewers) > 0 ? Number(l.viewers).toLocaleString() : '—';
-+  const hue = (t) => [...t].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
-+  const EMOJI = { soccer: '⚽', basketball: '🏀', tennis: '🎾', cricket: '🏏', rugby: '🏉', nfl: '🏈', baseball: '⚾', hockey: '🏒', motor: '🏎️', combat: '🥊', volleyball: '🏐', golf: '⛳', cycling: '🚴', athletics: '🏃' };
-+  const sportKey = (l) => sportOf(l) || 'other';
-+  const ICON = { home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', live: '<circle cx="12" cy="12" r="2"/><path d="M5 8a7 7 0 0 0 0 8M19 8a7 7 0 0 1 0 8"/>', up: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', sports: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>', scores: '<path d="M4 5h16v14H4zM4 10h16M10 5v14"/>', tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>' };
-+  const svg = (k, z = 18) => '<svg width="' + z + '" height="' + z + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
-+  const VIEWS = [['home', 'Home'], ['live', 'Live'], ['up', 'Upcoming'], ['sports', 'Sports']];
-+  function setView(v, s) { view = v; if (s) sport = s; renderGrid(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-+
 +  // Icon-only sidebar (names show as tooltips), top pills on tablets, bottom bar on phones.
 +  const iconBtn = (k, text, extra) => { const e = el(extra.href ? 'a' : 'button', Object.assign({ className: 'si', type: 'button', innerHTML: svg(k, 22) }, extra)); e.setAttribute('aria-label', text); return e; };
 +  $('side').replaceChildren(
@@ -573,12 +573,28 @@ index 14452a8..5432501 100644
 +  // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured tile.
 +  const covers = {}, asked = new Set(); let coverBusy = false;
 +  const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
-+  function photo(l, w = 960) { const n = el('div', { className: 'ph' }, el('span', { className: 'emo', textContent: EMOJI[sportOf(l)] || '🏟️' })); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l); return n; }
-+  function setPhoto(n, l) {
-+    const c = covers[l.id], url = c ? sized(c.image, n.dataset.w) : l.poster;
-+    if (!url) return;
-+    n.style.backgroundImage = 'url("' + url + '")'; n.classList.add('has'); n.classList.toggle('player', !!(c && c.kind === 'player'));
-+    n.title = c && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
++  function photo(l, w = 960, done) { const n = el('div', { className: 'ph' }, el('span', { className: 'emo', textContent: EMOJI[sportOf(l)] || '🏟️' })); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l, done); return n; }
++  // A photo is only used once it has really loaded and is not close to black. Otherwise the coloured tile with the sport emoji stays, never an empty black card.
++  const probe = (url, cors) => new Promise((done) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
++  const brightness = (im) => { try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; return t / 256; } catch (e) { return null; } };
++  async function loadable(urls) {
++    for (const u of urls) {
++      const im = (await probe(u, true)) || (await probe(u, false));
++      if (!im || im.naturalWidth < 300) continue;
++      const b = brightness(im); // null when the browser does not let us read the pixels
++      if (b !== null && b < 14) continue;
++      return { url: u, dim: b !== null && b < 60 };
++    }
++    return null;
++  }
++  async function setPhoto(n, l, done) {
++    const c = covers[l.id], seq = n._seq = (n._seq || 0) + 1;
++    const ok = await loadable([...new Set([c && sized(c.image, n.dataset.w), c && c.image, l.poster].filter(Boolean))]);
++    if (!ok || seq !== n._seq) return;
++    const own = !!c && ok.url !== l.poster;
++    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim); n.classList.toggle('player', own && c.kind === 'player');
++    n.title = own && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
++    if (done) done(own ? c.credit : null);
 +  }
 +  async function loadCovers() {
 +    if (coverBusy) return; coverBusy = true;
@@ -631,11 +647,11 @@ index 14452a8..5432501 100644
 +    heroIdx %= heroItems.length;
 +    const { l, st } = heroItems[heroIdx], c = covers[l.id];
 +    const watch = el('button', { className: 'watch', type: 'button', innerHTML: PLAY(18) + (st.kind === 'live' ? 'Watch Live' : 'Watch') }); watch.onclick = () => play(l);
-+    box.replaceChildren(photo(l, 1920),
++    const ph = photo(l, 1920, (cr) => { if (cr && box.contains(ph)) box.append(el('span', { className: 'hcredit', textContent: 'Photo: ' + cr.author + ' (' + cr.license + ')' })); });
++    box.replaceChildren(ph,
 +      el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
 +        el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) + (st.kind === 'live' && l.viewers ? ' · ' + l.viewers.toLocaleString() + ' watching' : '') }), watch),
-+      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })),
-+      ...(c && c.credit ? [el('span', { className: 'hcredit', textContent: 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' })] : []));
++      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })));
    }
 +  let touchX = null; // swipe the hero to change the featured match
 +  $('hero').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
@@ -788,7 +804,7 @@ index 14452a8..5432501 100644
    }
  
    // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
-@@ -633,22 +500,19 @@
+@@ -633,22 +516,19 @@
    }
    function play(l) {
      activeId = l.id; current = l; usingBackup = false;
@@ -813,7 +829,7 @@ index 14452a8..5432501 100644
    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
    $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
  
-@@ -670,7 +534,7 @@
+@@ -670,7 +550,7 @@
      links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
    }
    let manualLinks = [], damitvLinks = [];
@@ -822,7 +838,7 @@ index 14452a8..5432501 100644
  
    (async () => {
      try {
-@@ -678,7 +542,6 @@
+@@ -678,7 +558,6 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
@@ -830,7 +846,7 @@ index 14452a8..5432501 100644
        signalReady();
        grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
          el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
-@@ -689,14 +552,14 @@
+@@ -689,14 +568,14 @@
      showFeedStatus();
      $('site-name').textContent = siteName;
      $('logoL').textContent = initial(siteName);
@@ -1117,10 +1133,10 @@ index f75c2a1..9211763 100644
    }; });
    $('prev').onclick = () => { date = addDays(date, -1); loadMatches(); };
 diff --git a/server.js b/server.js
-index 56debe2..55377b0 100644
+index 56debe2..b436cd1 100644
 --- a/server.js
 +++ b/server.js
-@@ -299,11 +299,13 @@ function fotmobThrottle() {
+@@ -299,11 +299,14 @@ function fotmobThrottle() {
    fotmobQueue = next.catch(() => {});
    return next;
  }
@@ -1131,13 +1147,14 @@ index 56debe2..55377b0 100644
 -  const url = FOTMOB_BASE + '/' + path.replace(/^\/+/, '') + (query ? '?' + query : '');
 -  const key = 'fm:' + url;
 +  const query = search.toString(), qs = query ? '?' + query : '', clean = path.replace(/^\/+/, '');
++  const abs = /^https:\/\/apigw\.fotmob\.com\//.test(path); // FotMob's search lives on its own host
 +  // FotMob now serves its JSON under /api/data/<name>; the old route stays as a fallback.
-+  const urls = [...(clean && !clean.startsWith('data/') && !fmLegacy.has(clean) ? [FOTMOB_BASE + '/data/' + clean + qs] : []), FOTMOB_BASE + '/' + clean + qs];
-+  const key = 'fm:' + FOTMOB_BASE + '/' + clean + qs;
++  const urls = abs ? [path + qs] : [...(clean && !clean.startsWith('data/') && !fmLegacy.has(clean) ? [FOTMOB_BASE + '/data/' + clean + qs] : []), FOTMOB_BASE + '/' + clean + qs];
++  const key = abs ? 'fm:' + path + qs : 'fm:' + FOTMOB_BASE + '/' + clean + qs;
    const mem = cache.get(key);
    if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
    const saved = await store.getCover(key).catch(() => null);
-@@ -312,14 +314,21 @@ async function fotmobGet(path, params = {}, ttl = 60_000) {
+@@ -312,14 +315,21 @@ async function fotmobGet(path, params = {}, ttl = 60_000) {
    try {
      if (!inflight.has(key)) {
        inflight.set(key, (async () => {
@@ -1167,7 +1184,7 @@ index 56debe2..55377b0 100644
        })().finally(() => inflight.delete(key)));
      }
      return await inflight.get(key);
-@@ -377,59 +386,83 @@ async function fotmobMatches(date, country) {
+@@ -377,59 +387,102 @@ async function fotmobMatches(date, country) {
  }
  app.get('/api/fotmob/transfers', wrapN(async (req, res) => {
    const page = Math.max(1, Math.min(20, Number(req.query.page) || 1));
@@ -1175,6 +1192,40 @@ index 56debe2..55377b0 100644
 +  res.json(await fotmobGet('top-transfers', {}, 15 * 60_000).catch(() => fotmobGet('transfers', { showTop: true, page }, 15 * 60_000)));
  }));
 +const FM_IMAGES = 'https://images.fotmob.com/image_resources/';
++function parseSuggestions(data) {
++  const out = [], seen = new Set(), plain = (x) => String(x || '').replace(/<[^>]*>/g, '').trim();
++  const add = (hint, p, text) => {
++    if (!p || typeof p !== 'object') return;
++    const m = String(p.id ?? '').match(/^\d+/), name = plain(p.name || text);
++    const tag = (hint + ' ' + (p.type || '')).toLowerCase();
++    const kind = p.isCoach || /coach|manager/.test(tag) ? 'manager' : /team|club/.test(tag) ? 'team' : /squad|player/.test(tag) ? 'player' : '';
++    if (!kind || !m || !name || seen.has(kind + m[0])) return;
++    seen.add(kind + m[0]);
++    out.push({ id: m[0], type: kind, name: name.slice(0, 100), detail: plain(kind === 'team' ? p.leagueName || p.country || '' : p.teamName || (p.team && p.team.name) || '').slice(0, 100),
++      image: FM_IMAGES + (kind === 'team' ? 'logo/teamlogo/' : 'playerimages/') + m[0] + '.png' });
++  };
++  // Shapes seen: { teamSuggest: [{ options: [{ payload }] }], squadMemberSuggest: [...] }, [{ suggestions: [...] }], and { squadMember: [...], team: [...] }.
++  for (const [key, list] of Array.isArray(data) ? [['', data]] : Object.entries(data && typeof data === 'object' ? data : {})) {
++    if (!Array.isArray(list)) continue;
++    for (const g of list) {
++      if (g && Array.isArray(g.options)) g.options.forEach((o) => add(key, o.payload || o, o.text));
++      else if (g && Array.isArray(g.suggestions)) g.suggestions.forEach((x) => add(key, x, ''));
++      else add(key, g, '');
++    }
++  }
++  return out;
++}
++async function fotmobSuggest(term) {
++  const tries = [
++    () => fotmobGet('https://apigw.fotmob.com/searchapi/suggest', { term, lang: 'en' }, 5 * 60_000),
++    () => fotmobGet('search/suggest', { term, lang: 'en' }, 5 * 60_000),
++    () => fotmobGet('searchData', { term }, 5 * 60_000),
++  ];
++  let lastError;
++  for (const t of tries) { try { const r = parseSuggestions(await t()); if (r.length) return r; } catch (e) { lastError = e; console.error('FotMob search attempt failed:', e.message); } }
++  if (lastError) throw lastError;
++  return [];
++}
  app.get('/api/fotmob/search', wrapN(async (req, res) => {
    const term = String(req.query.term || '').trim().replace(/\s+/g, ' ').slice(0, 60);
    if (term.length < 2) return res.json([]);
@@ -1193,22 +1244,8 @@ index 56debe2..55377b0 100644
 -        image: typeof image === 'string' && image.startsWith('https://') ? image.slice(0, 300) : null,
 -      };
 -    }).filter(Boolean).slice(0, 12);
-+  const data = await fotmobGet('search/suggest', { term, lang: 'en' }, 5 * 60_000);
-+  // FotMob answers with groups that each hold their own "suggestions"; older answers listed the suggestions directly.
-+  const items = (Array.isArray(data) ? data : [data]).flatMap((g) => (g && Array.isArray(g.suggestions) ? g.suggestions : g && g.id && g.name ? [g] : []));
-+  const seen = new Set();
-+  const results = items.map((item) => {
-+    const type = String(item.type || '').toLowerCase(), m = String(item.id || '').match(/^\d+/);
-+    const kind = item.isCoach || /coach|manager/.test(type) ? 'manager' : /team|club/.test(type) ? 'team' : /player/.test(type) ? 'player' : '';
-+    if (!kind || !m || !item.name || seen.has(kind + m[0])) return null;
-+    seen.add(kind + m[0]);
-+    return {
-+      id: m[0], type: kind, name: String(item.name).slice(0, 100),
-+      detail: String(kind === 'team' ? item.leagueName || item.country || '' : item.teamName || '').slice(0, 100),
-+      image: FM_IMAGES + (kind === 'team' ? 'logo/teamlogo/' : 'playerimages/') + m[0] + '.png',
-+    };
-+  }).filter(Boolean).slice(0, 12);
-   res.json(results);
+-  res.json(results);
++  res.json((await fotmobSuggest(term)).slice(0, 12));
  }));
  app.get('/api/fotmob/team-of-week', wrapN(async (req, res) => {
 +  const season = fotmobSeason(req.query.season), link = String(req.query.link || '');
@@ -1277,7 +1314,7 @@ index 56debe2..55377b0 100644
    res.json({ player, stats });
  }));
  app.get('/api/fotmob/match/:id/:kind', wrapN(async (req, res) => {
-@@ -725,7 +758,7 @@ app.get('/api/match/:id', wrap(async (req, res) => {
+@@ -725,7 +778,7 @@ app.get('/api/match/:id', wrap(async (req, res) => {
  const FD_KEY = process.env.FOOTBALL_DATA_KEY;
  const FD_BASE = process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4';
  const FD_CODES = { 39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 88: 'DED', 94: 'PPL', 40: 'ELC', 2: 'CL', 71: 'BSA', 1: 'WC', 4: 'EC' };
@@ -1286,7 +1323,7 @@ index 56debe2..55377b0 100644
  
  async function fdFetch(path, ttl) {
    const key = 'fd:' + path;
-@@ -772,6 +805,27 @@ async function afStandings(league, season) {
+@@ -772,6 +825,27 @@ async function afStandings(league, season) {
    }));
    return { competition: lg ? lg.name : '', groups };
  }
@@ -1314,7 +1351,7 @@ index 56debe2..55377b0 100644
  function fotmobStandings(data) {
    const candidates = [
      data && data.table && data.table.all,
-@@ -799,8 +853,9 @@ app.get('/api/standings/:league/:season', wrap(async (req, res) => {
+@@ -799,8 +873,9 @@ app.get('/api/standings/:league/:season', wrap(async (req, res) => {
    if ((!LEAGUES.has(req.params.league) && !fmLeague) || !(season >= yr - 2 && season <= yr + 1)) return res.status(404).json({ error: 'Unknown competition.' });
    if (fmLeague) {
      try {
@@ -1326,7 +1363,7 @@ index 56debe2..55377b0 100644
        if (result) return res.json(result);
      } catch (e) { console.error('FotMob standings unavailable:', e.message); }
    }
-@@ -916,10 +971,11 @@ async function venuePhoto(venueId, note) {
+@@ -916,10 +991,11 @@ async function venuePhoto(venueId, note) {
    const file = vEnt && claimText(vEnt.claims, 'P18');
    if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
    note(`Photo file: ${file}`);
@@ -1334,12 +1371,13 @@ index 56debe2..55377b0 100644
 +  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '1920', formatversion: '2' });
    const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
    if (!info) { note('Commons has no such file.'); return null; }
-   if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
+-  if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
++  if (!/^image\/(jpeg|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
 +  if ((info.width || 0) < 1000) { note('Rejected: the photo is too small to look sharp.'); return null; }
    const meta = info.extmetadata || {};
    const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
    note(`Licence: ${license || '(none given)'}`);
-@@ -929,7 +985,7 @@ async function venuePhoto(venueId, note) {
+@@ -929,7 +1005,7 @@ async function venuePhoto(venueId, note) {
    let image = onCommons(info.thumburl) || onCommons(info.url);
    if (!image) {
      note(`Commons sent an unexpected image address (thumburl=${String(info.thumburl).slice(0, 120)} | url=${String(info.url).slice(0, 120)}). Building the standard address instead.`);
@@ -1348,47 +1386,89 @@ index 56debe2..55377b0 100644
    }
    if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
    const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
-@@ -1002,20 +1058,39 @@ function coverTarget(title, category) {
+@@ -1002,20 +1078,79 @@ function coverTarget(title, category) {
    return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
  }
  
++// A free-licensed, sharp, landscape Commons photo from a search result (JPEG or WebP only, so logos, maps and transparent PNGs never get in).
++function commonsCandidate(p, minWidth) {
++  const info = p.imageinfo && p.imageinfo[0];
++  if (!info || !/^image\/(jpeg|webp)$/.test(info.mime || '') || (info.width || 0) < minWidth || info.width < (info.height || 0) * 1.2) return null;
++  const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
++  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) return null;
++  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
++  const image = onCommons(info.thumburl) || onCommons(info.url);
++  if (!image) return null;
++  const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/' + encodeURI(String(p.title).replace(/ /g, '_'));
++  return { image, credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
++}
++const commonsSearch = async (q, limit) => {
++  const r = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: q, gsrnamespace: '6', gsrlimit: String(limit), prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
++  return ((r.query && r.query.pages) || []).sort((x, y) => x.index - y.index);
++};
 +// Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
 +async function playerPhoto(name) {
-+  const q = await wikiGet(COMMONS_API, { action: 'query', generator: 'search', gsrsearch: `${name} player`, gsrnamespace: '6', gsrlimit: '10', prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
-+  const pages = ((q.query && q.query.pages) || []).sort((a, b) => a.index - b.index);
-+  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
-+  for (const p of pages) {
-+    const info = p.imageinfo && p.imageinfo[0];
-+    if (!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || (info.width || 0) < 1200 || info.width < (info.height || 0) * 1.2) continue;
-+    const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
-+    if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) continue;
-+    const image = onCommons(info.thumburl) || onCommons(info.url);
-+    if (!image) continue;
-+    const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/' + encodeURI(String(p.title).replace(/ /g, '_'));
-+    return { image, kind: 'player', venue: '', team: name.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
++  for (const p of await commonsSearch(`${name} player`, 10)) {
++    const c = commonsCandidate(p, 1200);
++    if (c) return { ...c, kind: 'player', venue: '', team: name.slice(0, 80) };
 +  }
 +  return null;
++}
++// Last fallback for any sport (hockey, basketball, tennis, cricket...): a photo of the sport itself. The list is saved per sport and each title picks one by a fixed number, so streams do not all share one picture.
++const SPORT_QUERIES = [
++  [/\b(nhl|ice hockey|hockey|flyers|penguins|bruins|canadiens|maple leafs|sabres|kraken|red wings|blackhawks|oilers|canucks)\b/i, 'ice hockey game arena'],
++  [/\b(nba|wnba|basketball|euroleague|lakers|celtics|warriors|knicks|bulls|ncaab)\b/i, 'basketball game arena'],
++  [/\b(nfl|american football|ncaaf|super bowl)\b/i, 'American football game stadium'],
++  [/\b(mlb|baseball)\b/i, 'baseball game stadium'],
++  [/\b(tennis|atp|wta|wimbledon|roland garros|us open|australian open)\b/i, 'tennis match court'],
++  [/\b(cricket|ipl|test match|t20|odi|bbl)\b/i, 'cricket match stadium'],
++  [/\b(rugby|six nations|super rugby)\b/i, 'rugby union match'],
++  [/\b(ufc|mma|bellator|pfl)\b/i, 'mixed martial arts cage fight'],
++  [/\b(boxing)\b/i, 'boxing match ring'],
++  [/\b(formula 1|formula one|f1|grand prix)\b/i, 'Formula One race car'],
++  [/\b(motogp|moto gp)\b/i, 'MotoGP motorcycle race'],
++  [/\b(nascar|indycar)\b/i, 'NASCAR race'],
++  [/\b(golf|pga|masters)\b/i, 'golf tournament'],
++  [/\b(volleyball)\b/i, 'volleyball match'],
++  [/\b(handball)\b/i, 'handball match'],
++  [/\b(cycling|tour de france)\b/i, 'road cycling race'],
++];
++const sportQuery = (title, category) => (SPORT_QUERIES.find(([re]) => re.test(`${title} ${category || ''}`)) || [null, 'football match stadium'])[1];
++const hashOf = (t) => [...String(t)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
++async function sportPhoto(query, seed) {
++  const key = 'sp:' + query;
++  let saved = await store.getCover(key).catch(() => null);
++  if (!saved || !Array.isArray(saved.list) || Date.now() - (saved.at || 0) > 7 * 864e5) {
++    let pages = await commonsSearch(`${query} filemime:jpeg filew:>1600 fileh:>900`, 30);
++    if (pages.length < 4) pages = await commonsSearch(query, 30);
++    saved = { list: pages.map((p) => commonsCandidate(p, 1600)).filter(Boolean).slice(0, 12), at: Date.now() };
++    await store.setCover(key, saved);
++  }
++  return saved.list.length ? { ...saved.list[seed % saved.list.length], kind: 'sport', venue: '', team: '' } : null;
 +}
 +
  app.get('/api/cover/:id', wrap(async (req, res) => {
    const none = () => res.json({ image: null });
 -  const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
+-  const target = link ? coverTarget(link.title, link.category) : null;
+-  if (!target) return none();
 +  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
-   const target = link ? coverTarget(link.title, link.category) : null;
-   if (!target) return none();
++  if (!link) return none();
++  const target = coverTarget(link.title, link.category), query = sportQuery(link.title, link.category), seed = hashOf(link.title);
++  if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
    const key = target.key;
    let hit = await store.getCover(key);
    if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
 -  if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
-+  if (hit && hit.v !== 5) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
++  if (hit && hit.v !== 6) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
 +  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
    if (!hit) {
      let found;
 -    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
-+    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
++    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); if (!found) found = await sportPhoto(query, seed); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
      hit = found || { image: null };
 -    hit.at = Date.now(); hit.v = 3;
-+    hit.at = Date.now(); hit.v = 5;
++    hit.at = Date.now(); hit.v = 6;
      await store.setCover(key, hit); // remembered, so each team is looked up only once
    }
    res.set('Cache-Control', 'public, max-age=86400');
