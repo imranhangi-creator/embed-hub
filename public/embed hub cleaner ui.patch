@@ -1,5 +1,5 @@
 diff --git a/public/index.html b/public/index.html
-index 14452a8..8b650b0 100644
+index 14452a8..0637b1a 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,16 +34,9 @@
@@ -240,9 +240,9 @@ index 14452a8..8b650b0 100644
 -  @media (max-width:900px) { .workspace { grid-template-columns:48px minmax(0,1fr); } .hub-rail { position:static; grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } .hub-rail .rail-feature { grid-column:1/-1; } }
 -  @media (max-width:680px) { .workspace { grid-template-columns:1fr; padding-top:.6rem; } .tool-rail { position:static; grid-row:1; display:flex; justify-content:center; width:max-content; max-width:100%; margin:0 auto; } .hub-main { grid-row:2; } .hub-rail { grid-column:1; grid-row:3; grid-template-columns:1fr; } .hub-rail .rail-feature { grid-column:auto; } .workspace-head { align-items:flex-start; flex-direction:column; } .workspace-tools { width:100%; } .workspace-tools .stats { display:flex; } .workspace-tools .search { width:100%; max-width:none; } .spatial-stage { padding:.45rem; border-radius:18px; } .spatial-stage .spot { border-radius:13px; } .stage-empty { min-height:220px; } .navmeta { display:none; } }
 +  /* ===== Photos: stadium, else player, else a coloured tile ===== */
-+  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 70% 42%), hsl(calc(var(--h) + 50) 75% 20%)) center / cover; }
-+  .ph.player { background-position: center 20%; } .ph.has .emo { display: none; } .ph.dim { filter: brightness(1.45) contrast(1.05); }
-+  .emo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; opacity: .85; }
++  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
++  .mc .ph.has, .dcard .ph.has { animation: fade .45s ease both; }
++  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); }
 +
 +  /* ===== Featured hero ===== */
 +  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
@@ -573,7 +573,7 @@ index 14452a8..8b650b0 100644
 +  // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured tile.
 +  const covers = {}, asked = new Set(); let coverBusy = false;
 +  const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
-+  function photo(l, w = 960, done) { const n = el('div', { className: 'ph' }, el('span', { className: 'emo', textContent: EMOJI[sportOf(l)] || '🏟️' })); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l, done); return n; }
++  function photo(l, w = 960, done) { const n = el('div', { className: 'ph' }); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l, done); return n; }
 +  // A photo is only used once it has really loaded and is not close to black. Otherwise the coloured tile with the sport emoji stays, never an empty black card.
 +  const probe = (url, cors) => new Promise((done) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
 +  const brightness = (im) => { try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; return t / 256; } catch (e) { return null; } };
