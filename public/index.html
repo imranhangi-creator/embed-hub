@@ -113,13 +113,13 @@
 
   /* ===== Photos: stadium, else player, else a coloured tile ===== */
   .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 70% 42%), hsl(calc(var(--h) + 50) 75% 20%)) center / cover; }
-  .ph.player { background-position: center 20%; } .ph.has .emo { display: none; }
+  .ph.player { background-position: center 20%; } .ph.has .emo { display: none; } .ph.dim { filter: brightness(1.45) contrast(1.05); }
   .emo { position: absolute; inset: 0; display: grid; place-items: center; font-size: 3rem; opacity: .85; }
 
   /* ===== Featured hero ===== */
   .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
   .hero .ph { animation: fade .7s ease both, kb 14s ease-out forwards; }
-  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.78), rgba(0,0,0,.08) 75%), linear-gradient(to top, rgba(0,0,0,.55), transparent 45%); }
+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 70%), linear-gradient(to top, rgba(0,0,0,.5), transparent 45%); }
   .hinfo { position: relative; z-index: 1; display: grid; justify-items: start; gap: .5rem; max-width: 36rem; padding: 2rem; }
   .hinfo h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 3.2rem); line-height: 1.1; letter-spacing: -.03em; } .hinfo p { margin: 0; opacity: .85; }
   .badge { padding: .2rem .55rem; color: #fff; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.8); border-radius: 6px; }
@@ -149,9 +149,9 @@
   .track::-webkit-scrollbar { display: none; }
   .arr { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -28px; color: #111; background: #fff; border: 0; border-radius: 50%; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; }
   .arr.prev { left: -12px; } .arr.next { right: -12px; }
-  .mc { position: relative; flex: none; width: 310px; height: 176px; padding: 0; overflow: hidden; color: #fff; text-align: left; font: inherit; background: #111; border: 0; border-radius: 16px; cursor: pointer; scroll-snap-align: start; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 40ms); transition: transform .2s; }
+  .mc { position: relative; flex: none; width: 310px; height: 176px; padding: 0; overflow: hidden; color: #fff; text-align: left; font: inherit; background: var(--surface2); border: 0; border-radius: 16px; cursor: pointer; scroll-snap-align: start; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 40ms); transition: transform .2s; }
   #grid.noanim .mc { animation: none; } .mc:hover { transform: translateY(-3px); } .mc .ph { transition: transform .35s; } .mc:hover .ph { transform: scale(1.05); }
-  .mc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.85), rgba(0,0,0,.3) 60%, rgba(0,0,0,.5)); }
+  .mc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.82), rgba(0,0,0,0) 65%); }
   .mc.ended .ph { filter: grayscale(.7); }
   .mc > :not(.ph) { position: absolute; z-index: 1; }
   .when { top: 0; left: 0; padding: .45rem .8rem; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.85); border-radius: 0 0 14px 0; } .when.live { background: #e53935; }
@@ -341,12 +341,28 @@
   // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured tile.
   const covers = {}, asked = new Set(); let coverBusy = false;
   const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
-  function photo(l, w = 960) { const n = el('div', { className: 'ph' }, el('span', { className: 'emo', textContent: EMOJI[sportOf(l)] || '🏟️' })); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l); return n; }
-  function setPhoto(n, l) {
-    const c = covers[l.id], url = c ? sized(c.image, n.dataset.w) : l.poster;
-    if (!url) return;
-    n.style.backgroundImage = 'url("' + url + '")'; n.classList.add('has'); n.classList.toggle('player', !!(c && c.kind === 'player'));
-    n.title = c && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
+  function photo(l, w = 960, done) { const n = el('div', { className: 'ph' }, el('span', { className: 'emo', textContent: EMOJI[sportOf(l)] || '🏟️' })); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l, done); return n; }
+  // A photo is only used once it has really loaded and is not close to black. Otherwise the coloured tile with the sport emoji stays, never an empty black card.
+  const probe = (url, cors) => new Promise((done) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
+  const brightness = (im) => { try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; return t / 256; } catch (e) { return null; } };
+  async function loadable(urls) {
+    for (const u of urls) {
+      const im = (await probe(u, true)) || (await probe(u, false));
+      if (!im || im.naturalWidth < 300) continue;
+      const b = brightness(im); // null when the browser does not let us read the pixels
+      if (b !== null && b < 14) continue;
+      return { url: u, dim: b !== null && b < 60 };
+    }
+    return null;
+  }
+  async function setPhoto(n, l, done) {
+    const c = covers[l.id], seq = n._seq = (n._seq || 0) + 1;
+    const ok = await loadable([...new Set([c && sized(c.image, n.dataset.w), c && c.image, l.poster].filter(Boolean))]);
+    if (!ok || seq !== n._seq) return;
+    const own = !!c && ok.url !== l.poster;
+    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim); n.classList.toggle('player', own && c.kind === 'player');
+    n.title = own && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
+    if (done) done(own ? c.credit : null);
   }
   async function loadCovers() {
     if (coverBusy) return; coverBusy = true;
@@ -373,11 +389,11 @@
     heroIdx %= heroItems.length;
     const { l, st } = heroItems[heroIdx], c = covers[l.id];
     const watch = el('button', { className: 'watch', type: 'button', innerHTML: PLAY(18) + (st.kind === 'live' ? 'Watch Live' : 'Watch') }); watch.onclick = () => play(l);
-    box.replaceChildren(photo(l, 1920),
+    const ph = photo(l, 1920, (cr) => { if (cr && box.contains(ph)) box.append(el('span', { className: 'hcredit', textContent: 'Photo: ' + cr.author + ' (' + cr.license + ')' })); });
+    box.replaceChildren(ph,
       el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
         el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) + (st.kind === 'live' && l.viewers ? ' · ' + l.viewers.toLocaleString() + ' watching' : '') }), watch),
-      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })),
-      ...(c && c.credit ? [el('span', { className: 'hcredit', textContent: 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' })] : []));
+      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })));
   }
   let touchX = null; // swipe the hero to change the featured match
   $('hero').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
