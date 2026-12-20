@@ -240,6 +240,10 @@
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="top"><div class="wrap">
