@@ -114,7 +114,7 @@
   /* ===== Photos: stadium, else player, else a coloured tile ===== */
   .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
   .mc .ph.has, .dcard .ph.has { animation: fade .45s ease both; }
-  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); }
+  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); } .ph.logo { background-size: contain; background-repeat: no-repeat; background-position: center; }
 
   /* ===== Featured hero ===== */
   .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
@@ -348,19 +348,21 @@
   async function loadable(urls) {
     for (const u of urls) {
       const im = (await probe(u, true)) || (await probe(u, false));
-      if (!im || im.naturalWidth < 300) continue;
+      if (!im || im.naturalWidth < 100) continue;
       const b = brightness(im); // null when the browser does not let us read the pixels
       if (b !== null && b < 14) continue;
-      return { url: u, dim: b !== null && b < 60 };
+      return { url: u, dim: b !== null && b < 60, logo: im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15 };
     }
     return null;
   }
   async function setPhoto(n, l, done) {
     const c = covers[l.id], seq = n._seq = (n._seq || 0) + 1;
-    const ok = await loadable([...new Set([c && sized(c.image, n.dataset.w), c && c.image, l.poster].filter(Boolean))]);
+    const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
+    // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
+    const ok = await loadable([...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))]);
     if (!ok || seq !== n._seq) return;
     const own = !!c && ok.url !== l.poster;
-    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim); n.classList.toggle('player', own && c.kind === 'player');
+    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim && own); n.classList.toggle('logo', !own && ok.logo); n.classList.toggle('player', own && c.kind === 'player');
     n.title = own && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
     if (done) done(own ? c.credit : null);
   }
@@ -371,7 +373,7 @@
       while (queue.length) {
         const l = queue.shift(); asked.add(l.id);
         try {
-          const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id))).json();
+          const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id) + '?sport=' + sportKey(l))).json();
           if (!d.image || !/^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) continue;
           covers[l.id] = d;
           document.querySelectorAll('.ph[data-id="' + CSS.escape(l.id) + '"]').forEach((n) => setPhoto(n, l));
