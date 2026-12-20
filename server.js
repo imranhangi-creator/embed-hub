@@ -1169,25 +1169,21 @@ async function playerPhoto(name) {
   return null;
 }
 // Last fallback for any sport (hockey, basketball, tennis, cricket...): a photo of the sport itself. The list is saved per sport and each title picks one by a fixed number, so streams do not all share one picture.
-const SPORT_QUERIES = [
-  [/\b(nhl|ice hockey|hockey|flyers|penguins|bruins|canadiens|maple leafs|sabres|kraken|red wings|blackhawks|oilers|canucks)\b/i, 'ice hockey game arena'],
-  [/\b(nba|wnba|basketball|euroleague|lakers|celtics|warriors|knicks|bulls|ncaab)\b/i, 'basketball game arena'],
-  [/\b(nfl|american football|ncaaf|super bowl)\b/i, 'American football game stadium'],
-  [/\b(mlb|baseball)\b/i, 'baseball game stadium'],
-  [/\b(tennis|atp|wta|wimbledon|roland garros|us open|australian open)\b/i, 'tennis match court'],
-  [/\b(cricket|ipl|test match|t20|odi|bbl)\b/i, 'cricket match stadium'],
-  [/\b(rugby|six nations|super rugby)\b/i, 'rugby union match'],
-  [/\b(ufc|mma|bellator|pfl)\b/i, 'mixed martial arts cage fight'],
-  [/\b(boxing)\b/i, 'boxing match ring'],
-  [/\b(formula 1|formula one|f1|grand prix)\b/i, 'Formula One race car'],
-  [/\b(motogp|moto gp)\b/i, 'MotoGP motorcycle race'],
-  [/\b(nascar|indycar)\b/i, 'NASCAR race'],
-  [/\b(golf|pga|masters)\b/i, 'golf tournament'],
-  [/\b(volleyball)\b/i, 'volleyball match'],
-  [/\b(handball)\b/i, 'handball match'],
-  [/\b(cycling|tour de france)\b/i, 'road cycling race'],
+// Right picture for the right sport: the page tells us each stream's sport, and anything that is not football only ever gets a photo of its own sport.
+const SPORT_KEYS = new Set(['soccer', 'basketball', 'tennis', 'rugby', 'cricket', 'nfl', 'baseball', 'hockey', 'motor', 'combat', 'volleyball', 'golf', 'cycling', 'athletics', 'other']);
+const SPORT_PHOTO = { hockey: 'ice hockey game arena', basketball: 'basketball game arena', nfl: 'American football game stadium', baseball: 'baseball game stadium', tennis: 'tennis match court',
+  cricket: 'cricket match stadium', rugby: 'rugby union match', volleyball: 'volleyball match', golf: 'golf tournament', cycling: 'road cycling race', athletics: 'athletics track stadium' };
+const TITLE_PHOTO = [ // picks the picture from the title: for sports without a section of their own, and for fights and races
+  [/\b(darts|pdc|bdo)\b/i, 'darts tournament player'], [/\bsnooker\b/i, 'snooker match'], [/\b(aew|wwe|nxt|tna|wrestling|wrestlemania|smackdown)\b/i, 'professional wrestling ring'],
+  [/\b(table tennis|ping pong)\b/i, 'table tennis match'], [/\bbadminton\b/i, 'badminton match'], [/\bhandball\b/i, 'handball match'],
+  [/\bboxing\b/i, 'boxing match ring'], [/\b(ufc|mma|bellator|pfl)\b/i, 'mixed martial arts cage fight'],
+  [/\b(motogp|moto gp)\b/i, 'MotoGP motorcycle race'], [/\b(nascar|indycar)\b/i, 'NASCAR race'], [/\b(rally|wrc)\b/i, 'rally car race'], [/\b(formula 1|formula one|f1|grand prix)\b/i, 'Formula One race car'],
 ];
-const sportQuery = (title, category) => (SPORT_QUERIES.find(([re]) => re.test(`${title} ${category || ''}`)) || [null, 'football match stadium'])[1];
+function sportPhotoQuery(sport, title, category) {
+  const byTitle = ['combat', 'motor', 'other'].includes(sport) && TITLE_PHOTO.find(([re]) => re.test(`${title} ${category || ''}`));
+  if (byTitle) return byTitle[1];
+  return sport === 'combat' ? 'mixed martial arts cage fight' : sport === 'motor' ? 'motorsport race car' : SPORT_PHOTO[sport] || null; // null: use the stream's own DAMITV cover
+}
 const hashOf = (t) => [...String(t)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
 async function sportPhoto(query, seed) {
   const key = 'sp:' + query;
@@ -1205,7 +1201,13 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
   if (!link) return none();
-  const target = coverTarget(link.title, link.category), query = sportQuery(link.title, link.category), seed = hashOf(link.title);
+  const sport = SPORT_KEYS.has(String(req.query.sport)) ? String(req.query.sport) : 'other', seed = hashOf(link.title);
+  if (sport !== 'soccer') { // never a football stadium for another sport
+    const q = sportPhotoQuery(sport, link.title, link.category);
+    if (!q) return none();
+    try { const g = await sportPhoto(q, seed); res.set('Cache-Control', 'public, max-age=86400'); return res.json(g || { image: null }); } catch (e) { console.error(e.message); return none(); }
+  }
+  const target = coverTarget(link.title, link.category), query = 'football match stadium';
   if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
   const key = target.key;
   let hit = await store.getCover(key);
