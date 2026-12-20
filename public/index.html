@@ -175,6 +175,24 @@
   .dcard { display: grid; align-content: space-between; gap: .8rem; min-height: 128px; padding: .9rem; color: #fff; text-align: left; font: inherit; background: linear-gradient(135deg, hsl(var(--h) 75% 42%), hsl(calc(var(--h) + 40) 70% 24%)); border: 0; border-radius: 16px; cursor: pointer; }
   .dcard b { display: block; font-size: .98rem; line-height: 1.2; } .dcard small { opacity: .8; font-size: .74rem; }
 
+  /* ===== Favourite teams and notifications ===== */
+  .bell { position: relative; display: grid; flex: none; place-items: center; width: 40px; height: 40px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
+  .bell.on::after { content: ""; position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; background: #e53935; border-radius: 50%; }
+  .favdlg { width: min(640px, calc(100vw - 24px)); max-height: min(88vh, 740px); padding: 0; overflow: hidden; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+  .favdlg[open] { display: flex; flex-direction: column; } .favdlg::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
+  .fav-head { padding: 1.3rem 1.4rem .5rem; } .fav-head h2 { margin: 0; font-size: 1.3rem; } .fav-head p { margin: .3rem 0 0; color: var(--muted); font-size: .9rem; }
+  .fav-search { margin: .5rem 1.4rem .7rem; padding: .65rem 1rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+  .fav-search:focus { outline: none; border-color: var(--accent); }
+  .fav-body { display: grid; flex: 1; align-content: start; gap: 1rem; min-height: 120px; padding: 0 1.4rem .6rem; overflow-y: auto; }
+  .fav-body h3 { margin: 0 0 .5rem; color: var(--muted); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; }
+  .fchips { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .fchip { padding: .45rem .9rem; font: inherit; font-size: .88rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+  .fchip[aria-pressed="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
+  .fav-foot { display: grid; gap: .6rem; padding: .9rem 1.4rem 1.2rem; border-top: 1px solid var(--line); }
+  .fav-status { margin: 0; min-height: 1.2em; color: var(--muted); font-size: .85rem; } .fav-status.ok { color: #3ecf8e; } .fav-status.warn { color: #f0a53a; }
+  .fav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .fav-actions .grow { flex: 1; color: var(--muted); font-size: .82rem; }
+  .fpri, .fsec { padding: .65rem 1.3rem; font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; }
+  .fpri { color: var(--bg); background: var(--text); border: 0; } .fsec { color: var(--text); background: none; border: 1px solid var(--line); } .fpri:disabled { opacity: .6; }
   @media (hover: none) { .arr { display: none; } }
   .bnav { display: none; }
   @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .side { display: none; } .dmo { grid-template-columns: 1fr; } }
@@ -195,6 +213,10 @@
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/app.css">
 <script src="/app.js" defer></script>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0b0c10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <header class="top">
@@ -202,6 +224,7 @@
     <div class="brand"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></div>
     <nav class="nav" aria-label="Main"><button class="pn" type="button" data-view="home">Home</button><button class="pn" type="button" data-view="live">Live</button><button class="pn" type="button" data-view="up">Upcoming</button><button class="pn" type="button" data-view="sports">Sports</button></nav>
     <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search teams or competitions" aria-label="Search streams"></div>
+    <button class="bell" id="bell" type="button" aria-label="Favourite teams and notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
   </div>
 </header>
 
@@ -231,6 +254,7 @@
 
 <footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
 
+<script src="/shared.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const grid = $('grid'), player = $('player'), frame = $('frame');
@@ -453,6 +477,119 @@
     return el('section', { className: 'dmo' }, el('div', {}, el('h3', { textContent: "Don't miss out" }), el('p', { textContent: 'Matches live right now.' }), all), el('div', { className: 'dcards' }, ...cards));
   }
 
+  // ----- Favourite teams and match notifications -----
+  const Fav = window.EHShared || { norm: (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), teamsOf: () => [], favMatches: () => false };
+  const FAV_KEY = 'eh_favs', DONE_KEY = 'eh_onboarded', PUSH_KEY = 'eh_push', VAPID_KEY = 'eh_vapid';
+  const mem = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let favs = (() => { try { return JSON.parse(mem.get(FAV_KEY) || '[]').filter((f) => f && f.k && f.n); } catch (e) { return []; } })();
+  const isFav = (l) => favs.some((f) => Fav.favMatches(f, l));
+  const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const onIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const IOS_HINT = 'On iPhone and iPad, notifications only work from the app icon: tap Share, then “Add to Home Screen”, and open the site from there.';
+  const pushOn = () => pushOK && Notification.permission === 'granted' && mem.get(PUSH_KEY) === '1';
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const updateBell = () => $('bell').classList.toggle('on', pushOn() && favs.length > 0);
+  $('bell').onclick = () => openFavs(false);
+
+  const keyBytes = (s) => { const raw = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
+  async function subscribePush() {
+    const reg = await navigator.serviceWorker.ready;
+    const kr = await fetch('/api/push/key');
+    if (!kr.ok) throw new Error(String(kr.status));
+    const { key } = await kr.json();
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && mem.get(VAPID_KEY) !== key) { await sub.unsubscribe(); sub = null; } // the server's key changed, so subscribe again
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+    mem.set(VAPID_KEY, key);
+    const r = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), favs }) });
+    if (!r.ok) throw new Error(String(r.status));
+  }
+  const syncPush = () => { if (pushOn()) subscribePush().catch(() => {}); };
+  async function enableNotifications() {
+    if (onIOS && !standalone) return { ok: false, msg: IOS_HINT };
+    if (!pushOK) return { ok: false, msg: 'This browser cannot show notifications. Your favourites are still highlighted on the page.' };
+    if (Notification.permission === 'denied') return { ok: false, msg: 'Notifications are blocked for this site. Allow them in your browser settings, then save again.' };
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm !== 'granted') return { ok: false, msg: 'Notifications were not allowed, so your favourites are only highlighted on the page.' };
+    try { await subscribePush(); mem.set(PUSH_KEY, '1'); return { ok: true, msg: 'All set. You will get a notification when your teams start and finish.' }; }
+    catch (e) { return { ok: false, msg: e.message === '503' ? 'Notifications are not set up on this server yet.' : 'Could not turn notifications on. Please try again.' }; }
+  }
+  async function disableNotifications() {
+    try {
+      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+      if (sub) { await fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+    } catch (e) {}
+    mem.set(PUSH_KEY, '0');
+  }
+
+  // Everything a visitor can pick, taken from the streams on the site right now: both sides of each match, or the competition for races, fights and tournaments.
+  function favPool(chosen) {
+    const m = new Map();
+    links.forEach((l) => {
+      const hot = { live: 3, up: 2 }[stateOf(l).kind] || 1, sides = Fav.teamsOf(l.title);
+      (sides.length === 2 ? sides : [sectionOf(l)]).forEach((n) => {
+        const k = Fav.norm(n); if (k.length < 2) return;
+        const e = m.get(k) || { n, k, s: sportKey(l), hot: 0 }; e.hot += hot; m.set(k, e);
+      });
+    });
+    chosen.forEach((c) => { if (!m.has(c.k)) m.set(c.k, { n: c.n, k: c.k, s: c.s || 'other', hot: 0 }); });
+    return [...m.values()];
+  }
+  function openFavs(first) {
+    const dlg = el('dialog', { className: 'favdlg' }), body = el('div', { className: 'fav-body' });
+    const status = el('p', { className: 'fav-status', role: 'status', textContent: onIOS && !standalone ? IOS_HINT : '' });
+    const search = el('input', { type: 'search', className: 'fav-search', placeholder: 'Search teams, players or competitions' }); search.setAttribute('aria-label', 'Search');
+    const count = el('span', { className: 'grow' });
+    let chosen = favs.map((f) => ({ ...f })), term = '', all = false;
+    const toggle = (x) => { const i = chosen.findIndex((c) => c.k === x.k); if (i >= 0) chosen.splice(i, 1); else chosen.push({ n: x.n, k: x.k, s: x.s }); draw(); };
+    const chip = (x) => { const b = el('button', { className: 'fchip', type: 'button', textContent: x.n }); b.setAttribute('aria-pressed', String(chosen.some((c) => c.k === x.k))); b.onclick = () => toggle(x); return b; };
+    function draw() {
+      const q = Fav.norm(term), items = favPool(chosen).filter((x) => !q || x.k.includes(q)), by = new Map();
+      items.forEach((x) => { if (!by.has(x.s)) by.set(x.s, []); by.get(x.s).push(x); });
+      const secs = [...by].sort((a, b) => b[1].reduce((t, x) => t + x.hot, 0) - a[1].reduce((t, x) => t + x.hot, 0)).map(([s, xs]) => {
+        xs.sort((a, b) => b.hot - a.hot || a.n.localeCompare(b.n));
+        const cap = q || all ? xs.length : 24, more = el('button', { className: 'fchip', type: 'button', textContent: 'Show all ' + xs.length }); more.onclick = () => { all = true; draw(); };
+        return el('section', {}, el('h3', { textContent: SPORT_NAME[s] || 'Other' }), el('div', { className: 'fchips' }, ...xs.slice(0, cap).map(chip), ...(xs.length > cap ? [more] : [])));
+      });
+      const add = el('button', { className: 'fchip', type: 'button', textContent: 'Add “' + term.trim() + '”' });
+      add.onclick = () => { const n = term.trim(); chosen.push({ n, k: Fav.norm(n), s: 'other' }); term = ''; search.value = ''; draw(); };
+      body.replaceChildren(...(chosen.length && !q ? [el('section', {}, el('h3', { textContent: 'Your favourites' }), el('div', { className: 'fchips' }, ...chosen.map((c) => chip(c))))] : []), ...secs,
+        ...(term.trim().length >= 3 && Fav.norm(term).length >= 2 && !chosen.some((c) => c.k === Fav.norm(term)) ? [el('div', { className: 'fchips' }, add)] : []));
+      count.textContent = chosen.length ? chosen.length + ' selected' : 'Nothing selected yet';
+    }
+    search.oninput = () => { term = search.value; draw(); };
+    const save = el('button', { className: 'fpri', type: 'button', textContent: first ? 'Save and turn on notifications' : pushOn() ? 'Save' : 'Save and turn on notifications' });
+    const skip = el('button', { className: 'fsec', type: 'button', textContent: first ? 'Skip for now' : 'Close' }); skip.onclick = () => dlg.close();
+    save.onclick = async () => {
+      favs = chosen; mem.set(FAV_KEY, JSON.stringify(favs)); mem.set(DONE_KEY, '1');
+      save.disabled = true; status.className = 'fav-status'; status.textContent = 'Saving…';
+      const r = !favs.length ? { ok: false, msg: 'Pick at least one favourite to get notifications.' } : await enableNotifications();
+      if (r.ok) syncPush();
+      status.className = 'fav-status ' + (r.ok ? 'ok' : 'warn'); status.textContent = r.msg;
+      save.disabled = false; if (r.ok) { save.textContent = 'Done'; save.onclick = () => dlg.close(); }
+      updateBell(); renderGrid();
+    };
+    const off = el('button', { className: 'fsec', type: 'button', textContent: 'Turn off notifications' });
+    off.onclick = async () => { await disableNotifications(); status.className = 'fav-status'; status.textContent = 'Notifications are off on this device.'; off.hidden = true; updateBell(); };
+    off.hidden = !pushOn();
+    dlg.append(el('div', { className: 'fav-head' }, el('h2', { textContent: first ? 'Choose your favourites' : 'Your favourites' }),
+      el('p', { textContent: 'Get a notification when their matches start and finish. Works for every sport.' })), search, body,
+      el('div', { className: 'fav-foot' }, status, el('div', { className: 'fav-actions' }, count, off, skip, save)));
+    dlg.addEventListener('close', () => { mem.set(DONE_KEY, '1'); dlg.remove(); });
+    document.body.append(dlg); draw(); dlg.showModal();
+  }
+  function askFirst() { // first visit only, once the welcome screen has gone
+    if (mem.get(DONE_KEY)) return;
+    if (document.documentElement.classList.contains('splashing') || document.querySelector('dialog[open]')) return void setTimeout(askFirst, 800);
+    openFavs(true);
+  }
+  function openFromLink() { // a tapped notification opens the match
+    const id = new URLSearchParams(location.search).get('watch'), l = id && links.find((x) => x.id === id);
+    if (id) history.replaceState(null, '', location.pathname);
+    if (l) play(l);
+  }
+
   function renderGrid() {
     const q = query.trim().toLowerCase();
     const all = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) })).sort(byState);
@@ -470,7 +607,7 @@
     const items = all.filter((x) => (sport === 'All' || sportKey(x.l) === sport) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
     const live = items.filter((x) => x.st.kind === 'live').sort((a, b) => (b.l.viewers || 0) - (a.l.viewers || 0));
     const up = items.filter((x) => x.st.kind === 'up').sort((a, b) => a.st.start - b.st.start);
-    heroItems = [...live, ...up].slice(0, 5);
+    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].slice(0, 5); // matches of your teams come first
     renderHero();
 
     let out;
@@ -485,7 +622,10 @@
         ...(live.length ? [dontMiss(live.slice(0, 3))] : [])];
     } else if (view === 'live') out = live.length ? sportRows(live) : [empty('No streams are live right now.')];
     else if (view === 'up') out = up.length ? sportRows(up) : [empty('No upcoming streams listed.')];
-    else out = live.length || up.length ? [...(live.length ? [strip('Live Now', live, { live: true, go: () => setView('live') })] : []), ...sportRows(up)] : [empty('Nothing live or upcoming right now. Open Sports to browse everything.')];
+    else {
+      const mine = [...live, ...up].filter((x) => isFav(x.l));
+      out = live.length || up.length ? [...(mine.length ? [strip('Your teams', mine, { live: mine.some((x) => x.st.kind === 'live') })] : []), ...(live.length ? [strip('Live Now', live, { live: true, go: () => setView('live') })] : []), ...sportRows(up)] : [empty('Nothing live or upcoming right now. Open Sports to browse everything.')];
+    }
     grid.replaceChildren(...out);
   }
 
@@ -573,7 +713,7 @@
     $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
     document.title = siteName;
     await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
-    renderGrid(); loadCovers(); signalReady();
+    renderGrid(); loadCovers(); signalReady(); syncPush(); updateBell(); openFromLink(); setTimeout(askFirst, 1200);
     grid.classList.add('noanim');
     setInterval(() => { if (heroItems.length > 1 && !document.hidden && !$('hero').hidden) { heroIdx++; renderHero(); } }, 8000);
     // keep times and LIVE tags fresh without reloading the page
