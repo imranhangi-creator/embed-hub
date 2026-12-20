@@ -1,5 +1,5 @@
 diff --git a/public/index.html b/public/index.html
-index 14452a8..0637b1a 100644
+index 14452a8..1247859 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,16 +34,9 @@
@@ -242,7 +242,7 @@ index 14452a8..0637b1a 100644
 +  /* ===== Photos: stadium, else player, else a coloured tile ===== */
 +  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
 +  .mc .ph.has, .dcard .ph.has { animation: fade .45s ease both; }
-+  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); }
++  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); } .ph.logo { background-size: contain; background-repeat: no-repeat; background-position: center; }
 +
 +  /* ===== Featured hero ===== */
 +  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
@@ -512,7 +512,7 @@ index 14452a8..0637b1a 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,133 +316,175 @@
+@@ -475,133 +316,177 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -580,19 +580,21 @@ index 14452a8..0637b1a 100644
 +  async function loadable(urls) {
 +    for (const u of urls) {
 +      const im = (await probe(u, true)) || (await probe(u, false));
-+      if (!im || im.naturalWidth < 300) continue;
++      if (!im || im.naturalWidth < 100) continue;
 +      const b = brightness(im); // null when the browser does not let us read the pixels
 +      if (b !== null && b < 14) continue;
-+      return { url: u, dim: b !== null && b < 60 };
++      return { url: u, dim: b !== null && b < 60, logo: im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15 };
 +    }
 +    return null;
 +  }
 +  async function setPhoto(n, l, done) {
 +    const c = covers[l.id], seq = n._seq = (n._seq || 0) + 1;
-+    const ok = await loadable([...new Set([c && sized(c.image, n.dataset.w), c && c.image, l.poster].filter(Boolean))]);
++    const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
++    // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
++    const ok = await loadable([...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))]);
 +    if (!ok || seq !== n._seq) return;
 +    const own = !!c && ok.url !== l.poster;
-+    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim); n.classList.toggle('player', own && c.kind === 'player');
++    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim && own); n.classList.toggle('logo', !own && ok.logo); n.classList.toggle('player', own && c.kind === 'player');
 +    n.title = own && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
 +    if (done) done(own ? c.credit : null);
 +  }
@@ -603,7 +605,7 @@ index 14452a8..0637b1a 100644
 +      while (queue.length) {
 +        const l = queue.shift(); asked.add(l.id);
 +        try {
-+          const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id))).json();
++          const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id) + '?sport=' + sportKey(l))).json();
 +          if (!d.image || !/^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) continue;
 +          covers[l.id] = d;
 +          document.querySelectorAll('.ph[data-id="' + CSS.escape(l.id) + '"]').forEach((n) => setPhoto(n, l));
@@ -804,7 +806,7 @@ index 14452a8..0637b1a 100644
    }
  
    // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
-@@ -633,22 +516,19 @@
+@@ -633,22 +518,19 @@
    }
    function play(l) {
      activeId = l.id; current = l; usingBackup = false;
@@ -829,7 +831,7 @@ index 14452a8..0637b1a 100644
    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
    $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
  
-@@ -670,7 +550,7 @@
+@@ -670,7 +552,7 @@
      links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
    }
    let manualLinks = [], damitvLinks = [];
@@ -838,7 +840,7 @@ index 14452a8..0637b1a 100644
  
    (async () => {
      try {
-@@ -678,7 +558,6 @@
+@@ -678,7 +560,6 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
@@ -846,7 +848,7 @@ index 14452a8..0637b1a 100644
        signalReady();
        grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
          el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
-@@ -689,14 +568,14 @@
+@@ -689,14 +570,14 @@
      showFeedStatus();
      $('site-name').textContent = siteName;
      $('logoL').textContent = initial(siteName);
@@ -1199,7 +1201,7 @@ index f75c2a1..b86b27b 100644
    }; });
    $('prev').onclick = () => { date = addDays(date, -1); loadMatches(); };
 diff --git a/server.js b/server.js
-index 56debe2..c4512a8 100644
+index 56debe2..9798c7f 100644
 --- a/server.js
 +++ b/server.js
 @@ -143,7 +143,7 @@ const app = express();
@@ -1557,7 +1559,7 @@ index 56debe2..c4512a8 100644
    }
    if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
    const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
-@@ -1002,20 +1144,79 @@ function coverTarget(title, category) {
+@@ -1002,20 +1144,81 @@ function coverTarget(title, category) {
    return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
  }
  
@@ -1586,25 +1588,21 @@ index 56debe2..c4512a8 100644
 +  return null;
 +}
 +// Last fallback for any sport (hockey, basketball, tennis, cricket...): a photo of the sport itself. The list is saved per sport and each title picks one by a fixed number, so streams do not all share one picture.
-+const SPORT_QUERIES = [
-+  [/\b(nhl|ice hockey|hockey|flyers|penguins|bruins|canadiens|maple leafs|sabres|kraken|red wings|blackhawks|oilers|canucks)\b/i, 'ice hockey game arena'],
-+  [/\b(nba|wnba|basketball|euroleague|lakers|celtics|warriors|knicks|bulls|ncaab)\b/i, 'basketball game arena'],
-+  [/\b(nfl|american football|ncaaf|super bowl)\b/i, 'American football game stadium'],
-+  [/\b(mlb|baseball)\b/i, 'baseball game stadium'],
-+  [/\b(tennis|atp|wta|wimbledon|roland garros|us open|australian open)\b/i, 'tennis match court'],
-+  [/\b(cricket|ipl|test match|t20|odi|bbl)\b/i, 'cricket match stadium'],
-+  [/\b(rugby|six nations|super rugby)\b/i, 'rugby union match'],
-+  [/\b(ufc|mma|bellator|pfl)\b/i, 'mixed martial arts cage fight'],
-+  [/\b(boxing)\b/i, 'boxing match ring'],
-+  [/\b(formula 1|formula one|f1|grand prix)\b/i, 'Formula One race car'],
-+  [/\b(motogp|moto gp)\b/i, 'MotoGP motorcycle race'],
-+  [/\b(nascar|indycar)\b/i, 'NASCAR race'],
-+  [/\b(golf|pga|masters)\b/i, 'golf tournament'],
-+  [/\b(volleyball)\b/i, 'volleyball match'],
-+  [/\b(handball)\b/i, 'handball match'],
-+  [/\b(cycling|tour de france)\b/i, 'road cycling race'],
++// Right picture for the right sport: the page tells us each stream's sport, and anything that is not football only ever gets a photo of its own sport.
++const SPORT_KEYS = new Set(['soccer', 'basketball', 'tennis', 'rugby', 'cricket', 'nfl', 'baseball', 'hockey', 'motor', 'combat', 'volleyball', 'golf', 'cycling', 'athletics', 'other']);
++const SPORT_PHOTO = { hockey: 'ice hockey game arena', basketball: 'basketball game arena', nfl: 'American football game stadium', baseball: 'baseball game stadium', tennis: 'tennis match court',
++  cricket: 'cricket match stadium', rugby: 'rugby union match', volleyball: 'volleyball match', golf: 'golf tournament', cycling: 'road cycling race', athletics: 'athletics track stadium' };
++const TITLE_PHOTO = [ // picks the picture from the title: for sports without a section of their own, and for fights and races
++  [/\b(darts|pdc|bdo)\b/i, 'darts tournament player'], [/\bsnooker\b/i, 'snooker match'], [/\b(aew|wwe|nxt|tna|wrestling|wrestlemania|smackdown)\b/i, 'professional wrestling ring'],
++  [/\b(table tennis|ping pong)\b/i, 'table tennis match'], [/\bbadminton\b/i, 'badminton match'], [/\bhandball\b/i, 'handball match'],
++  [/\bboxing\b/i, 'boxing match ring'], [/\b(ufc|mma|bellator|pfl)\b/i, 'mixed martial arts cage fight'],
++  [/\b(motogp|moto gp)\b/i, 'MotoGP motorcycle race'], [/\b(nascar|indycar)\b/i, 'NASCAR race'], [/\b(rally|wrc)\b/i, 'rally car race'], [/\b(formula 1|formula one|f1|grand prix)\b/i, 'Formula One race car'],
 +];
-+const sportQuery = (title, category) => (SPORT_QUERIES.find(([re]) => re.test(`${title} ${category || ''}`)) || [null, 'football match stadium'])[1];
++function sportPhotoQuery(sport, title, category) {
++  const byTitle = ['combat', 'motor', 'other'].includes(sport) && TITLE_PHOTO.find(([re]) => re.test(`${title} ${category || ''}`));
++  if (byTitle) return byTitle[1];
++  return sport === 'combat' ? 'mixed martial arts cage fight' : sport === 'motor' ? 'motorsport race car' : SPORT_PHOTO[sport] || null; // null: use the stream's own DAMITV cover
++}
 +const hashOf = (t) => [...String(t)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
 +async function sportPhoto(query, seed) {
 +  const key = 'sp:' + query;
@@ -1625,7 +1623,13 @@ index 56debe2..c4512a8 100644
 -  if (!target) return none();
 +  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
 +  if (!link) return none();
-+  const target = coverTarget(link.title, link.category), query = sportQuery(link.title, link.category), seed = hashOf(link.title);
++  const sport = SPORT_KEYS.has(String(req.query.sport)) ? String(req.query.sport) : 'other', seed = hashOf(link.title);
++  if (sport !== 'soccer') { // never a football stadium for another sport
++    const q = sportPhotoQuery(sport, link.title, link.category);
++    if (!q) return none();
++    try { const g = await sportPhoto(q, seed); res.set('Cache-Control', 'public, max-age=86400'); return res.json(g || { image: null }); } catch (e) { console.error(e.message); return none(); }
++  }
++  const target = coverTarget(link.title, link.category), query = 'football match stadium';
 +  if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
    const key = target.key;
    let hit = await store.getCover(key);
