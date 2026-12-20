@@ -1,5 +1,258 @@
+diff --git a/package.json b/package.json
+index fe6cfbc..7368203 100644
+--- a/package.json
++++ b/package.json
+@@ -8,6 +8,7 @@
+   },
+   "dependencies": {
+     "express": "^4.21.2",
+-    "pg": "^8.13.1"
++    "pg": "^8.13.1",
++    "web-push": "^3.6.7"
+   }
+ }
+diff --git a/public/icon-192.png b/public/icon-192.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a2190c69070d44fcd5b84be1d03cb13d4eeafe4
+GIT binary patch
+literal 3488
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/public/icon-512.png b/public/icon-512.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..536c78aeb9c5fdb5a1e87ca4139bfb2072ec6e62
+GIT binary patch
+literal 10993
+zcmcgydpJ~S{Fg#ENv&?ubkl`uwk?em)1stV6rqx)?IyJuMab=BrC4FR&XzJsQn_tg
+zlBAPZx-B6jF(R398#3c^IOqJ{_ndKN_mAIyzvuVld3K+9&-=dL_w)JQ-#2Qry^Z$R
+z8DrJd)U<6kT05$#se}JjR~rrg6EwprT}{pCv90xwTLV6J)Or3svpJ-=o2;k{DrwJ{
+zxN*VV-?WP|`ZtcZw*RGR_Zo}Y^L6)6@-ej^9~(E#d!omj2_s$z&Uzc|w;t>Ie6iNt
+zF~6T1eg5}7Yd)+WpE0-DSTp`2|D^Y&)OA{BejdH8q2Kl#@QdxZBJI4M&=Hy->$zNa
+zWW$QV0i0Zui#z4l3545hc<o7hLmhAO3J2F3kbBI&E}S3o-ExZ{Phq6|?UI2>b?8rV
+z%gUt2(pjPD`&^^&ZZn*B3RMdXiTYi~_Vc84R<aY8VL#XAuefR{-_m-f?Vx17xIx+~
+zYGD1ekeF(}qW9RbF?B+l#KCV_@3`@pzF!m}$;|5g1HS_Pm5FM^k81dbuYc2g-d+m+
+z#Sw3b?Uh`6wL%gp4;c{JJ^cCBU9vo3ZJkiKTUJbt!ull62?q<-AwF`4m46gJvPv0R
+zba_4ba>PkO5(obdNLfqO-m&m9@FzCK=Z#XslDP0M{tl9@whocoz&|U6Y?>N9K_bW?
+zI!3Bd6Iggm6>6t;gPM?pO0hE<!_(bvkT;p>YvfaP+1(n-ZMZ1L`xZ1Jk)DMlD5mPh
+z)hH#f#3vsa-bjSt$;7PT1#6Sg*xV7rTj@SPnhPZ(hvl0rufDH7EYm;b{JFi%mp@~?
+zixz71G2|QvMEX%{`0N{6+1Ce|!*9ittysgm>8GI&+nD7aD1`4+YwSX{e`3~HB@xdY
+z7FZBNXfwdBlJdt5Z=3xSqI+~0WJ`Q~;g3pO$0?>7Wb2L}2J;=ic<HI(u@!RRwutYC
+zK|f1O%A2UE{Ll`ZaLS8eEZ_+(r~T`MJ4S~q*@Y(@_w(@1@Pu>5EBS>dG-ft~CseHg
+zPPmg<W0izGcUNQaFlYmn{P~^#Gz_mf8k}ZtFQp{%?9HUL{xE_qeB>_5z|<?rZ1Q4o
+zDs1Pkwm(!lTPcc%BVu68@UR3o3}kqSzlB=2GdvW?g^NO%RT7BuES+J}W8U-4`WVvh
+zV!Sgd!nPrv)r=$u+SrMzHJ%dxFpO16#1omtFA!Ob`o00`tEGf~>3j4Ev&|7KdWvd*
+zKj}M$lMz_kV-<O)iAkvpc`;@Dn^Tz&Z82V<3izLpC`ShPuTr+VioA_@vJXRE{5{ln
+z5kp?MLg=U3>=7|Zr2s{3fV^+QF-oLcT*&ndL$!%$WWZacrc7xSKW5Ig9^-YGGs<gA
+z?qK++H5qiZ|HMFBnnPrHEO%js^>3nuQid)cx$vb5>WjprbcQaw3jSO<vtJm-%VyT(
+zI3dyx3|&R7><*QU?!%MqRGVcWK8)`%!8nZTs=bA%eA*BHF*jiZYuNFi&i`f4dZyBZ
+zvNt2Pn;8}~C7DT@!%7{Wj20R(xbKw<B`Vy{6O-;UBx_gjZ>qH61jegYk?e>_Rn~R8
+zm2EJVvC!Rkvb&1pbihxPXpB;<(oAAflgq?mhwwWww{iI(?W^7HAUCy#Eukk9eJ^G>
+z2$EMH<qT8F+0&bO?G!_a$Q5tWV>EF)#`{%8!a5|XmLcJQgnb`l40PK6iGgyohCy{p
+zLaZ1b?XYUbkuR;_|C<!g6O*S6TVWaBH+|xUl!4MyO8wnl!N06B9pI#_*B)S;tZ*Mg
+zlgJ-8bX>evX%B$U*oTZ79({oN>M&T@BX#D?nRnubdl+K$Z==?W87=6M3p1GI1-FRu
+z97YT5D*0C_+y;|S$HvEyI`k>VdrAerK5GQA7smZ|%z8C7uoL5D>6`?CaPSs7Z-rq?
+zjK}zE3Qu#zleeXjO)yxJe@R3KA+Zj((a1%~;U`R<?2+8e98cEahkm(~V7BD-ksVZw
+zMcG&}JO^2bv4=(<47K-dxPF3onH8i-NanhmIr8bRxY%LcyoZo-a=vi$ri=54Yct$T
+z<ea|o$XEWo)RU9{8Vf@VGUEaA7HSu|5Ub_~W*l4^CcB>F_vMNCNZFX})KXkM{CFC4
+zm$GzXT<XcDO%0q(^)p7s>Ja9Xd&omL=3qr$c3!7df90@^*9T7j=QoO9wwGT1TLB{p
+z*Bm$e5gIn>$WAP98PUA4A@#-U{BfPr1{$X*PIKCtv{DgcDg-T-u#Zv>!Re`Whx>>=
+z|I%4`fz=H*8ShpYnpZrfMUDfplT!1$yKX)iyR}|#+Oi4m-o=t;w`)btl%WKrpw==9
+zOn35~bHi2la8{0G>1FvZwlf{9A=-$8To_5Mfma~iMqNVxv%8-Cjdx^A?-tB8>yG&X
+z<wo70;<9sz#MI}<9VVpb**?rniHojPigA-?3aFi4iF)ddE>viix^s?IPUw4Yg7xQP
+zM$~C+*`L7z9<C(T_Fh+aOmJUJO5Cojy^<j}Ypp;mK<H27>j<~;a3QhON<D+frtt~6
+zUSIANe{!ml?A5A$MgwyW+6{LQbB#S_z4f@>w(Px<rtHWGzS29U35z12ncQCnH*47d
+z4!pZ=Z+$KIPRfL68G9GK$BVd=;7G#M%8*y7&tG1uJ<ZPHX`VSQ-PlBndYxMjQj^k(
+zcGi=zlHCpMJe$ng4!pit{$<XX;G;XCmy%)KB`<n@B_!fAHE7@TEjc{vhBc}7(+3*E
+z3q+shk1WW4L9f-pt(TVWg-YRXKH6R5Ym3=RyPI6hEdz}-1rbRUgilRZPvQrAf4LC<
+z{^eM6Mc~1T`B0g7e?dP=e!)@<G_+IK{fs{g>)Z7q-FFtqULAoBK^rB{%Vh=2HoIxO
+z?{7WlAYSn;XF_rhIR52U{y<IKg?e~gD+_B|k-cKWvHa&(4v*usPY)3Aq)#^>^6V46
+zvPaM(^tq4(dH#-L<5rh2=YLYyrSAgSmv|FCHDRWW<75!^k<|);yT(wfQCC8=uQW2j
+z*oM%U15j9@5Jpn|;6x?*Z0zGo=Z5m24Ho`ruF(c~2K1aVT_c0r#81YK8tIW?kQdt5
+zV3P?IxHg$O3dqzB!=s>cuxi&4Ddj6y4@Jc!@jtfuEx8VG=75Z*6)G>sjjVEh-dFGE
+zcLu7p_!r!;D1A0K-#_o*-k*Uj9s(kblM4^A)E)qUlaUnX-J2X7TzD-Y<BzH0mT3Y#
+z6r6?%{KTftsTwHMdVj%HYru3C(GBx_@qB!0rn<m9)%%~=&vDh8TIvo`aOPC-*;Fjd
+z-a>wLUN_T2@-%f^b$ge6i2tqf6M&?dCB$+n^n@z}J2i~#E(px>ygOn)k9(4?4(K@X
+zp1X@Wqc+AVIyqs6OPI;$RNw+YK_D!o3~vlO(dYb>amhW@#FEeBymZr#5By>3l?6fK
+zwg7FQ0@hv+vdj6oftjqe5z8BilFQ9cJa#k#&K5ZPTv(AH0!8)e@n>HzovSWhJ&>Lx
+zBx_%$bWRa$bEw(`aqvk+3p*%hpqR9sui^WBe;6;C(>Xn$dUfEp%@-lG+y@vhjoOW;
+z;BV8IvZ*B#Xs46^o9BNfv_6Dh$74GZRS!d^Ad8504bxebrcQin44e*-INQe7rIQ%6
+z!05&XSIOOKeTskwnW#0LFOkbqpWBhEyPl0pP43A!17shE$J1rj<aG5zdlZuW@iwS8
+zI>SwGCU^epnDUjNFoeOxi4IE(cWOKwMLcJvElop?b%jiAyW0v)O|&0BOeeU!9UAvI
+z=Y5J?V?q!3e3r>v_om9btzu-9=yu3mx}HFET*FKb7kdRB>q?7Oygz48QT^r~dWx8_
+z2pS;!sNUu*=jZNqw;=~ejzUK%|EzTN{O4D*{#N9kDcQc2LVpDA2Kgr~B!cxnEi#OC
+z^1M1T$9r%0z0>6<^m5PW0aTMI4=E9SGinGDaB~BiIum^|-c=ZyJH=w-EP<AIw({wa
+z>~KWSyA3F5dZ)g9MezierV(KK0eL3O%@DpK`+Kb!u3?JY(<OP9>U?4D#S$2LLdF0?
+zMG@?9w0M!%PK{+Bw>=F#<G&+?($9zNIb*2Q>q04U?W0jc!m$nAm_Y$@JbF}qBjg;_
+z8P4KgDHdv7bqNDX-d~!rtp3k}AfE~dub71!y3hpldFkB|mP{4g$y5(ar1Wz?$dl-?
+zl!+rRl@GKUH9R{JW8pV@mlWh52yj=*lp^K$))2jExj(nOjL3e|5Sd^$*XtA|p`nDm
+zg-#Ape(K3J!S&8fZT>pfLSrrJDVK+M0{-cInB8MEd(zuAsSZnt0;?n>D0}>Psbf4m
+z1@a2x3Hc+}gKUTl%~ao&?0HOLC5#cvzdX-<;W7gJx=X^Yv`~ZT68TfQI*_!;`Np@5
+zlZ)VxlukLo)HHRk3L|f9H75D-iYWT{ywza1gkK<i6+IGWWfi+L#)?n}JL|*HdBn|q
+z5UWQOQ)qDN^M>tHW9uGzbm2m4Bj~^4zBO8cXpu{dT3_zGd(ZLD58}rOxi^Z|WI)GI
+zX7Ts-*IZ)&(OZWy3Hs1^9j`&>Sy0D^e}c5c$kBcXJZr$|T4CID&=CoHCQDtXNGLBU
+zy!XOGrcEUzO~JoiXh%i^{Tk?76joN?+;BNBT!vZ;W2H5Jna%<$r#aY`Lt7Pf1zi-W
+zDT4K;@tynIzc!lGe&Sr4GBbKRP+-3{_82OAyU<o@>!CL-pyf=FSH1aAimT+xVsm}S
+zKzcR5k#030t6WEz?3|hRrR4tMM>z{cw{xkp9HC9v=gHWoO(UD!T_N0$XoFk;pbmgJ
+z(<}-nL6y<$Fg_c?BhaURsW<X&vX?zH0f?8G!QkO`16@fc?5J(($%A8pWfxZz34(*a
+zyl^v4?y017R=HZ^ve~i5KhAzVeIPouxJo9scT0*h_)hw0><!caB${-J8sn}pbIT@m
+z@tS6Nw*thtgFrFelF)~PYp5)kW2`wPQ(emv_(<^rynyy#;(q7d@|(5$y>ES7xgDS_
+z{sFgIMSmWw_b$w|q)Ws%Ir^qEY{jAEp4aP<TDd@*9wryrSlfOtOS3rsOPy5&Pc}tx
+z$5U?|vPLc#OM3|i$9)I%y6z?SAjfJ7PcPIeF<odHx-pnrE(TKTV%0R3M|Ns}mG`=G
+zw?3A8nV6=f#QH7<s5vQJfk>XBGdntUU6yZXe}OPY@L@&3*PJK5TeFS9N8xlOFRBqa
+z-}r0n<5UL&x4woCdVOmWfu9pxCeGi0z;F|ZQ|s(q!t%L0*WCYE_Kw8|n{0I*5kqLU
+zW;W4|64g#Ux#Ir4{(+$4jNs?f`N?rh)6^vbP~<8r{q*g?A&2%DeQ$8ra}wT@gj%!d
+zk|EwDY=?BH@LuE8PJ=<m{d$p`fvydd4R>_Vj@0Kzg3fTiO~10Vt;Vqykm{3+u2j%f
+zN=k>(pHIANT#Ga6S`&sY1D9ed5go>pD+F{|o8qbW2P>dOYr(4a>8oX%%vU6P%mDOp
+z&kPqAWul4@fU(^LB&4PPxQ;8YMZaEe9T_YYpMU|-2C<hIHB`HXNnaa%f0D?lK$WFg
+zN}W+dm1|fV%g@1LsVTO@WY#+_8*5udS3adtS!2(JHZCZ85(HGp<3O(<o0fNBiP86t
+zGxHiwN5%V%f7)Dk9SXAsYwMz$EA~Uq&qaOq=6f5z7Td57ExHa8g?HQ_EF0GH2w%Q%
+z>039Aotchi+(5!)GDr5y4vm$V$5yh4o?hYzu?z+WQhYf#&E$ea%*UtF<>PAes1dHe
+z0*5UhI=sNE&LjY{*&n(rwDNnb&x+hcmzyd6HjBGMbh|@a3_1mQ>wQlWHSa;)2s7Ch
+zdHbkmrWudxKaF#6u<(s0+xT}H$K2eDh;AS(`P4GtL%5hvp!dTmARTX&zAE1v|5|)v
+z-NmFLhe^mR{J~x115B*qh->@8(PJ&U0s_B@IsKVyGk-H)KL(@<<a*i(T>B7?PAS%2
+zpd%FZ?-;1<tJXpc2K9a=@b~Cys`wOL*w^LypwxW%Kvz*i7Jlzf%ZtCQ>`x+(wJDob
+zrBR%It;WasW!1N5<@kKnihKS1&lzjB3=M1)4BSLC<(YI#)@P3n(b?{kyMXm<UceF5
+zC?oCD#JM%bqj2GRM7JB(GNQ=?ue7as$GedJk}DoFG|5|;6XpD6cyfnW$z^btu(bi%
+zjT#ls94h1TuxPKzl%p#3oH4Y%@F?!ezxvT{u-)O=(vji!rulS%#7D|{rc~VHT~n`w
+zw#FwHcaDu^IY#K+*8(YK0x?I4!}@UYjgy<#b-dfc<cHh88Skr)Ba`28eXwjQz_a8F
+zmwYqpj}t8lizA98;_u+bA?2b`FU{~U(^%6CGM;Z|eypWEuJ_)#<<8r56>&jjTu`t=
+zpMkQl!}8Ks4Xpm;y1tA4f~pmUCXXC_XNQTtq$VP#6?6_EI)K<0X(7plM_c%q^!;UR
+zAGSs6SmXDSfa{@G4M0;FY6fW`&5YmlV)b;h9lVC<HrocFU!7C^@wkL|m!^eLvLrMg
+zbWx~QPiUv0s)3*G4Y08(x*GasGH&;te}-;)xc$)YYP9q9h31gHOMUez9&ggaLBky+
+zp~~J;g(kTv;>~4kf)J%Pj)8;v>5TsXgFxS6clb9I9_nt{fmCXNJf86$SHh9J+@l%U
+z;!P4!2yVEEPC(*+=x?jaN8SDB!5HGJY%+&yA|`{MCOgF;l}K}heR79HaE57L#7rBC
+z&(+V%r+$th$`k33VK;rKE--@E(z!vNZA(6)&0o}$&%HBLh+6dP__cXiBX8t!4=CD^
+z5>4bvNN3cmGaNtG5G<eO(FnBc?-CyJ-z)9TELr;?Z?GYbc+{%Ah~V0Ula>*0?uXwC
+zu<V1|IFqBHl8D{#yQ4PxcOf|so2#yD@^AX^x-%<JBDhb~L6b*YfIWr|oj7W~{Zm~e
+z_`HJ~0CWVe5Lui|&>=QOwGCuG+xqdZpL>f3_a){o-+#4CtcDwIr_!ef<Tud{|GfjR
+zkc9d^MZ<?5O+s%@7}{7D16ELm@D+9d*!vIn7kpxiwnU6^-j<j&9vb*{+TZvr?`QjR
+z?9+ZT>j$2}A4W8w-=_Gbe5CDk4&NnLKWW0hK7VlH5XW~i@@(i!Ub8#D;z4D(pTW^C
+zFhxdbwnWsN&(HB;uXPXH*EIBo>ol+FQs;*2^%Y^n6p$0ry*T8A7GiF`z5f2)A-+ze
+z%e{a-$qx-cz9)@)VFh!!vpR&6+u^zx$8>K{xXWH8bwM-d28E*;I)pg=IH#m^VbFfi
+z>&PAq(19u315STxP7BIWbQuuDN5F|hd>F5#+xF<pa3m}DzWn9&6{VrPoteqGx&ZTR
+z<yLRU1Ls1vUp*uR?8_Z&$loakO*YRQ5_xt~zuA#h@HbgFakVh=2MAJ18sY>Uai0|u
+zLtH{44@L02zf_hd@x2U&U_x1q(z%RSme1dZ-4$FG^`|r_#CI%xfEp(u80JbDw*%%h
+zy5d9KV?|YssNKm*!+G1{{Gmp~4Ir?U6%h%Q;4Sgy`+nJDV~|b6T!$V+f-V`hQ@O(r
+z{l<o|Z7AmG*>)N(QSdXxd&v9Y+ZggxIMU#N$nw9H*lCBOaQazL4bmOmI9tTZzo|;w
+zhwQVe%zy--GK?pu2OU=R3;nB~=vx72XG891u5FOD*d-^{5I@b2v*{o_4f%s~IMwH3
+z^D_N7t0oXl3!RO20?Jk-4_hobEgVUH(fqf^o4Anuoqx0LyclzYTDiH3Z${rKAZhvN
+zuFrFC7P)3oD6Y7Hq$maD^mF_;MwNb0%}P%bN9n9hX4dceL|@;l5!TDwhwU@lV2BJl
+z)Rvx=&o|SCdb_=xyMrRjg?xJEZ%fa?FQ30<WL`phPA;kpp;r8Z(1oTTs^L-*tK(|m
+zzP;WcSp4KW5C!{b3ly>`&}*BE@Sgaoiq4{uS)E05fFm9{QMN@FHXLFJ1IVbT20h-D
+z>C5pNKcU_A@2_L00_dJf#TGCg24$d^cTRb+#FsNGBwhZ}(!c5TMmf+Wk8Ox;6_wCi
+zlS31TxhqP&*s>2_(B8j{GQKkaN~V7Uolo5tW?PaGoki8VjE>|T>9q-}^xgtgg4p@V
+zCI+0}4mb3I4guA}09Kt(fyQi$5zU7hBLMyVRCs?O4#wSpfA()WnEb-9_wYDiQf~m^
+zRBxb1A(%e2P$#v~GGZK91(aun)b9lfLA%$d?n^mj$R_Qnhr>}Q(OqTj&vAzm{nK36
+zC#g9<!)@_1_A|KOpG3KWYWFW_<FkekmydpJpQ5>2BlHgWT7GSrj6MQz^xQ;*bPGfw
+zX!ZKEv%c<Kon#Pz46Y?TsRoe?`7y-cD<AXptUcY@ApQtlqu?>^)WkpG`o=r`ysi?2
+zRiM}HyARzL1|I?bpv9h~@-vPT88KGKUu&MFSVdlHaf7Oc#LIQYz;yk+LWb;EsY5i&
+zLX+z29&i2_3l_dYq*Jb13m@zt8}pH)P`A+#j02Mp0EhpyA;qMG^<bHK@=O>B5UyP2
+z!CII1qB*L(iIk97L|3^V7<QwBGP>mfve&;U$-iW6&z*qq&mcs_5mUgO7RbNQEs!IZ
+zO|{X+1-bgbVRTd}Z{R?J80g;=R-UBqkx;WNyx>rKVOQ@muxgv4`exo%HVh^U@x%Vd
+zIxV0dN<unn`pR=@X#{EBH86)kmyWceYzvfQ0lj$_m%&Loc)ZchRT{-QcVGPWC>+e>
+zVjS*Z!f3F>1cgqA*OIh5<bF2%*?+J~4*5wT8_Rp|M}RN}j4lpKmqK`L$=MT&b&C~9
+zPilEDyOanJ9PbkJtzf}#1byvo+aQMMTMRgkzF(HfYSKJ5-Fxil`_2>EnGM;CbhIhD
+z3<2Jv#s*e-ooRhUD4Z$_$kfVoWgi8fY>lnD8FKXL@ASU>Ux_kknn;d3bEuGi!hnLS
+zj2lH;ESinA9TXmXe4$7FZ18qpi1{B&Z7APS#{KASVGfpi*2?ni%5;5v@lpL(8JY8)
+zLnIaDl8`S!Yl8qI)3H|$JkOxy7yI{I@@j|f9yS#ii=DFNoECW`dtgxH`uC+BQL&~p
+z>Tg4*g0O=+U^X*{SmKp<ogmWm(9rz6$1gNsGzz+f&Zn;6WzB|DG|3i}ANXYgP($aR
+zlQ&+=2a$}0Pd>h;s1vHWtj2K06a6=}vTG-L-5LWAwa@QvnVgq>7J9DkWxAQrZcz{6
+z=-{JTMs+dCHiz|=g@I<T4M_~&Yz6s5y>5_A7-ge#F<Wr$#DUy<z92pp6C`L<*pP<u
+zCpJ`rP<Dl=Ke@=GH-}twggll9gCMxDNmX7_gVER&p3Uu9Pmg}Ri#S^)Rd#MLAW7gN
+zKw}+T+T3}iU;i7WN2!^nhCM!kUOQsWMn_73bl`*aWGB`3G=Fxgs!{t+SYj)`7c|AG
+z*l=B@0dBfPuMLg-11Q1wgBvbzVF{=a4XvgDZxyeiN(KN8XapC~)iPK(rkXpS8PLSt
+zn1Q8b=wfDI7T!ju;s7!iDW9&{fmUVP{pamMvLgE=P;9VlnRo(zoC@I3hEQ+;`wLYK
+zK;QMh-=6c$K52hPO=scSReWFS+6byODBzVzBV6rA%w__WLV+O;k37hTRwQN3VPv+Z
+z+q;w@>fb|(>8cQ{<)aX=7-1d~N9Y_42yIu*UBXOP#|@9t-7|0kkV(@K1jrAX)7AV*
+zs{82?7*BQQ&9OqFDw(U%A_==prU^);rY(@NR8JDLE4bx!5eNpqO2w+%#Ep0^b6FjK
+z4@qI<2Ay)c_X9zEM0{2qyNxx8IZ!z5WvLx6!`B%vi$Of0Sde0G9GUB6@X#hYvKTxP
+zg2D+BiSud9&16poy5uQy2=F?iP4z5b<si?5!Ds<~TqU;!p7if$CpMp$&sO3|%!%~x
+zAl1x?Rw!hu_c3XNfr^PL)SWKF0o|XmGpalGOtO)gZY&pK|1_Krc7Ue?f5<KcUv*(?
+zfVr-s`j$|C+T?-{j64hQWK8vRC>g!{2W46m5HH~ClRz&eWFRle{P_9S7fot?*v2RC
+zFj(l{Ms6{(^bEJ^Aey%bchylUQI#F!W7&-Dfa@7$qXWp-q@V&P6jh%6Bb^OXiqDe^
+zBP^#~C-zeP7hu!v5;l*yUnYlILAV2VHx$1S${R3hmC{^g!-}#;Kxu~RiA_yAyONPS
+zUe5o$;N1Hq!yCM9WqHuu9w1D(JWj>XWjaz&3&vD%Eg6QQFn{Jb6K5+K%V_4;R@%=~
+z9^oKf%cwzo2C|Kru7SOo#608RreOcR{YU3hJ{)2}?ri(dt0~)ejE-s!-}_P<jmMjm
+z9WkIi%duh=^Yd}lbB+He`l$XT&8rO=$eh`kE>I{ekNo#3!++nGC|invVstuIta_9M
+z-j_^Msp2i<3q$Awc^s8XQ~G?34&&55cJJvcX-ZiVG5_(56Llqf8O}Dei5D=Y;)@qB
+zn!NNKvW1b~;6E(=?{75DGma7=6v7WGLpwz*XE+yshc_`V`vhl+<;<RT<=jKeo<CzY
+zbm<KJz605*61i1u$cVfZU&A~!)K5cdRk$d0R1Y|IDXUP(jQ(&J8XBK9d7GIL1fM1*
+z65R!J9}!W@&b@DbFL%HeIo{&V-|hQRxb4?Bc@_M=uEUAQ21T{)vcwBN{4T&#_1B%R
+z;U2*a=V+OAd)!_*n3C81rDf6+cARBjGx+p?2XbLqVg*`Aj$|LX$a-@2LpONJs%E?1
+L-a5l__pkp00%KOz
+
+literal 0
+HcmV?d00001
+
 diff --git a/public/index.html b/public/index.html
-index 14452a8..1247859 100644
+index 14452a8..ca302e8 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,16 +34,9 @@
@@ -65,7 +318,7 @@ index 14452a8..1247859 100644
    .player { display: none; margin: 1.5rem 0 .5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden;
      box-shadow: 0 40px 90px -30px var(--glow); }
    .player.open { display: block; }
-@@ -111,146 +67,129 @@
+@@ -111,237 +67,201 @@
    .btn.pulse { border-color: var(--accent2); box-shadow: 0 0 0 3px var(--glow); animation: pulse 1.4s infinite; }
    .frame { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; }
    .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -154,6 +407,11 @@ index 14452a8..1247859 100644
 +  .feed-status { margin: 0; padding: .7rem .9rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 +  .empty { margin: 0; padding: .6rem 0; color: var(--muted); font-size: .92rem; }
 +  .rows { display: grid; gap: .8rem; } .rows .sk { height: 120px; border-radius: 16px; background-size: 300% 100%; animation: sh 1.4s linear infinite; background-image: linear-gradient(100deg, var(--surface) 30%, var(--surface2) 50%, var(--surface) 70%); }
++
++  /* ===== Photos: stadium, else player, else a coloured tile ===== */
++  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
++  .mc .ph.has, .dcard .ph.has { animation: fade .45s ease both; }
++  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); } .ph.logo { background-size: contain; background-repeat: no-repeat; background-position: center; }
  
 -  body { background:color-mix(in srgb,var(--bg) 88%,#090a0d); }
 -  body::before { background:radial-gradient(38rem 28rem at 52% 12%,rgba(132,111,85,.2),transparent 72%),radial-gradient(34rem 28rem at 8% 85%,rgba(154,103,63,.1),transparent 72%); }
@@ -239,11 +497,6 @@ index 14452a8..1247859 100644
 -  @media (max-width:1180px) { .workspace { grid-template-columns:50px minmax(0,1fr) 260px; gap:.75rem; } .workspace-tools .stats { display:none; } }
 -  @media (max-width:900px) { .workspace { grid-template-columns:48px minmax(0,1fr); } .hub-rail { position:static; grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } .hub-rail .rail-feature { grid-column:1/-1; } }
 -  @media (max-width:680px) { .workspace { grid-template-columns:1fr; padding-top:.6rem; } .tool-rail { position:static; grid-row:1; display:flex; justify-content:center; width:max-content; max-width:100%; margin:0 auto; } .hub-main { grid-row:2; } .hub-rail { grid-column:1; grid-row:3; grid-template-columns:1fr; } .hub-rail .rail-feature { grid-column:auto; } .workspace-head { align-items:flex-start; flex-direction:column; } .workspace-tools { width:100%; } .workspace-tools .stats { display:flex; } .workspace-tools .search { width:100%; max-width:none; } .spatial-stage { padding:.45rem; border-radius:18px; } .spatial-stage .spot { border-radius:13px; } .stage-empty { min-height:220px; } .navmeta { display:none; } }
-+  /* ===== Photos: stadium, else player, else a coloured tile ===== */
-+  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
-+  .mc .ph.has, .dcard .ph.has { animation: fade .45s ease both; }
-+  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); } .ph.logo { background-size: contain; background-repeat: no-repeat; background-position: center; }
-+
 +  /* ===== Featured hero ===== */
 +  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
 +  .hero .ph { animation: fade .7s ease both, kb 14s ease-out forwards; }
@@ -303,6 +556,24 @@ index 14452a8..1247859 100644
 +  .dcard { display: grid; align-content: space-between; gap: .8rem; min-height: 128px; padding: .9rem; color: #fff; text-align: left; font: inherit; background: linear-gradient(135deg, hsl(var(--h) 75% 42%), hsl(calc(var(--h) + 40) 70% 24%)); border: 0; border-radius: 16px; cursor: pointer; }
 +  .dcard b { display: block; font-size: .98rem; line-height: 1.2; } .dcard small { opacity: .8; font-size: .74rem; }
 +
++  /* ===== Favourite teams and notifications ===== */
++  .bell { position: relative; display: grid; flex: none; place-items: center; width: 40px; height: 40px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; }
++  .bell.on::after { content: ""; position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; background: #e53935; border-radius: 50%; }
++  .favdlg { width: min(640px, calc(100vw - 24px)); max-height: min(88vh, 740px); padding: 0; overflow: hidden; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
++  .favdlg[open] { display: flex; flex-direction: column; } .favdlg::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(4px); }
++  .fav-head { padding: 1.3rem 1.4rem .5rem; } .fav-head h2 { margin: 0; font-size: 1.3rem; } .fav-head p { margin: .3rem 0 0; color: var(--muted); font-size: .9rem; }
++  .fav-search { margin: .5rem 1.4rem .7rem; padding: .65rem 1rem; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
++  .fav-search:focus { outline: none; border-color: var(--accent); }
++  .fav-body { display: grid; flex: 1; align-content: start; gap: 1rem; min-height: 120px; padding: 0 1.4rem .6rem; overflow-y: auto; }
++  .fav-body h3 { margin: 0 0 .5rem; color: var(--muted); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; }
++  .fchips { display: flex; flex-wrap: wrap; gap: .45rem; }
++  .fchip { padding: .45rem .9rem; font: inherit; font-size: .88rem; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
++  .fchip[aria-pressed="true"] { color: var(--bg); background: var(--text); border-color: var(--text); }
++  .fav-foot { display: grid; gap: .6rem; padding: .9rem 1.4rem 1.2rem; border-top: 1px solid var(--line); }
++  .fav-status { margin: 0; min-height: 1.2em; color: var(--muted); font-size: .85rem; } .fav-status.ok { color: #3ecf8e; } .fav-status.warn { color: #f0a53a; }
++  .fav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .fav-actions .grow { flex: 1; color: var(--muted); font-size: .82rem; }
++  .fpri, .fsec { padding: .65rem 1.3rem; font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; }
++  .fpri { color: var(--bg); background: var(--text); border: 0; } .fsec { color: var(--text); background: none; border: 1px solid var(--line); } .fpri:disabled { opacity: .6; }
 +  @media (hover: none) { .arr { display: none; } }
 +  .bnav { display: none; }
 +  @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .side { display: none; } .dmo { grid-template-columns: 1fr; } }
@@ -321,13 +592,21 @@ index 14452a8..1247859 100644
    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
  </style>
  <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
-@@ -261,87 +200,44 @@
+ <link rel="stylesheet" href="/app.css">
+ <script src="/app.js" defer></script>
++<link rel="manifest" href="/manifest.webmanifest">
++<meta name="theme-color" content="#0b0c10">
++<meta name="mobile-web-app-capable" content="yes">
++<meta name="apple-mobile-web-app-capable" content="yes">
+ </head>
+ <body>
  <header class="top">
    <div class="wrap">
      <div class="brand"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></div>
 -    <nav class="nav"><a href="/" aria-current="page">Home</a><a href="/scores.html">Scores</a><a href="/tv.html">TV mode</a><span class="navmeta" id="navmeta"></span></nav>
 +    <nav class="nav" aria-label="Main"><button class="pn" type="button" data-view="home">Home</button><button class="pn" type="button" data-view="live">Live</button><button class="pn" type="button" data-view="up">Upcoming</button><button class="pn" type="button" data-view="sports">Sports</button></nav>
 +    <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search teams or competitions" aria-label="Search streams"></div>
++    <button class="bell" id="bell" type="button" aria-label="Favourite teams and notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button>
    </div>
  </header>
  
@@ -422,6 +701,7 @@ index 14452a8..1247859 100644
 +
 +<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
  
++<script src="/shared.js"></script>
  <script>
    const $ = (id) => document.getElementById(id);
 -  const grid = $('grid'), chips = $('chips'), player = $('player'), frame = $('frame');
@@ -434,7 +714,7 @@ index 14452a8..1247859 100644
    const initial = (s) => s.trim().charAt(0).toUpperCase() || '?';
    const ago = (iso) => {
      const m = Math.floor((Date.now() - new Date(iso)) / 60000);
-@@ -353,7 +249,6 @@
+@@ -353,7 +273,6 @@
      const d = Math.floor(h / 24);
      return d < 30 ? d + (d === 1 ? ' day ago' : ' days ago') : new Date(iso).toLocaleDateString();
    };
@@ -442,7 +722,7 @@ index 14452a8..1247859 100644
    // ----- Sport covers: line-art pitches and courts drawn in the browser, picked from the words in each title -----
    const SPORTS = [
      ['nfl', /\b(nfl|american football|super bowl|ncaa football)\b/], ['basketball', /\b(basketball|nba|wnba|euroleague|fiba)\b/],
-@@ -364,55 +259,8 @@
+@@ -364,55 +283,8 @@
      ['athletics', /\b(athletics|olympics|marathon|diamond league)\b/],
      ['soccer', /\b(football|soccer|league|cup|fifa|uefa|caf|afcon|vs|v)\b/],
    ];
@@ -498,7 +778,7 @@ index 14452a8..1247859 100644
  
    // ----- Kickoff times, status and competition sections -----
    let sched = {};
-@@ -459,13 +307,6 @@
+@@ -459,13 +331,6 @@
    function untilText(ms) { const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const hr = Math.floor(m / 60); return hr < 24 ? hr + 'h ' + (m % 60) + 'm' : Math.floor(hr / 24) + ' days'; }
    const RANK = { live: 0, up: 1, none: 2, off: 3, ended: 4 };
    const byState = (a, b) => RANK[a.st.kind] - RANK[b.st.kind] || (a.st.kind === 'ended' ? b.st.start - a.st.start : a.st.kind === 'up' ? a.st.start - b.st.start : new Date(b.l.added) - new Date(a.l.added));
@@ -512,7 +792,7 @@ index 14452a8..1247859 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,133 +316,177 @@
+@@ -475,133 +340,293 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -536,10 +816,6 @@ index 14452a8..1247859 100644
 -        button.onclick = () => play(l);
 -        return button;
 -      }) : [el('p', { className: 'rail-empty', textContent: empty })]));
--    };
--    populate('rail-live', 'rail-live-count', live, 'No streams are live right now.');
--    populate('rail-upcoming', 'rail-upcoming-count', upcoming, 'No upcoming streams listed.');
--  }
 +  // ----- Stream list: status tabs, competition filter, collapsible competition groups -----
 +  let view = 'home', sport = 'All', heroIdx = 0, heroItems = [];
 +
@@ -551,15 +827,7 @@ index 14452a8..1247859 100644
 +  const svg = (k, z = 18) => '<svg width="' + z + '" height="' + z + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[k] + '</svg>';
 +  const VIEWS = [['home', 'Home'], ['live', 'Live'], ['up', 'Upcoming'], ['sports', 'Sports']];
 +  function setView(v, s) { view = v; if (s) sport = s; renderGrid(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
- 
--  function renderFeatureDetails(l, st) {
--    const status = $('rail-feature-status');
--    status.dataset.state = l ? st.kind : 'empty';
--    status.textContent = !l ? 'No event' : st.kind === 'live' ? 'Live now' : st.kind === 'up' ? 'Upcoming' : st.kind === 'ended' ? 'Finished' : st.kind === 'off' ? 'Postponed' : 'On demand';
--    $('rail-feature-title').textContent = l ? l.title : 'No featured stream yet';
--    $('rail-feature-league').textContent = l ? (l.league || sectionOf(l)) : 'Browse the stream library or check fixtures';
--    $('rail-feature-category').textContent = l ? sectionOf(l) : '—';
--    $('rail-feature-viewers').textContent = l && Number(l.viewers) > 0 ? Number(l.viewers).toLocaleString() : '—';
++
 +  // Icon-only sidebar (names show as tooltips), top pills on tablets, bottom bar on phones.
 +  const iconBtn = (k, text, extra) => { const e = el(extra.href ? 'a' : 'button', Object.assign({ className: 'si', type: 'button', innerHTML: svg(k, 22) }, extra)); e.setAttribute('aria-label', text); return e; };
 +  $('side').replaceChildren(
@@ -612,12 +880,42 @@ index 14452a8..1247859 100644
 +          if (heroItems[heroIdx] && heroItems[heroIdx].l.id === l.id) renderHero();
 +        } catch (e) {}
 +      }
-+    };
+     };
+-    populate('rail-live', 'rail-live-count', live, 'No streams are live right now.');
+-    populate('rail-upcoming', 'rail-upcoming-count', upcoming, 'No upcoming streams listed.');
 +    await Promise.all([worker(), worker(), worker()]);
 +    coverBusy = false;
    }
  
-   function renderHero() {
+-  function renderFeatureDetails(l, st) {
+-    const status = $('rail-feature-status');
+-    status.dataset.state = l ? st.kind : 'empty';
+-    status.textContent = !l ? 'No event' : st.kind === 'live' ? 'Live now' : st.kind === 'up' ? 'Upcoming' : st.kind === 'ended' ? 'Finished' : st.kind === 'off' ? 'Postponed' : 'On demand';
+-    $('rail-feature-title').textContent = l ? l.title : 'No featured stream yet';
+-    $('rail-feature-league').textContent = l ? (l.league || sectionOf(l)) : 'Browse the stream library or check fixtures';
+-    $('rail-feature-category').textContent = l ? sectionOf(l) : '—';
+-    $('rail-feature-viewers').textContent = l && Number(l.viewers) > 0 ? Number(l.viewers).toLocaleString() : '—';
++  function renderHero() {
++    const box = $('hero'), show = view === 'home' && !query.trim() && !player.classList.contains('open') && heroItems.length;
++    box.hidden = !show; if (!show) return;
++    heroIdx %= heroItems.length;
++    const { l, st } = heroItems[heroIdx], c = covers[l.id];
++    const watch = el('button', { className: 'watch', type: 'button', innerHTML: PLAY(18) + (st.kind === 'live' ? 'Watch Live' : 'Watch') }); watch.onclick = () => play(l);
++    const ph = photo(l, 1920, (cr) => { if (cr && box.contains(ph)) box.append(el('span', { className: 'hcredit', textContent: 'Photo: ' + cr.author + ' (' + cr.license + ')' })); });
++    box.replaceChildren(ph,
++      el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
++        el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) + (st.kind === 'live' && l.viewers ? ' · ' + l.viewers.toLocaleString() + ' watching' : '') }), watch),
++      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })));
+   }
++  let touchX = null; // swipe the hero to change the featured match
++  $('hero').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
++  $('hero').addEventListener('touchend', (e) => {
++    if (touchX === null || heroItems.length < 2) return;
++    const dx = e.changedTouches[0].clientX - touchX; touchX = null;
++    if (Math.abs(dx) > 40) { heroIdx = (heroIdx + (dx < 0 ? 1 : heroItems.length - 1)) % heroItems.length; renderHero(); }
++  });
+ 
+-  function renderHero() {
 -    const secs = new Set(links.map(sectionOf)).size;
 -    $('pill').textContent = links.length ? 'Updated ' + ago(links[0].added) : 'Ready for your first link';
 -    $('stats').replaceChildren(
@@ -644,62 +942,13 @@ index 14452a8..1247859 100644
 -    if (covers[l.id]) paint(spot, covers[l.id], credits[l.id]);
 -    if (l.poster) paint(spot, l.poster);
 -    spot.onclick = () => play(l);
-+    const box = $('hero'), show = view === 'home' && !query.trim() && !player.classList.contains('open') && heroItems.length;
-+    box.hidden = !show; if (!show) return;
-+    heroIdx %= heroItems.length;
-+    const { l, st } = heroItems[heroIdx], c = covers[l.id];
-+    const watch = el('button', { className: 'watch', type: 'button', innerHTML: PLAY(18) + (st.kind === 'live' ? 'Watch Live' : 'Watch') }); watch.onclick = () => play(l);
-+    const ph = photo(l, 1920, (cr) => { if (cr && box.contains(ph)) box.append(el('span', { className: 'hcredit', textContent: 'Photo: ' + cr.author + ' (' + cr.license + ')' })); });
-+    box.replaceChildren(ph,
-+      el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
-+        el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) + (st.kind === 'live' && l.viewers ? ' · ' + l.viewers.toLocaleString() + ' watching' : '') }), watch),
-+      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })));
-   }
-+  let touchX = null; // swipe the hero to change the featured match
-+  $('hero').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
-+  $('hero').addEventListener('touchend', (e) => {
-+    if (touchX === null || heroItems.length < 2) return;
-+    const dx = e.changedTouches[0].clientX - touchX; touchX = null;
-+    if (Math.abs(dx) > 40) { heroIdx = (heroIdx + (dx < 0 ? 1 : heroItems.length - 1)) % heroItems.length; renderHero(); }
-+  });
- 
--  function renderChips() {
--    const counts = new Map();
--    links.forEach((l) => { const s = sectionOf(l); counts.set(s, (counts.get(s) || 0) + 1); });
--    chips.hidden = counts.size < 2;
--    chips.replaceChildren(...[['All', links.length], ...counts].map(([c, n]) => {
--      const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
--      b.setAttribute('aria-pressed', String(c === category));
--      b.onclick = () => { category = c; renderChips(); renderGrid(); };
--      return b;
--    }));
 +  // ----- Match cards and side-scrolling rows -----
 +  const crestOf = (t) => { const w = t.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase(); };
 +  function crests(l) {
 +    const sides = l.title.split(/\s+(?:vs?\.?|@)\s+/i).slice(0, 2);
 +    return el('div', { className: 'crests' }, ...(sides.length === 2 ? sides.map((t) => { const c = el('span', { className: 'crest', textContent: crestOf(t) }); c.style.setProperty('--h', hue(t)); return c; })
 +      : [el('span', { className: 'crest', textContent: EMOJI[sportOf(l)] || '🏟️' })]));
-   }
--
--  function cardFor(x, i) {
--    const { l, st } = x;
--    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
--      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
--    const tag = tagFor(st);
--    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
--    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
--    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
--      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
--    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
--    card.dataset.id = l.id;
--    paintSport(card, l);
--    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
--    if (l.poster) paint(card, l.poster);
--    card.style.setProperty('--i', Math.min(i, 12));
--    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
--    if (l.id === activeId) card.setAttribute('aria-current', 'true');
--    card.onclick = () => play(l);
--    return card;
++  }
 +  const dateOf = (ms) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
 +  function matchCard({ l, st }, i) {
 +    const time = st.start ? new Date(st.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '').toUpperCase() + ' ' + dateOf(st.start).toUpperCase() : '';
@@ -734,11 +983,153 @@ index 14452a8..1247859 100644
 +    const next = (xs) => Math.min(Infinity, ...xs.filter((x) => x.st.kind === 'up').map((x) => x.st.start));
 +    const done = (xs) => xs.every((x) => x.st.kind === 'ended');
 +    return [...m].sort((a, b) => (nLive(b[1]) > 0) - (nLive(a[1]) > 0) || done(a[1]) - done(b[1]) || next(a[1]) - next(b[1]) || a[0].localeCompare(b[0])).map(([name, xs]) => strip(name, xs, { live: nLive(xs) > 0 }));
-+  }
+   }
 +  function dontMiss(live) {
 +    const cards = live.map(({ l }) => { const b = el('button', { className: 'dcard', type: 'button' }, crests(l), el('span', {}, el('b', { textContent: l.title }), el('small', { textContent: sectionOf(l) + (l.viewers ? ' • ' + l.viewers.toLocaleString() + ' watching' : '') }))); b.style.setProperty('--h', hue(l.title)); b.onclick = () => play(l); return b; });
 +    const all = el('button', { className: 'dbtn', type: 'button', textContent: 'View all live' }); all.onclick = () => setView('live');
 +    return el('section', { className: 'dmo' }, el('div', {}, el('h3', { textContent: "Don't miss out" }), el('p', { textContent: 'Matches live right now.' }), all), el('div', { className: 'dcards' }, ...cards));
++  }
++
++  // ----- Favourite teams and match notifications -----
++  const Fav = window.EHShared || { norm: (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), teamsOf: () => [], favMatches: () => false };
++  const FAV_KEY = 'eh_favs', DONE_KEY = 'eh_onboarded', PUSH_KEY = 'eh_push', VAPID_KEY = 'eh_vapid';
++  const mem = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
++  let favs = (() => { try { return JSON.parse(mem.get(FAV_KEY) || '[]').filter((f) => f && f.k && f.n); } catch (e) { return []; } })();
++  const isFav = (l) => favs.some((f) => Fav.favMatches(f, l));
++  const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
++  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
++  const onIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
++  const IOS_HINT = 'On iPhone and iPad, notifications only work from the app icon: tap Share, then “Add to Home Screen”, and open the site from there.';
++  const pushOn = () => pushOK && Notification.permission === 'granted' && mem.get(PUSH_KEY) === '1';
++  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
++  const updateBell = () => $('bell').classList.toggle('on', pushOn() && favs.length > 0);
++  $('bell').onclick = () => openFavs(false);
+ 
+-  function renderChips() {
+-    const counts = new Map();
+-    links.forEach((l) => { const s = sectionOf(l); counts.set(s, (counts.get(s) || 0) + 1); });
+-    chips.hidden = counts.size < 2;
+-    chips.replaceChildren(...[['All', links.length], ...counts].map(([c, n]) => {
+-      const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
+-      b.setAttribute('aria-pressed', String(c === category));
+-      b.onclick = () => { category = c; renderChips(); renderGrid(); };
+-      return b;
+-    }));
++  const keyBytes = (s) => { const raw = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
++  async function subscribePush() {
++    const reg = await navigator.serviceWorker.ready;
++    const kr = await fetch('/api/push/key');
++    if (!kr.ok) throw new Error(String(kr.status));
++    const { key } = await kr.json();
++    let sub = await reg.pushManager.getSubscription();
++    if (sub && mem.get(VAPID_KEY) !== key) { await sub.unsubscribe(); sub = null; } // the server's key changed, so subscribe again
++    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
++    mem.set(VAPID_KEY, key);
++    const r = await fetch('/api/push/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), favs }) });
++    if (!r.ok) throw new Error(String(r.status));
++  }
++  const syncPush = () => { if (pushOn()) subscribePush().catch(() => {}); };
++  async function enableNotifications() {
++    if (onIOS && !standalone) return { ok: false, msg: IOS_HINT };
++    if (!pushOK) return { ok: false, msg: 'This browser cannot show notifications. Your favourites are still highlighted on the page.' };
++    if (Notification.permission === 'denied') return { ok: false, msg: 'Notifications are blocked for this site. Allow them in your browser settings, then save again.' };
++    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
++    if (perm !== 'granted') return { ok: false, msg: 'Notifications were not allowed, so your favourites are only highlighted on the page.' };
++    try { await subscribePush(); mem.set(PUSH_KEY, '1'); return { ok: true, msg: 'All set. You will get a notification when your teams start and finish.' }; }
++    catch (e) { return { ok: false, msg: e.message === '503' ? 'Notifications are not set up on this server yet.' : 'Could not turn notifications on. Please try again.' }; }
++  }
++  async function disableNotifications() {
++    try {
++      const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
++      if (sub) { await fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
++    } catch (e) {}
++    mem.set(PUSH_KEY, '0');
+   }
+ 
+-  function cardFor(x, i) {
+-    const { l, st } = x;
+-    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
+-      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
+-    const tag = tagFor(st);
+-    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
+-    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
+-    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
+-      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
+-    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
+-    card.dataset.id = l.id;
+-    paintSport(card, l);
+-    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
+-    if (l.poster) paint(card, l.poster);
+-    card.style.setProperty('--i', Math.min(i, 12));
+-    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
+-    if (l.id === activeId) card.setAttribute('aria-current', 'true');
+-    card.onclick = () => play(l);
+-    return card;
++  // Everything a visitor can pick, taken from the streams on the site right now: both sides of each match, or the competition for races, fights and tournaments.
++  function favPool(chosen) {
++    const m = new Map();
++    links.forEach((l) => {
++      const hot = { live: 3, up: 2 }[stateOf(l).kind] || 1, sides = Fav.teamsOf(l.title);
++      (sides.length === 2 ? sides : [sectionOf(l)]).forEach((n) => {
++        const k = Fav.norm(n); if (k.length < 2) return;
++        const e = m.get(k) || { n, k, s: sportKey(l), hot: 0 }; e.hot += hot; m.set(k, e);
++      });
++    });
++    chosen.forEach((c) => { if (!m.has(c.k)) m.set(c.k, { n: c.n, k: c.k, s: c.s || 'other', hot: 0 }); });
++    return [...m.values()];
++  }
++  function openFavs(first) {
++    const dlg = el('dialog', { className: 'favdlg' }), body = el('div', { className: 'fav-body' });
++    const status = el('p', { className: 'fav-status', role: 'status', textContent: onIOS && !standalone ? IOS_HINT : '' });
++    const search = el('input', { type: 'search', className: 'fav-search', placeholder: 'Search teams, players or competitions' }); search.setAttribute('aria-label', 'Search');
++    const count = el('span', { className: 'grow' });
++    let chosen = favs.map((f) => ({ ...f })), term = '', all = false;
++    const toggle = (x) => { const i = chosen.findIndex((c) => c.k === x.k); if (i >= 0) chosen.splice(i, 1); else chosen.push({ n: x.n, k: x.k, s: x.s }); draw(); };
++    const chip = (x) => { const b = el('button', { className: 'fchip', type: 'button', textContent: x.n }); b.setAttribute('aria-pressed', String(chosen.some((c) => c.k === x.k))); b.onclick = () => toggle(x); return b; };
++    function draw() {
++      const q = Fav.norm(term), items = favPool(chosen).filter((x) => !q || x.k.includes(q)), by = new Map();
++      items.forEach((x) => { if (!by.has(x.s)) by.set(x.s, []); by.get(x.s).push(x); });
++      const secs = [...by].sort((a, b) => b[1].reduce((t, x) => t + x.hot, 0) - a[1].reduce((t, x) => t + x.hot, 0)).map(([s, xs]) => {
++        xs.sort((a, b) => b.hot - a.hot || a.n.localeCompare(b.n));
++        const cap = q || all ? xs.length : 24, more = el('button', { className: 'fchip', type: 'button', textContent: 'Show all ' + xs.length }); more.onclick = () => { all = true; draw(); };
++        return el('section', {}, el('h3', { textContent: SPORT_NAME[s] || 'Other' }), el('div', { className: 'fchips' }, ...xs.slice(0, cap).map(chip), ...(xs.length > cap ? [more] : [])));
++      });
++      const add = el('button', { className: 'fchip', type: 'button', textContent: 'Add “' + term.trim() + '”' });
++      add.onclick = () => { const n = term.trim(); chosen.push({ n, k: Fav.norm(n), s: 'other' }); term = ''; search.value = ''; draw(); };
++      body.replaceChildren(...(chosen.length && !q ? [el('section', {}, el('h3', { textContent: 'Your favourites' }), el('div', { className: 'fchips' }, ...chosen.map((c) => chip(c))))] : []), ...secs,
++        ...(term.trim().length >= 3 && Fav.norm(term).length >= 2 && !chosen.some((c) => c.k === Fav.norm(term)) ? [el('div', { className: 'fchips' }, add)] : []));
++      count.textContent = chosen.length ? chosen.length + ' selected' : 'Nothing selected yet';
++    }
++    search.oninput = () => { term = search.value; draw(); };
++    const save = el('button', { className: 'fpri', type: 'button', textContent: first ? 'Save and turn on notifications' : pushOn() ? 'Save' : 'Save and turn on notifications' });
++    const skip = el('button', { className: 'fsec', type: 'button', textContent: first ? 'Skip for now' : 'Close' }); skip.onclick = () => dlg.close();
++    save.onclick = async () => {
++      favs = chosen; mem.set(FAV_KEY, JSON.stringify(favs)); mem.set(DONE_KEY, '1');
++      save.disabled = true; status.className = 'fav-status'; status.textContent = 'Saving…';
++      const r = !favs.length ? { ok: false, msg: 'Pick at least one favourite to get notifications.' } : await enableNotifications();
++      if (r.ok) syncPush();
++      status.className = 'fav-status ' + (r.ok ? 'ok' : 'warn'); status.textContent = r.msg;
++      save.disabled = false; if (r.ok) { save.textContent = 'Done'; save.onclick = () => dlg.close(); }
++      updateBell(); renderGrid();
++    };
++    const off = el('button', { className: 'fsec', type: 'button', textContent: 'Turn off notifications' });
++    off.onclick = async () => { await disableNotifications(); status.className = 'fav-status'; status.textContent = 'Notifications are off on this device.'; off.hidden = true; updateBell(); };
++    off.hidden = !pushOn();
++    dlg.append(el('div', { className: 'fav-head' }, el('h2', { textContent: first ? 'Choose your favourites' : 'Your favourites' }),
++      el('p', { textContent: 'Get a notification when their matches start and finish. Works for every sport.' })), search, body,
++      el('div', { className: 'fav-foot' }, status, el('div', { className: 'fav-actions' }, count, off, skip, save)));
++    dlg.addEventListener('close', () => { mem.set(DONE_KEY, '1'); dlg.remove(); });
++    document.body.append(dlg); draw(); dlg.showModal();
++  }
++  function askFirst() { // first visit only, once the welcome screen has gone
++    if (mem.get(DONE_KEY)) return;
++    if (document.documentElement.classList.contains('splashing') || document.querySelector('dialog[open]')) return void setTimeout(askFirst, 800);
++    openFavs(true);
++  }
++  function openFromLink() { // a tapped notification opens the match
++    const id = new URLSearchParams(location.search).get('watch'), l = id && links.find((x) => x.id === id);
++    if (id) history.replaceState(null, '', location.pathname);
++    if (l) play(l);
    }
  
    function renderGrid() {
@@ -755,22 +1146,6 @@ index 14452a8..1247859 100644
 -    if (!shown.length) {
 -      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'No matches' }), el('p', { textContent: 'Try a different search or category.' })));
 -      return;
--    }
--    const groups = new Map();
--    shown.forEach((x) => { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); });
--    const secs = [...groups].map(([name, items]) => {
--      items.sort(byState);
--      const live = items.filter((x) => x.st.kind === 'live').length, next = items.filter((x) => x.st.kind === 'up').map((x) => x.st.start);
--      return { name, items, live, next: next.length ? Math.min(...next) : Infinity, ended: items.every((x) => x.st.kind === 'ended') };
--    }).sort((a, b) => (b.live > 0) - (a.live > 0) || a.ended - b.ended || a.next - b.next || a.name.localeCompare(b.name));
--    let n = 0;
--    grid.replaceChildren(...secs.map((s) => {
--      const sport = sportOf(s.items[0].l);
--      return el('section', { className: 'sec' },
--        el('h2', { className: 'sechead' }, s.name, ...(s.live ? [el('span', { className: 'livepill', textContent: s.live + ' LIVE' })] : []),
--          ...(sport && SPORT_NAME[sport] && SPORT_NAME[sport] !== s.name ? [el('small', { textContent: SPORT_NAME[sport] })] : [])),
--        el('div', { className: 'cards' }, ...s.items.map((x) => cardFor(x, n++))));
--    }));
 +    const all = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) })).sort(byState);
 +    document.querySelectorAll('[data-view]').forEach((b) => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 +    const counts = new Map(); all.forEach((x) => counts.set(sportKey(x.l), (counts.get(sportKey(x.l)) || 0) + 1));
@@ -786,7 +1161,7 @@ index 14452a8..1247859 100644
 +    const items = all.filter((x) => (sport === 'All' || sportKey(x.l) === sport) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
 +    const live = items.filter((x) => x.st.kind === 'live').sort((a, b) => (b.l.viewers || 0) - (a.l.viewers || 0));
 +    const up = items.filter((x) => x.st.kind === 'up').sort((a, b) => a.st.start - b.st.start);
-+    heroItems = [...live, ...up].slice(0, 5);
++    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].slice(0, 5); // matches of your teams come first
 +    renderHero();
 +
 +    let out;
@@ -801,12 +1176,30 @@ index 14452a8..1247859 100644
 +        ...(live.length ? [dontMiss(live.slice(0, 3))] : [])];
 +    } else if (view === 'live') out = live.length ? sportRows(live) : [empty('No streams are live right now.')];
 +    else if (view === 'up') out = up.length ? sportRows(up) : [empty('No upcoming streams listed.')];
-+    else out = live.length || up.length ? [...(live.length ? [strip('Live Now', live, { live: true, go: () => setView('live') })] : []), ...sportRows(up)] : [empty('Nothing live or upcoming right now. Open Sports to browse everything.')];
++    else {
++      const mine = [...live, ...up].filter((x) => isFav(x.l));
++      out = live.length || up.length ? [...(mine.length ? [strip('Your teams', mine, { live: mine.some((x) => x.st.kind === 'live') })] : []), ...(live.length ? [strip('Live Now', live, { live: true, go: () => setView('live') })] : []), ...sportRows(up)] : [empty('Nothing live or upcoming right now. Open Sports to browse everything.')];
+     }
+-    const groups = new Map();
+-    shown.forEach((x) => { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); });
+-    const secs = [...groups].map(([name, items]) => {
+-      items.sort(byState);
+-      const live = items.filter((x) => x.st.kind === 'live').length, next = items.filter((x) => x.st.kind === 'up').map((x) => x.st.start);
+-      return { name, items, live, next: next.length ? Math.min(...next) : Infinity, ended: items.every((x) => x.st.kind === 'ended') };
+-    }).sort((a, b) => (b.live > 0) - (a.live > 0) || a.ended - b.ended || a.next - b.next || a.name.localeCompare(b.name));
+-    let n = 0;
+-    grid.replaceChildren(...secs.map((s) => {
+-      const sport = sportOf(s.items[0].l);
+-      return el('section', { className: 'sec' },
+-        el('h2', { className: 'sechead' }, s.name, ...(s.live ? [el('span', { className: 'livepill', textContent: s.live + ' LIVE' })] : []),
+-          ...(sport && SPORT_NAME[sport] && SPORT_NAME[sport] !== s.name ? [el('small', { textContent: SPORT_NAME[sport] })] : [])),
+-        el('div', { className: 'cards' }, ...s.items.map((x) => cardFor(x, n++))));
+-    }));
 +    grid.replaceChildren(...out);
    }
  
    // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
-@@ -633,22 +518,19 @@
+@@ -633,22 +658,19 @@
    }
    function play(l) {
      activeId = l.id; current = l; usingBackup = false;
@@ -831,7 +1224,7 @@ index 14452a8..1247859 100644
    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
    $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
  
-@@ -670,7 +552,7 @@
+@@ -670,7 +692,7 @@
      links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
    }
    let manualLinks = [], damitvLinks = [];
@@ -840,7 +1233,7 @@ index 14452a8..1247859 100644
  
    (async () => {
      try {
-@@ -678,7 +560,6 @@
+@@ -678,7 +700,6 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
@@ -848,7 +1241,7 @@ index 14452a8..1247859 100644
        signalReady();
        grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
          el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
-@@ -689,14 +570,14 @@
+@@ -689,14 +710,14 @@
      showFeedStatus();
      $('site-name').textContent = siteName;
      $('logoL').textContent = initial(siteName);
@@ -857,7 +1250,7 @@ index 14452a8..1247859 100644
      document.title = siteName;
      await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
 -    renderHero(); renderChips(); renderGrid(); loadCovers(); signalReady();
-+    renderGrid(); loadCovers(); signalReady();
++    renderGrid(); loadCovers(); signalReady(); syncPush(); updateBell(); openFromLink(); setTimeout(askFirst, 1200);
      grid.classList.add('noanim');
 +    setInterval(() => { if (heroItems.length > 1 && !document.hidden && !$('hero').hidden) { heroIdx++; renderHero(); } }, 8000);
      // keep times and LIVE tags fresh without reloading the page
@@ -867,10 +1260,10 @@ index 14452a8..1247859 100644
        if (document.hidden) return;
        loadLiveStreams().then((items) => {
 diff --git a/public/scores.html b/public/scores.html
-index f75c2a1..b86b27b 100644
+index f75c2a1..5af9b4a 100644
 --- a/public/scores.html
 +++ b/public/scores.html
-@@ -197,6 +197,45 @@
+@@ -197,15 +197,58 @@
      .sc { min-width:48px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
      th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
@@ -916,7 +1309,12 @@ index f75c2a1..b86b27b 100644
  </style>
  <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.xmas)d.classList.add('xmas');if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
  <link rel="stylesheet" href="/app.css">
-@@ -205,7 +244,7 @@
+ <script src="/app.js" defer></script>
++<link rel="manifest" href="/manifest.webmanifest">
++<meta name="theme-color" content="#0b0c10">
++<meta name="mobile-web-app-capable" content="yes">
++<meta name="apple-mobile-web-app-capable" content="yes">
+ </head>
  <body>
  <header class="top"><div class="wrap">
    <a class="brand" href="/"><span class="logo" id="logo"><b id="logoL">E</b><img src="/logo.png" alt="" onload="this.parentNode.classList.add('hasimg')" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/logo.svg'}else{this.remove()}"></span><span id="site-name">Embed Hub</span></a>
@@ -925,7 +1323,7 @@ index f75c2a1..b86b27b 100644
  </div></header>
  
  <div class="wrap">
-@@ -236,6 +275,7 @@
+@@ -236,6 +279,7 @@
      <button class="chip" data-discover="profiles" type="button">Players, teams &amp; managers</button>
      <button class="chip" data-discover="transfers" type="button">Transfers</button>
      <button class="chip" data-discover="totw" type="button">Team of the week</button>
@@ -933,7 +1331,7 @@ index f75c2a1..b86b27b 100644
    </div>
    <form class="lookup" id="profile-tools" hidden>
      <label for="profile-search">Search by name</label>
-@@ -267,7 +307,8 @@
+@@ -267,7 +311,8 @@
    const out = $('out'), chipsEl = $('chips');
    const yr = new Date().getFullYear(), euSeason = new Date().getMonth() >= 7 ? yr : yr - 1;
    const TABLES = [[47, 'Premier League'], [87, 'La Liga'], [55, 'Serie A'], [54, 'Bundesliga'], [53, 'Ligue 1'], [57, 'Eredivisie'],
@@ -943,7 +1341,7 @@ index f75c2a1..b86b27b 100644
    const iso = (d) => d.toLocaleDateString('en-CA');
    const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return iso(d); };
    const TODAY = iso(new Date());
-@@ -352,7 +393,7 @@
+@@ -352,7 +397,7 @@
      if (p.rating != null) li.append(el('span', { className: 'rt ' + rcls(p.rating), textContent: p.rating.toFixed(1) + (p.rating === top ? ' \u2605' : '') }));
      if (p.fotmobId && /^\d+$/.test(String(p.fotmobId))) {
        const profile = el('button', { type: 'button', className: 'profile-btn', textContent: 'Profile' });
@@ -952,7 +1350,7 @@ index f75c2a1..b86b27b 100644
        li.append(profile);
      }
      return li;
-@@ -678,32 +719,115 @@
+@@ -678,32 +723,115 @@
        if (view === 'transfers') renderFotmobExtra(data, out, 'Latest transfers');
      } catch { if (view === 'transfers') out.replaceChildren(note('Transfers unavailable', 'FotMob could not load transfers right now. Please try again shortly.')); }
    }
@@ -1091,7 +1489,7 @@ index f75c2a1..b86b27b 100644
    }
    function renderPeopleResults(results) {
      const cards = results.map((person) => {
-@@ -714,12 +838,12 @@
+@@ -714,12 +842,12 @@
        const button = el('button', { type: 'button', className: 'person-result' }, avatar,
          el('span', {}, el('b', { textContent: person.name }), el('small', { textContent: [person.type, person.detail].filter(Boolean).join(' · ') })));
        button.onclick = () => {
@@ -1106,7 +1504,7 @@ index f75c2a1..b86b27b 100644
          out.scrollIntoView({ behavior: 'smooth', block: 'start' });
        };
        return button;
-@@ -745,7 +869,7 @@
+@@ -745,7 +873,7 @@
        if (requestId === profileSearchId && view === 'profiles') $('person-results').replaceChildren(note('Search unavailable', 'FotMob search could not be reached. Please try again shortly.'));
      }
    }
@@ -1115,7 +1513,7 @@ index f75c2a1..b86b27b 100644
      if (!/^\d+$/.test(String(id))) return;
      const requestId = ++profileSearchId;
      const season = euSeason + '/' + (euSeason + 1);
-@@ -768,12 +892,16 @@
+@@ -768,12 +896,16 @@
          }
        }
        if (view === 'profiles' && requestId === profileSearchId) out.replaceChildren(...sections);
@@ -1135,7 +1533,7 @@ index f75c2a1..b86b27b 100644
      out.scrollIntoView({ behavior: 'smooth', block: 'start' });
    }
    const RENDER = { facts: renderFacts, lineups: renderLineups, stats: renderStats, shots: renderShots,
-@@ -806,8 +934,8 @@
+@@ -806,8 +938,8 @@
        el('div', { className: 'st', textContent: statusText })];
      if (myId.startsWith('fm_')) {
        const actions = el('div', { className: 'team-actions' });
@@ -1146,7 +1544,7 @@ index f75c2a1..b86b27b 100644
        if (actions.childNodes.length) header.push(actions);
      }
      $('mb').replaceChildren(...header);
-@@ -880,9 +1008,10 @@
+@@ -880,9 +1012,10 @@
      let items;
      if (view === 'tables') items = TABLES.map((x) => [String(x[0]), x[1]]);
      else if (view === 'totw') items = TABLES.map((x) => [String(x[0]), x[1]]);
@@ -1158,7 +1556,7 @@ index f75c2a1..b86b27b 100644
      chipsEl.replaceChildren(...items.map(([c, n]) => {
        const b = el('button', { className: 'chip', type: 'button', textContent: n });
        b.setAttribute('aria-pressed', String(c === (view === 'tables' ? String(tableId) : view === 'highlights' ? hlComp : view === 'totw' ? String(comp === 'ALL' ? 47 : comp) : comp)));
-@@ -892,11 +1021,11 @@
+@@ -892,11 +1025,11 @@
    }
  
    function render() {
@@ -1172,7 +1570,7 @@ index f75c2a1..b86b27b 100644
      $('person-results').hidden = view !== 'profiles';
      if (view === 'profiles' && !$('person-results').childElementCount && !$('profile-search').value.trim()) {
        $('person-results').replaceChildren(note('Search for a name', 'Find players, teams, and managers by typing a name above.'));
-@@ -909,7 +1038,8 @@
+@@ -909,7 +1042,8 @@
      if (view === 'highlights') return renderHighlightsPage();
      if (view === 'tables') return renderTable();
      if (view === 'transfers') return renderTransfers();
@@ -1182,7 +1580,7 @@ index f75c2a1..b86b27b 100644
      if (view === 'profiles') return;
      renderMatches();
    }
-@@ -927,7 +1057,7 @@
+@@ -927,7 +1061,7 @@
      signalReady();
    }
  
@@ -1191,7 +1589,7 @@ index f75c2a1..b86b27b 100644
    $('profile-tools').addEventListener('submit', searchPeople);
    $('profile-search').addEventListener('input', () => {
      clearTimeout(profileSearchTimer);
-@@ -936,7 +1066,7 @@
+@@ -936,7 +1070,7 @@
    let profileSearchTimer;
    document.querySelectorAll('[data-discover]').forEach((button) => { button.onclick = () => {
      view = button.dataset.discover;
@@ -1200,16 +1598,110 @@ index f75c2a1..b86b27b 100644
      render();
    }; });
    $('prev').onclick = () => { date = addDays(date, -1); loadMatches(); };
+diff --git a/public/shared.js b/public/shared.js
+new file mode 100644
+index 0000000..5eed657
+--- /dev/null
++++ b/public/shared.js
+@@ -0,0 +1,58 @@
++/* Used by the page and by the server, so "is this match one of my favourites?" always gets the same answer in both places. */
++(function (root, factory) {
++  if (typeof module === 'object' && module.exports) module.exports = factory();
++  else root.EHShared = factory();
++})(typeof self !== 'undefined' ? self : this, function () {
++  // "Man. City FC" and "man city" become the same key, so spelling and accents do not matter.
++  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
++    .replace(/\b(fc|afc|cf|sc|ac|as|ssc|fk|sk|the)\b/g, ' ').replace(/[^a-z0-9]/g, '');
++
++  // "Arsenal v Chelsea - Premier League" gives ["Arsenal", "Chelsea"]; titles without two sides (races, fights, tournaments) give [].
++  function teamsOf(title) {
++    const t = String(title || '').replace(/\[[^\]]*\]/g, ' ').replace(/^.*?[|:]\s+(?=.+\s+(?:vs?\.?|@|x)\s+)/i, '');
++    const parts = t.split(/\s+(?:vs?\.?|@|x)\s+/i);
++    if (parts.length < 2) return [];
++    return [parts[0], parts[1].replace(/\s*[-\u2013\u2014|:(].*$/, '')].map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length >= 2);
++  }
++
++  // A name counts when it appears as whole words ("AEW" is found in "AEW Worlds End", but not inside "Maewood").
++  const wordIn = (name, text) => {
++    const n = String(name || '').trim();
++    if (n.length < 3) return false;
++    return new RegExp('(^|[^a-z0-9])' + n.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+') + '([^a-z0-9]|$)', 'i').test(String(text || '').toLowerCase());
++  };
++
++  // A favourite is { n: 'Arsenal', k: norm('Arsenal') }. It matches a team in the title, or (for races, fights and tournaments) the name in the title or competition.
++  function favMatches(f, l) {
++    const k = f && f.k;
++    if (!k || !l) return false;
++    const same = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)));
++    if (teamsOf(l.title).some((team) => same(norm(team), k))) return true;
++    return [l.title, l.league, l.category].some((h) => wordIn(f.n, h));
++  }
++
++  const SPORTS = [
++    ['nfl', /\b(nfl|american football|super bowl|ncaa football)\b/], ['basketball', /\b(basketball|nba|wnba|euroleague|fiba)\b/],
++    ['tennis', /\b(tennis|atp|wta|wimbledon|roland garros|us open|australian open)\b/], ['rugby', /\b(rugby|six nations|super rugby|springboks|all blacks)\b/],
++    ['cricket', /\b(cricket|ipl|t20|odi|ashes|test match)\b/], ['baseball', /\b(baseball|mlb)\b/], ['hockey', /\b(nhl|ice hockey|hockey)\b/],
++    ['motor', /\b(formula 1|formula one|f1|grand prix|motogp|nascar|indycar|rally)\b/], ['combat', /\b(ufc|mma|boxing|bellator|fight night)\b/],
++    ['volleyball', /\bvolleyball\b/], ['golf', /\b(golf|pga|masters)\b/], ['cycling', /\b(cycling|tour de france|giro)\b/],
++    ['athletics', /\b(athletics|olympics|marathon|diamond league)\b/], ['soccer', /\b(football|soccer|league|cup|fifa|uefa|caf|afcon|vs|v)\b/],
++  ];
++  const LIVE_HOURS = { soccer: 2.5, basketball: 3, nfl: 4, combat: 5, motor: 3, tennis: 4, cricket: 8, rugby: 2.5, baseball: 3.5, hockey: 3, volleyball: 3, golf: 6, cycling: 5, athletics: 3 };
++  const sportOf = (l) => { const t = (String(l.title || '') + ' ' + String(l.category || '')).toLowerCase(), m = SPORTS.find(([, re]) => re.test(t)); return m ? m[0] : null; };
++
++  // Live / upcoming / ended for a link you added yourself (same rules as the page uses).
++  function savedState(l, s, now) {
++    if (!s || !s.starts) return { kind: 'none', start: 0 };
++    const start = new Date(s.starts).getTime(), hours = LIVE_HOURS[sportOf(l) || 'soccer'] || 3;
++    if (s.status && !s.manual) {
++      if (/^(FT|AET|PEN|AWD|WO)$/.test(s.status)) return { kind: 'ended', start };
++      if (/^(1H|2H|HT|ET|BT|P|LIVE|INT)$/.test(s.status)) return { kind: 'live', start };
++      if (/^(PST|CANC|ABD|SUSP)$/.test(s.status)) return { kind: 'off', start };
++    }
++    if (now < start) return { kind: 'up', start };
++    return now < start + hours * 36e5 ? { kind: 'live', start } : { kind: 'ended', start };
++  }
++  return { norm, teamsOf, favMatches, sportOf, savedState };
++});
+diff --git a/public/sw.js b/public/sw.js
+new file mode 100644
+index 0000000..2e96c5b
+--- /dev/null
++++ b/public/sw.js
+@@ -0,0 +1,21 @@
++/* Shows match notifications sent by the server, and opens the match when one is tapped. */
++self.addEventListener('install', () => self.skipWaiting());
++self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
++
++self.addEventListener('push', (event) => {
++  let d = {};
++  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
++  event.waitUntil(self.registration.showNotification(d.title || 'Match update', {
++    body: d.body || '', icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || undefined, data: { url: d.url || '/' },
++  }));
++});
++
++self.addEventListener('notificationclick', (event) => {
++  event.notification.close();
++  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
++  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((open) => {
++    const win = open.find((c) => c.url.startsWith(self.location.origin));
++    if (win) return win.focus().then(() => win.navigate(url)).catch(() => self.clients.openWindow(url));
++    return self.clients.openWindow(url);
++  }));
++});
 diff --git a/server.js b/server.js
-index 56debe2..9798c7f 100644
+index 56debe2..8c9fd9c 100644
 --- a/server.js
 +++ b/server.js
-@@ -143,7 +143,7 @@ const app = express();
+@@ -141,9 +141,9 @@ const app = express();
+ 
+ // In scores-only mode the link hub, admin panel and link API do not exist at all.
  if (SCORES_ONLY) {
-   const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
+-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
++  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
    app.use((req, res, next) => {
 -    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
-+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
++    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
      if (req.path === '/') req.url = '/scores.html';
      next();
    });
@@ -1647,3 +2139,215 @@ index 56debe2..9798c7f 100644
      await store.setCover(key, hit); // remembered, so each team is looked up only once
    }
    res.set('Cache-Control', 'public, max-age=86400');
+@@ -1081,20 +1284,21 @@ function bestFixture(pair, fixtures) {
+   });
+   return best;
+ }
+-app.get('/api/schedule', wrap(async (_req, res) => {
+-  const links = await store.list();
++async function scheduleData(links) {
+   let fixtures = [];
+   if (PA_KEY) {
+     const days = [-1, 0, 1].map((n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10));
+     fixtures = (await Promise.all(days.map((d) => paDay(d).catch(() => [])))).flat();
+   }
+-  const out = links.map((l) => {
++  return links.map((l) => {
+     const pair = fixtures.length ? parseTeamPair(l.title) : null;
+     const fx = pair ? bestFixture(pair, fixtures) : null;
+     return { id: l.id, starts: l.starts || (fx ? fx.utcDate : null), manual: !!l.starts, league: fx ? fx.competition.name : null, status: fx ? fx.status : null, minute: fx ? fx.minute : null };
+   });
++}
++app.get('/api/schedule', wrap(async (_req, res) => {
+   res.set('Cache-Control', 'public, max-age=30');
+-  res.json(out);
++  res.json(await scheduleData(await store.list()));
+ }));
+ 
+ // ---------- Welcome message (shown to visitors in Settings > Notices, and once as a popup whenever you change it) ----------
+@@ -1297,7 +1501,184 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
+   } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach PitchAPI.' }); }
+ }));
+ 
++// ---------- Installable app and match notifications (Web Push) ----------
++// A visitor picks favourite teams once. This server watches every stream and sends a notification when one of their matches starts or finishes.
++app.get('/manifest.webmanifest', (_req, res) => res.type('application/manifest+json').set('Cache-Control', 'public, max-age=3600').json({
++  name: SITE_NAME, short_name: String(SITE_NAME).slice(0, 12), description: 'Live matches and notifications for your favourite teams.', start_url: '/', scope: '/',
++  display: 'standalone', background_color: '#0b0c10', theme_color: '#0b0c10',
++  icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
++}));
++
++let webpush = null;
++try { webpush = require('web-push'); } catch (e) { console.error('Notifications are off. Run "npm install" to add the web-push package.'); }
++const Shared = require('./public/shared.js');
++
++let vapidKeys = null;
++async function vapid() {
++  if (vapidKeys) return vapidKeys;
++  let keys = process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY } : await store.getCover('push:vapid').catch(() => null);
++  if (!keys || !keys.publicKey || !keys.privateKey) { keys = webpush.generateVAPIDKeys(); await store.setCover('push:vapid', keys); }
++  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:' + (CONTACT_EMAIL || 'admin@example.com'), keys.publicKey, keys.privateKey);
++  return (vapidKeys = keys);
++}
++
++// All subscriptions live in one saved list. Changes are made one at a time so two visitors never overwrite each other.
++let subsChain = Promise.resolve();
++function withSubs(fn) {
++  const run = subsChain.then(async () => {
++    const doc = (await store.getCover('push:subs').catch(() => null)) || { list: [] };
++    if (!Array.isArray(doc.list)) doc.list = [];
++    const result = await fn(doc.list);
++    await store.setCover('push:subs', { list: doc.list });
++    return result;
++  });
++  subsChain = run.catch(() => {});
++  return run;
++}
++const readSubs = async () => { const doc = await store.getCover('push:subs').catch(() => null); return doc && Array.isArray(doc.list) ? doc.list : []; };
++
++// Only real browser push services are accepted, because this server will send requests to whatever address is saved here.
++const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
++function cleanSub(sub) {
++  if (!sub || typeof sub.endpoint !== 'string' || !sub.keys || sub.endpoint.length > 700) return null;
++  let u; try { u = new URL(sub.endpoint); } catch { return null; }
++  if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null;
++  const { p256dh, auth } = sub.keys;
++  if (!/^[\w-]{40,120}$/.test(String(p256dh)) || !/^[\w-]{12,40}$/.test(String(auth))) return null;
++  return { endpoint: sub.endpoint, keys: { p256dh: String(p256dh), auth: String(auth) } };
++}
++function cleanFavs(list) {
++  const seen = new Set(), out = [];
++  for (const f of Array.isArray(list) ? list.slice(0, 60) : []) {
++    const n = String(f && f.n || '').replace(/\s+/g, ' ').trim().slice(0, 60), k = Shared.norm(n);
++    if (k.length < 2 || seen.has(k)) continue;
++    seen.add(k); out.push({ n, k });
++    if (out.length >= 40) break;
++  }
++  return out;
++}
++const pushHits = new Map();
++function pushRate(req) {
++  const now = Date.now(), hits = (pushHits.get(req.ip) || []).filter((t) => now - t < 60_000);
++  hits.push(now); pushHits.set(req.ip, hits);
++  if (pushHits.size > 5000) pushHits.clear();
++  return hits.length <= 20;
++}
++async function pushTo(sub, data, ttl) {
++  try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(data), { TTL: ttl || 3600, urgency: 'high' }); return 'ok'; }
++  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) return 'gone'; console.error('Push failed:', e.statusCode || e.message); return 'error'; }
++}
++
++app.get('/api/push/key', wrap(async (_req, res) => {
++  if (!webpush) return res.status(503).json({ error: 'off' });
++  res.json({ key: (await vapid()).publicKey });
++}));
++app.post('/api/push/subscribe', wrap(async (req, res) => {
++  if (!webpush) return res.status(503).json({ error: 'off' });
++  if (!pushRate(req)) return res.status(429).json({ error: 'slow_down' });
++  await vapid();
++  const sub = cleanSub(req.body && req.body.subscription), favs = cleanFavs(req.body && req.body.favs);
++  if (!sub) return res.status(400).json({ error: 'bad_subscription' });
++  const isNew = await withSubs((list) => {
++    const i = list.findIndex((x) => x.endpoint === sub.endpoint), rec = { ...sub, favs, at: Date.now() };
++    if (i >= 0) { list[i] = rec; return false; }
++    if (list.length >= 20000) list.shift();
++    list.push(rec); return true;
++  });
++  if (isNew) { // a first notification straight away shows the visitor that it works
++    const names = favs.slice(0, 3).map((f) => f.n).join(', ');
++    pushTo(sub, { title: 'Notifications are on', body: favs.length ? `We will tell you when ${names}${favs.length > 3 ? ' and your other favourites' : ''} start or finish.` : 'Pick some favourite teams to hear when their matches start.', url: '/', tag: 'welcome' }, 600).catch(() => {});
++  }
++  res.json({ ok: true });
++}));
++app.post('/api/push/unsubscribe', wrap(async (req, res) => {
++  const endpoint = String(req.body && req.body.endpoint || '');
++  if (endpoint) await withSubs((list) => { const i = list.findIndex((x) => x.endpoint === endpoint); if (i >= 0) list.splice(i, 1); });
++  res.json({ ok: true });
++}));
++
++// Works out what changed since the last check. Streams that vanish from a feed are only called finished after two checks in a row, and a feed that failed to load never ends anything.
++function pushDiff(state, items, ok, now) {
++  const events = [], first = !state.ready;
++  for (const [id, it] of items) {
++    const prev = state.kinds[id];
++    if (!first) {
++      if (it.kind === 'live' && prev !== 'live' && (prev === 'up' || prev === 'none' || (prev === undefined && (!it.start || now - it.start < 45 * 60_000)))) events.push({ type: 'start', it });
++      else if (it.kind === 'ended' && prev === 'live') events.push({ type: 'end', it });
++    }
++    state.kinds[id] = it.kind; state.snap[id] = it; delete state.miss[id];
++  }
++  for (const id of Object.keys(state.kinds)) {
++    if (items.has(id) || (id.startsWith('damitv:') ? !ok.dami : !ok.saved)) continue;
++    state.miss[id] = (state.miss[id] || 0) + 1;
++    if (state.miss[id] < 2) continue;
++    if (!first && state.kinds[id] === 'live' && state.snap[id]) events.push({ type: 'end', it: state.snap[id] });
++    delete state.kinds[id]; delete state.snap[id]; delete state.miss[id];
++  }
++  state.ready = true;
++  return events;
++}
++
++const pushState = { kinds: {}, snap: {}, miss: {}, sent: [], ready: false, savedText: '', savedAt: 0 };
++async function loadPushState() {
++  const st = await store.getCover('push:state').catch(() => null);
++  if (!st) return;
++  pushState.sent = Array.isArray(st.sent) ? st.sent : [];
++  if (st.kinds && Date.now() - (st.at || 0) < 30 * 60_000) { pushState.kinds = st.kinds; pushState.snap = st.snap || {}; pushState.ready = true; } // a long gap means we cannot tell what we missed, so start fresh
++}
++async function savePushState() {
++  const snap = Object.fromEntries(Object.entries(pushState.snap).filter(([id]) => pushState.kinds[id] === 'live'));
++  const text = JSON.stringify(pushState.kinds);
++  if (text === pushState.savedText && Date.now() - pushState.savedAt < 10 * 60_000) return;
++  pushState.savedText = text; pushState.savedAt = Date.now();
++  await store.setCover('push:state', { kinds: pushState.kinds, snap, sent: pushState.sent.slice(-300), at: Date.now() }).catch(() => {});
++}
++
++async function sendEvent(ev) {
++  const { it, type } = ev, key = `${type}:${it.id}:${it.start || 0}`;
++  if (pushState.sent.includes(key)) return;
++  pushState.sent.push(key);
++  const subs = (await readSubs()).filter((s) => Array.isArray(s.favs) && s.favs.some((f) => Shared.favMatches(f, it)));
++  if (!subs.length) return;
++  const where = it.league || (it.category && !/^(sports?|other|general)$/i.test(it.category) ? it.category : '');
++  const data = type === 'start'
++    ? { title: '\u{1F534} Live now', body: `${it.title} has started${where ? ' \u00b7 ' + where : ''}`, url: '/?watch=' + encodeURIComponent(it.id), tag: 'm-' + it.id + '-start' }
++    : { title: '\u{1F3C1} Finished', body: `${it.title} has finished${where ? ' \u00b7 ' + where : ''}`, url: '/', tag: 'm-' + it.id + '-end' };
++  const gone = [];
++  for (let i = 0; i < subs.length; i += 25) {
++    await Promise.all(subs.slice(i, i + 25).map(async (s) => { if ((await pushTo(s, data, type === 'start' ? 1800 : 7200)) === 'gone') gone.push(s.endpoint); }));
++  }
++  if (gone.length) await withSubs((list) => { gone.forEach((ep) => { const i = list.findIndex((x) => x.endpoint === ep); if (i >= 0) list.splice(i, 1); }); });
++  console.log(`Notified ${subs.length - gone.length} visitor(s): ${data.body}`);
++}
++
++let notifying = false;
++async function notifyTick() {
++  if (notifying) return;
++  notifying = true;
++  try {
++    const items = new Map(), ok = { dami: false, saved: false }, now = Date.now();
++    const saved = await store.list().then((x) => { ok.saved = true; return x; }).catch(() => []);
++    if (saved.length) {
++      const sched = new Map((await scheduleData(saved).catch(() => [])).map((x) => [x.id, x]));
++      for (const l of saved) { const st = Shared.savedState(l, sched.get(l.id), now); items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: (sched.get(l.id) || {}).league || '', kind: st.kind, start: st.start }); }
++    }
++    const dami = await loadDamiStreams().then((x) => { ok.dami = true; return x; }).catch(() => []);
++    for (const l of dami) if (!l.alwaysLive) items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: l.league || '', kind: l.status === 'live' ? 'live' : 'up', start: l.starts ? Date.parse(l.starts) : 0 });
++    const events = pushDiff(pushState, items, ok, now);
++    for (const ev of events) await sendEvent(ev).catch((e) => console.error('Notify failed:', e.message));
++    await savePushState();
++  } catch (e) { console.error('Notifier:', e.message); } finally { notifying = false; }
++}
++async function startNotifier() {
++  if (!webpush) return;
++  try { await vapid(); await loadPushState(); } catch (e) { console.error('Notifications could not start:', e.message); return; }
++  setTimeout(notifyTick, 8000);
++  setInterval(notifyTick, 60_000);
++  console.log('Match notifications are on.');
++}
++
+ // ---------- Start ----------
+ store.init()
+-  .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
++  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); }))
+   .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });
