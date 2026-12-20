@@ -141,9 +141,9 @@ const app = express();
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
+  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
   app.use((req, res, next) => {
-    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
     next();
   });
@@ -1284,20 +1284,21 @@ function bestFixture(pair, fixtures) {
   });
   return best;
 }
-app.get('/api/schedule', wrap(async (_req, res) => {
-  const links = await store.list();
+async function scheduleData(links) {
   let fixtures = [];
   if (PA_KEY) {
     const days = [-1, 0, 1].map((n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10));
     fixtures = (await Promise.all(days.map((d) => paDay(d).catch(() => [])))).flat();
   }
-  const out = links.map((l) => {
+  return links.map((l) => {
     const pair = fixtures.length ? parseTeamPair(l.title) : null;
     const fx = pair ? bestFixture(pair, fixtures) : null;
     return { id: l.id, starts: l.starts || (fx ? fx.utcDate : null), manual: !!l.starts, league: fx ? fx.competition.name : null, status: fx ? fx.status : null, minute: fx ? fx.minute : null };
   });
+}
+app.get('/api/schedule', wrap(async (_req, res) => {
   res.set('Cache-Control', 'public, max-age=30');
-  res.json(out);
+  res.json(await scheduleData(await store.list()));
 }));
 
 // ---------- Welcome message (shown to visitors in Settings > Notices, and once as a popup whenever you change it) ----------
@@ -1500,7 +1501,184 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
   } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach PitchAPI.' }); }
 }));
 
+// ---------- Installable app and match notifications (Web Push) ----------
+// A visitor picks favourite teams once. This server watches every stream and sends a notification when one of their matches starts or finishes.
+app.get('/manifest.webmanifest', (_req, res) => res.type('application/manifest+json').set('Cache-Control', 'public, max-age=3600').json({
+  name: SITE_NAME, short_name: String(SITE_NAME).slice(0, 12), description: 'Live matches and notifications for your favourite teams.', start_url: '/', scope: '/',
+  display: 'standalone', background_color: '#0b0c10', theme_color: '#0b0c10',
+  icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+}));
+
+let webpush = null;
+try { webpush = require('web-push'); } catch (e) { console.error('Notifications are off. Run "npm install" to add the web-push package.'); }
+const Shared = require('./public/shared.js');
+
+let vapidKeys = null;
+async function vapid() {
+  if (vapidKeys) return vapidKeys;
+  let keys = process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY ? { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY } : await store.getCover('push:vapid').catch(() => null);
+  if (!keys || !keys.publicKey || !keys.privateKey) { keys = webpush.generateVAPIDKeys(); await store.setCover('push:vapid', keys); }
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'mailto:' + (CONTACT_EMAIL || 'admin@example.com'), keys.publicKey, keys.privateKey);
+  return (vapidKeys = keys);
+}
+
+// All subscriptions live in one saved list. Changes are made one at a time so two visitors never overwrite each other.
+let subsChain = Promise.resolve();
+function withSubs(fn) {
+  const run = subsChain.then(async () => {
+    const doc = (await store.getCover('push:subs').catch(() => null)) || { list: [] };
+    if (!Array.isArray(doc.list)) doc.list = [];
+    const result = await fn(doc.list);
+    await store.setCover('push:subs', { list: doc.list });
+    return result;
+  });
+  subsChain = run.catch(() => {});
+  return run;
+}
+const readSubs = async () => { const doc = await store.getCover('push:subs').catch(() => null); return doc && Array.isArray(doc.list) ? doc.list : []; };
+
+// Only real browser push services are accepted, because this server will send requests to whatever address is saved here.
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
+function cleanSub(sub) {
+  if (!sub || typeof sub.endpoint !== 'string' || !sub.keys || sub.endpoint.length > 700) return null;
+  let u; try { u = new URL(sub.endpoint); } catch { return null; }
+  if (u.protocol !== 'https:' || !PUSH_HOSTS.test(u.hostname)) return null;
+  const { p256dh, auth } = sub.keys;
+  if (!/^[\w-]{40,120}$/.test(String(p256dh)) || !/^[\w-]{12,40}$/.test(String(auth))) return null;
+  return { endpoint: sub.endpoint, keys: { p256dh: String(p256dh), auth: String(auth) } };
+}
+function cleanFavs(list) {
+  const seen = new Set(), out = [];
+  for (const f of Array.isArray(list) ? list.slice(0, 60) : []) {
+    const n = String(f && f.n || '').replace(/\s+/g, ' ').trim().slice(0, 60), k = Shared.norm(n);
+    if (k.length < 2 || seen.has(k)) continue;
+    seen.add(k); out.push({ n, k });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+const pushHits = new Map();
+function pushRate(req) {
+  const now = Date.now(), hits = (pushHits.get(req.ip) || []).filter((t) => now - t < 60_000);
+  hits.push(now); pushHits.set(req.ip, hits);
+  if (pushHits.size > 5000) pushHits.clear();
+  return hits.length <= 20;
+}
+async function pushTo(sub, data, ttl) {
+  try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, JSON.stringify(data), { TTL: ttl || 3600, urgency: 'high' }); return 'ok'; }
+  catch (e) { if (e.statusCode === 404 || e.statusCode === 410) return 'gone'; console.error('Push failed:', e.statusCode || e.message); return 'error'; }
+}
+
+app.get('/api/push/key', wrap(async (_req, res) => {
+  if (!webpush) return res.status(503).json({ error: 'off' });
+  res.json({ key: (await vapid()).publicKey });
+}));
+app.post('/api/push/subscribe', wrap(async (req, res) => {
+  if (!webpush) return res.status(503).json({ error: 'off' });
+  if (!pushRate(req)) return res.status(429).json({ error: 'slow_down' });
+  await vapid();
+  const sub = cleanSub(req.body && req.body.subscription), favs = cleanFavs(req.body && req.body.favs);
+  if (!sub) return res.status(400).json({ error: 'bad_subscription' });
+  const isNew = await withSubs((list) => {
+    const i = list.findIndex((x) => x.endpoint === sub.endpoint), rec = { ...sub, favs, at: Date.now() };
+    if (i >= 0) { list[i] = rec; return false; }
+    if (list.length >= 20000) list.shift();
+    list.push(rec); return true;
+  });
+  if (isNew) { // a first notification straight away shows the visitor that it works
+    const names = favs.slice(0, 3).map((f) => f.n).join(', ');
+    pushTo(sub, { title: 'Notifications are on', body: favs.length ? `We will tell you when ${names}${favs.length > 3 ? ' and your other favourites' : ''} start or finish.` : 'Pick some favourite teams to hear when their matches start.', url: '/', tag: 'welcome' }, 600).catch(() => {});
+  }
+  res.json({ ok: true });
+}));
+app.post('/api/push/unsubscribe', wrap(async (req, res) => {
+  const endpoint = String(req.body && req.body.endpoint || '');
+  if (endpoint) await withSubs((list) => { const i = list.findIndex((x) => x.endpoint === endpoint); if (i >= 0) list.splice(i, 1); });
+  res.json({ ok: true });
+}));
+
+// Works out what changed since the last check. Streams that vanish from a feed are only called finished after two checks in a row, and a feed that failed to load never ends anything.
+function pushDiff(state, items, ok, now) {
+  const events = [], first = !state.ready;
+  for (const [id, it] of items) {
+    const prev = state.kinds[id];
+    if (!first) {
+      if (it.kind === 'live' && prev !== 'live' && (prev === 'up' || prev === 'none' || (prev === undefined && (!it.start || now - it.start < 45 * 60_000)))) events.push({ type: 'start', it });
+      else if (it.kind === 'ended' && prev === 'live') events.push({ type: 'end', it });
+    }
+    state.kinds[id] = it.kind; state.snap[id] = it; delete state.miss[id];
+  }
+  for (const id of Object.keys(state.kinds)) {
+    if (items.has(id) || (id.startsWith('damitv:') ? !ok.dami : !ok.saved)) continue;
+    state.miss[id] = (state.miss[id] || 0) + 1;
+    if (state.miss[id] < 2) continue;
+    if (!first && state.kinds[id] === 'live' && state.snap[id]) events.push({ type: 'end', it: state.snap[id] });
+    delete state.kinds[id]; delete state.snap[id]; delete state.miss[id];
+  }
+  state.ready = true;
+  return events;
+}
+
+const pushState = { kinds: {}, snap: {}, miss: {}, sent: [], ready: false, savedText: '', savedAt: 0 };
+async function loadPushState() {
+  const st = await store.getCover('push:state').catch(() => null);
+  if (!st) return;
+  pushState.sent = Array.isArray(st.sent) ? st.sent : [];
+  if (st.kinds && Date.now() - (st.at || 0) < 30 * 60_000) { pushState.kinds = st.kinds; pushState.snap = st.snap || {}; pushState.ready = true; } // a long gap means we cannot tell what we missed, so start fresh
+}
+async function savePushState() {
+  const snap = Object.fromEntries(Object.entries(pushState.snap).filter(([id]) => pushState.kinds[id] === 'live'));
+  const text = JSON.stringify(pushState.kinds);
+  if (text === pushState.savedText && Date.now() - pushState.savedAt < 10 * 60_000) return;
+  pushState.savedText = text; pushState.savedAt = Date.now();
+  await store.setCover('push:state', { kinds: pushState.kinds, snap, sent: pushState.sent.slice(-300), at: Date.now() }).catch(() => {});
+}
+
+async function sendEvent(ev) {
+  const { it, type } = ev, key = `${type}:${it.id}:${it.start || 0}`;
+  if (pushState.sent.includes(key)) return;
+  pushState.sent.push(key);
+  const subs = (await readSubs()).filter((s) => Array.isArray(s.favs) && s.favs.some((f) => Shared.favMatches(f, it)));
+  if (!subs.length) return;
+  const where = it.league || (it.category && !/^(sports?|other|general)$/i.test(it.category) ? it.category : '');
+  const data = type === 'start'
+    ? { title: '\u{1F534} Live now', body: `${it.title} has started${where ? ' \u00b7 ' + where : ''}`, url: '/?watch=' + encodeURIComponent(it.id), tag: 'm-' + it.id + '-start' }
+    : { title: '\u{1F3C1} Finished', body: `${it.title} has finished${where ? ' \u00b7 ' + where : ''}`, url: '/', tag: 'm-' + it.id + '-end' };
+  const gone = [];
+  for (let i = 0; i < subs.length; i += 25) {
+    await Promise.all(subs.slice(i, i + 25).map(async (s) => { if ((await pushTo(s, data, type === 'start' ? 1800 : 7200)) === 'gone') gone.push(s.endpoint); }));
+  }
+  if (gone.length) await withSubs((list) => { gone.forEach((ep) => { const i = list.findIndex((x) => x.endpoint === ep); if (i >= 0) list.splice(i, 1); }); });
+  console.log(`Notified ${subs.length - gone.length} visitor(s): ${data.body}`);
+}
+
+let notifying = false;
+async function notifyTick() {
+  if (notifying) return;
+  notifying = true;
+  try {
+    const items = new Map(), ok = { dami: false, saved: false }, now = Date.now();
+    const saved = await store.list().then((x) => { ok.saved = true; return x; }).catch(() => []);
+    if (saved.length) {
+      const sched = new Map((await scheduleData(saved).catch(() => [])).map((x) => [x.id, x]));
+      for (const l of saved) { const st = Shared.savedState(l, sched.get(l.id), now); items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: (sched.get(l.id) || {}).league || '', kind: st.kind, start: st.start }); }
+    }
+    const dami = await loadDamiStreams().then((x) => { ok.dami = true; return x; }).catch(() => []);
+    for (const l of dami) if (!l.alwaysLive) items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: l.league || '', kind: l.status === 'live' ? 'live' : 'up', start: l.starts ? Date.parse(l.starts) : 0 });
+    const events = pushDiff(pushState, items, ok, now);
+    for (const ev of events) await sendEvent(ev).catch((e) => console.error('Notify failed:', e.message));
+    await savePushState();
+  } catch (e) { console.error('Notifier:', e.message); } finally { notifying = false; }
+}
+async function startNotifier() {
+  if (!webpush) return;
+  try { await vapid(); await loadPushState(); } catch (e) { console.error('Notifications could not start:', e.message); return; }
+  setTimeout(notifyTick, 8000);
+  setInterval(notifyTick, 60_000);
+  console.log('Match notifications are on.');
+}
+
 // ---------- Start ----------
 store.init()
-  .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
+  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); }))
   .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });
