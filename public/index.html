@@ -38,7 +38,7 @@
   .wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 1.25rem; }
   :focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; }
   .top { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter: blur(14px); }
+    background: color-mix(in srgb, var(--bg) 94%, transparent); }
   .top .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: .8rem; padding-bottom: .8rem; }
   .brand { display: flex; align-items: center; gap: .7rem; font-weight: 700; font-size: 1.15rem; letter-spacing: -.02em; }
   .logo { position: relative; overflow: hidden; }
@@ -113,8 +113,8 @@
 
   /* ===== Photos: stadium, else player, else a coloured tile ===== */
   .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
-  .mc .ph.has, .dcard .ph.has { animation: fade .45s ease both; }
-  .ph.player { background-position: center 20%; } .ph.dim { filter: brightness(1.45) contrast(1.05); } .ph.logo { background-size: contain; background-repeat: no-repeat; background-position: center; }
+  .ph { overflow: hidden; } .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
+  .ph.has img { opacity: 1; } .ph.player img { object-position: center 20%; } .ph.logo img { object-fit: contain; }
 
   /* ===== Featured hero ===== */
   .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
@@ -137,7 +137,8 @@
   .more { flex: none; margin-left: auto; font: inherit; font-size: .84rem; font-weight: 600; color: var(--text); background: none; border: 0; cursor: pointer; }
 
   /* ===== Rows: heading + side-scrolling cards ===== */
-  .strip { display: grid; gap: .7rem; min-width: 0; }
+  .strip { display: grid; gap: .7rem; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 270px; } /* rows far off screen are not drawn until you get near them */
+  .mc { contain: layout style paint; }
   .rh { margin: 0; }
   .rtitle { display: inline-flex; align-items: center; gap: .55rem; padding: 0; font: 700 1.1rem 'Sora', 'Inter', sans-serif; color: var(--text); background: none; border: 0; }
   .rtitle::before { content: ""; width: 9px; height: 9px; background: var(--accent); transform: rotate(45deg); }
@@ -145,14 +146,14 @@
   .rtitle .n { color: var(--muted); font: 500 .8rem 'Inter', sans-serif; }
   .rtitle.go { cursor: pointer; } .rtitle.go::after { content: ""; width: .45rem; height: .45rem; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); }
   .rail { position: relative; min-width: 0; }
-  .track { display: flex; gap: .8rem; padding: .2rem 0 .6rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+  .track { display: flex; gap: .8rem; padding: .2rem 0 .6rem; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: none; }
   .track::-webkit-scrollbar { display: none; }
   .arr { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -28px; color: #111; background: #fff; border: 0; border-radius: 50%; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; }
-  .arr.prev { left: -12px; } .arr.next { right: -12px; }
+  .arr.prev { left: 6px; } .arr.next { right: 6px; }
   .mc { position: relative; flex: none; width: 310px; height: 176px; padding: 0; overflow: hidden; color: #fff; text-align: left; font: inherit; background: var(--surface2); border: 0; border-radius: 16px; cursor: pointer; scroll-snap-align: start; animation: rise .5s ease both; animation-delay: calc(var(--i, 0) * 40ms); transition: transform .2s; }
   #grid.noanim .mc { animation: none; } .mc:hover { transform: translateY(-3px); } .mc .ph { transition: transform .35s; } .mc:hover .ph { transform: scale(1.05); }
   .mc::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.82), rgba(0,0,0,0) 65%); }
-  .mc.ended .ph { filter: grayscale(.7); }
+  .mc.ended .ph { opacity: .5; }
   .mc > :not(.ph) { position: absolute; z-index: 1; }
   .when { top: 0; left: 0; padding: .45rem .8rem; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.85); border-radius: 0 0 14px 0; } .when.live { background: #e53935; }
   .mc .crests { top: 2.7rem; left: .8rem; }
@@ -160,7 +161,7 @@
   .crest { display: grid; place-items: center; width: 38px; height: 38px; color: #fff; font-size: .72rem; font-weight: 800; background: hsl(var(--h) 60% 36%); border: 2px solid rgba(255,255,255,.9); border-radius: 50%; }
   .mc b { left: .9rem; right: 4rem; bottom: 1.9rem; display: -webkit-box; overflow: hidden; font-size: 1.05rem; line-height: 1.2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
   .mc small { left: .9rem; right: 4rem; bottom: .7rem; overflow: hidden; font-size: .76rem; white-space: nowrap; text-overflow: ellipsis; opacity: .85; }
-  .go { right: .8rem; bottom: .8rem; display: grid; place-items: center; width: 40px; height: 40px; background: rgba(255,255,255,.16); backdrop-filter: blur(6px); border-radius: 12px; }
+  .go { right: .8rem; bottom: .8rem; display: grid; place-items: center; width: 40px; height: 40px; background: rgba(20,22,28,.55); border-radius: 12px; }
 
   /* ===== Sports tab: title, sport tiles, rows, "Don't miss out" ===== */
   .shead h2 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.03em; } .shead p { margin: .25rem 0 0; color: var(--muted); }
@@ -198,7 +199,7 @@
   @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .side { display: none; } .dmo { grid-template-columns: 1fr; } }
   @media (max-width: 680px) {
     .top .wrap { min-height: 58px; } .top .nav { display: none; } .top .search { flex: 1; }
-    .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(16px); }
+    .bnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); padding: .35rem .4rem calc(.35rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
     .bn { display: grid; justify-items: center; gap: .15rem; padding: .4rem 0; font: inherit; font-size: .68rem; font-weight: 500; color: var(--muted); text-decoration: none; background: none; border: 0; border-radius: 12px; cursor: pointer; }
     .bn[aria-current] { color: var(--text); } .bn[aria-current] svg { color: var(--accent); }
     .shell { gap: 1rem; padding-top: .8rem; padding-bottom: 6rem; } footer { padding-bottom: 4.5rem; } .page { gap: 1.2rem; }
@@ -365,30 +366,34 @@
   // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured tile.
   const covers = {}, asked = new Set(); let coverBusy = false;
   const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
-  function photo(l, w = 960, done) { const n = el('div', { className: 'ph' }); n.dataset.id = l.id; n.dataset.w = w; n.style.setProperty('--h', hue(l.title)); setPhoto(n, l, done); return n; }
-  // A photo is only used once it has really loaded and is not close to black. Otherwise the coloured tile with the sport emoji stays, never an empty black card.
-  const probe = (url, cors) => new Promise((done) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer'; im.onload = () => done(im); im.onerror = () => done(null); im.src = url; });
-  const brightness = (im) => { try { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; return t / 256; } catch (e) { return null; } };
-  async function loadable(urls) {
-    for (const u of urls) {
-      const im = (await probe(u, true)) || (await probe(u, false));
-      if (!im || im.naturalWidth < 100) continue;
-      const b = brightness(im); // null when the browser does not let us read the pixels
-      if (b !== null && b < 14) continue;
-      return { url: u, dim: b !== null && b < 60, logo: im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15 };
-    }
-    return null;
+  // Photos are real <img> tags: the browser loads them only when they are near the screen, decodes them off the main thread, and the next address is tried if one fails.
+  const CARD_W = (window.devicePixelRatio || 1) >= 1.75 ? 960 : 500;
+  function photo(l, w = CARD_W, done) {
+    const n = el('div', { className: 'ph' }); n.dataset.id = l.id; n.dataset.w = w; n._l = l; n._done = done; n.style.setProperty('--h', hue(l.title));
+    paint(n); return n;
   }
-  async function setPhoto(n, l, done) {
-    const c = covers[l.id], seq = n._seq = (n._seq || 0) + 1;
+  function paint(n) {
+    const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920';
     const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
     // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
-    const ok = await loadable([...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))]);
-    if (!ok || seq !== n._seq) return;
-    const own = !!c && ok.url !== l.poster;
-    n.style.backgroundImage = 'url("' + ok.url + '")'; n.classList.add('has'); n.classList.toggle('dim', ok.dim && own); n.classList.toggle('logo', !own && ok.logo); n.classList.toggle('player', own && c.kind === 'player');
-    n.title = own && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
-    if (done) done(own ? c.credit : null);
+    const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
+    const old = n.firstChild;
+    if (old && old._urls === urls.join('|')) return; // already showing the best choice
+    if (old) old.remove();
+    n.classList.remove('has', 'logo', 'player');
+    if (!urls.length) return;
+    const im = el('img', { alt: '', decoding: 'async', loading: hero ? 'eager' : 'lazy', referrerPolicy: 'no-referrer' }); im._urls = urls.join('|');
+    let i = 0;
+    const next = () => { if (i < urls.length) im.src = urls[i++]; else im.remove(); };
+    im.onerror = next;
+    im.onload = () => {
+      if (im.naturalWidth < 100) return next();
+      const mine = !!c && urls[i - 1] !== l.poster;
+      n.classList.add('has'); n.classList.toggle('logo', !mine && (im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15)); n.classList.toggle('player', mine && c.kind === 'player');
+      n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
+      if (n._done) n._done(mine ? c.credit : null);
+    };
+    n.append(im); next();
   }
   async function loadCovers() {
     if (coverBusy) return; coverBusy = true;
@@ -400,7 +405,7 @@
           const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id) + '?sport=' + sportKey(l))).json();
           if (!d.image || !/^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) continue;
           covers[l.id] = d;
-          document.querySelectorAll('.ph[data-id="' + CSS.escape(l.id) + '"]').forEach((n) => setPhoto(n, l));
+          document.querySelectorAll('.ph[data-id="' + CSS.escape(l.id) + '"]').forEach(paint);
           if (heroItems[heroIdx] && heroItems[heroIdx].l.id === l.id) renderHero();
         } catch (e) {}
       }
@@ -437,22 +442,24 @@
       : [el('span', { className: 'crest', textContent: EMOJI[sportOf(l)] || '🏟️' })]));
   }
   const dateOf = (ms) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const subText = (l, st) => [st.kind === 'live' ? (l.viewers ? l.viewers.toLocaleString() + ' watching' : 'Live now') : st.start ? dateOf(st.start) : '', sectionOf(l)].filter(Boolean).join(' \u2022 ');
   function matchCard({ l, st }, i) {
     const time = st.start ? new Date(st.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '').toUpperCase() + ' ' + dateOf(st.start).toUpperCase() : '';
     const label = st.kind === 'live' ? '● LIVE' : st.kind === 'up' ? time : st.kind === 'ended' ? 'ENDED' : st.kind === 'off' ? 'OFF' : 'ON DEMAND';
-    const small = [st.kind === 'live' ? (l.viewers ? l.viewers.toLocaleString() + ' watching' : 'Live now') : st.start ? dateOf(st.start) : '', sectionOf(l)].filter(Boolean).join(' • ');
+    const small = subText(l, st);
     const b = el('button', { className: 'mc' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, photo(l), el('span', { className: 'when' + (st.kind === 'live' ? ' live' : ''), textContent: label }),
       crests(l), el('b', { textContent: l.title }), el('small', { textContent: small }), el('span', { className: 'go', innerHTML: PLAY(18) }));
-    b.style.setProperty('--i', Math.min(i, 12));
+    b.style.setProperty('--i', Math.min(i, 12)); b.dataset.id = l.id;
     b.setAttribute('aria-label', 'Watch ' + l.title + (st.kind === 'live' ? ', live now' : st.kind === 'up' ? ', starts ' + whenText(st.start) : ''));
     b.onclick = () => play(l); return b;
   }
+  const railSeen = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target._sync) e.target._sync(); }), { rootMargin: '200px' });
   function rail(cards) {
     const track = el('div', { className: 'track' }, ...cards);
     const arrow = (cls, label, dir) => { const b = el('button', { className: 'arr ' + cls, type: 'button', innerHTML: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + (dir < 0 ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6') + '"/></svg>' }); b.setAttribute('aria-label', label); b.onclick = () => track.scrollBy({ left: dir * track.clientWidth * .85, behavior: 'smooth' }); return b; };
     const prev = arrow('prev', 'Scroll left', -1), next = arrow('next', 'Scroll right', 1);
     const sync = () => { prev.hidden = track.scrollLeft < 8; next.hidden = track.scrollLeft + track.clientWidth > track.scrollWidth - 8; };
-    track.addEventListener('scroll', sync, { passive: true }); requestAnimationFrame(sync);
+    track._sync = sync; track.addEventListener('scroll', sync, { passive: true }); railSeen.observe(track);
     return el('div', { className: 'rail' }, track, prev, next);
   }
   function strip(title, items, o = {}) {
@@ -590,7 +597,14 @@
     if (l) play(l);
   }
 
+  // The page refreshes itself every minute. Rows are only rebuilt when something changed (so a row you scrolled keeps its place); otherwise just the viewer counts are updated.
+  let lastSig = '';
+  const signature = () => [view, sport, query.trim(), links.map((l) => l.id + ':' + stateOf(l).kind).join(',')].join('|');
+  function patchLive() {
+    links.forEach((l) => { const st = stateOf(l); if (st.kind === 'live') document.querySelectorAll('.mc[data-id="' + CSS.escape(l.id) + '"] small').forEach((e) => { e.textContent = subText(l, st); }); });
+  }
   function renderGrid() {
+    lastSig = signature();
     const q = query.trim().toLowerCase();
     const all = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) })).sort(byState);
     document.querySelectorAll('[data-view]').forEach((b) => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -672,7 +686,7 @@
   $('p-close').onclick = closePlayer;
   $('p-full').onclick = () => { const r = frame.requestFullscreen || frame.webkitRequestFullscreen; if (r) r.call(frame); };
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && player.classList.contains('open') && !document.fullscreenElement) closePlayer(); });
-  $('q').oninput = (e) => { query = e.target.value; renderGrid(); };
+  let qTimer = 0; $('q').oninput = (e) => { clearTimeout(qTimer); qTimer = setTimeout(() => ((e) => { query = e.target.value; renderGrid(); })(e), 160); };
 
   function signalReady() { if (!window.__appReady) { window.__appReady = true; document.dispatchEvent(new Event('app:ready')); } }
   function showFeedStatus() {
@@ -717,13 +731,12 @@
     grid.classList.add('noanim');
     setInterval(() => { if (heroItems.length > 1 && !document.hidden && !$('hero').hidden) { heroIdx++; renderHero(); } }, 8000);
     // keep times and LIVE tags fresh without reloading the page
-    const refresh = () => { renderGrid(); loadCovers(); };
+    const refresh = () => { if (signature() === lastSig) patchLive(); else renderGrid(); loadCovers(); };
     setInterval(() => {
       if (document.hidden) return;
       loadLiveStreams().then((items) => {
         damitvLinks = items; streamError = ''; updateLinks(); showFeedStatus(); refresh();
-      }).catch((e) => { streamError = e.message; showFeedStatus(); });
-      refresh();
+      }).catch((e) => { streamError = e.message; showFeedStatus(); refresh(); });
     }, 60000);
     setInterval(() => { if (!document.hidden) fetchSchedule().then(refresh); }, 180000);
   })();
