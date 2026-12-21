@@ -304,7 +304,7 @@
   <div id="ml"></div>
 </dialog>
 
-<footer><div class="wrap">Match information and statistics from FotMob via its unofficial API. Match highlights from ScoreBat official sources. Live scores refresh every five minutes. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
+<footer><div class="wrap">Match information and statistics from FotMob via its unofficial API, with backup live scores from ESPN's public scoreboards. Match highlights from ScoreBat official sources. Live scores refresh every minute. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -1078,7 +1078,7 @@
   $('today').onclick = () => { date = TODAY; loadMatches(); };
   $('country').onchange = (event) => { country = event.target.value; comp = 'ALL'; loadMatches(); };
   setInterval(() => { if (!document.hidden && view === 'matches' && date === TODAY && !$('md').open && state === 'ok') {
-    fetch('/api/matches?date=' + date + '&country=' + encodeURIComponent(country)).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 5 * 60000);
+    fetch('/api/matches?date=' + date + '&country=' + encodeURIComponent(country)).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 60000);
 
   // Ads appear only on this page, and only once ADSENSE_CLIENT is set on the server.
   function loadAds(client, slot) {
