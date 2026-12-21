@@ -143,7 +143,7 @@ const app = express();
 if (SCORES_ONLY) {
   const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
   app.use((req, res, next) => {
-    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && req.path !== '/api/live' && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
     next();
   });
@@ -374,8 +374,8 @@ function fotmobMatch(match, league) {
       logo: typeof competition.logo === 'string' && competition.logo.startsWith('http') ? competition.logo : null,
       round: match.round || undefined,
     },
-    home: { id: home.id, name: String(home.name).slice(0, 80), crest: typeof home.logo === 'string' && home.logo.startsWith('http') ? home.logo : null },
-    away: { id: away.id, name: String(away.name).slice(0, 80), crest: typeof away.logo === 'string' && away.logo.startsWith('http') ? away.logo : null },
+    home: { id: home.id, name: String(home.name).slice(0, 80), alt: [home.shortName].filter(Boolean).map(String), crest: typeof home.logo === 'string' && home.logo.startsWith('http') ? home.logo : null },
+    away: { id: away.id, name: String(away.name).slice(0, 80), alt: [away.shortName].filter(Boolean).map(String), crest: typeof away.logo === 'string' && away.logo.startsWith('http') ? away.logo : null },
     score: { home: score(home), away: score(away) },
   };
 }
@@ -507,7 +507,7 @@ app.get('/api/fotmob/health', wrapN(async (_req, res) => {
   };
   const results = [];
   for (const [label, url] of [['Search', 'https://apigw.fotmob.com/searchapi/suggest?term=arsenal&lang=en'], ['League table', FOTMOB_BASE + '/data/leagues?id=47&tab=table&type=league&timeZone=UTC'],
-    ['Team page', FOTMOB_BASE + '/data/teams?id=8633&tab=overview&type=team&timeZone=UTC'], ['Player page', FOTMOB_BASE + '/data/playerData?id=1077894'], ['Matches', FOTMOB_BASE + '/data/matches?date=' + day + '&timezone=UTC']]) results.push(await probe(label, url));
+    ['Team page', FOTMOB_BASE + '/data/teams?id=8633&tab=overview&type=team&timeZone=UTC'], ['Player page', FOTMOB_BASE + '/data/playerData?id=1077894'], ['Matches', FOTMOB_BASE + '/data/matches?date=' + day + '&timezone=UTC'], ['Backup scores (ESPN)', ESPN + 'soccer/eng.1/scoreboard']]) results.push(await probe(label, url));
   fmHealth = { at: Date.now(), data: { checkedAt: new Date().toISOString(), footballDataKeySet: !!FD_KEY, apiFootballKeySet: !!AF_KEY, results } };
   res.json(fmHealth.data);
 }));
@@ -684,22 +684,95 @@ function paRating(p) { // the match rating sits in the player's "top_stats" grou
   return null;
 }
 
+// ---------- Backup live scores: ESPN's public scoreboards (no key). Used when FotMob and PitchAPI cannot answer. ----------
+const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
+const ESPN_SOCCER = ['eng.1', 'eng.2', 'eng.3', 'eng.4', 'eng.fa', 'eng.league_cup', 'sco.1', 'esp.1', 'esp.copa_del_rey', 'ita.1', 'ita.coppa_italia', 'ger.1', 'ger.2', 'ger.dfb_pokal', 'fra.1', 'fra.coupe_de_france',
+  'ned.1', 'por.1', 'bel.1', 'tur.1', 'gre.1', 'usa.1', 'mex.1', 'bra.1', 'arg.1', 'sau.1', 'aus.1', 'jpn.1', 'uefa.champions', 'uefa.europa', 'uefa.europa.conf', 'uefa.nations', 'fifa.world',
+  'conmebol.libertadores', 'conmebol.sudamericana', 'concacaf.champions', 'caf.nations'];
+const ESPN_TEAM_SPORTS = [['basketball/nba', 'NBA'], ['basketball/wnba', 'WNBA'], ['hockey/nhl', 'NHL'], ['football/nfl', 'NFL'], ['baseball/mlb', 'MLB']];
+const espnCache = new Map();
+async function espnGet(path, ttl) {
+  const hit = espnCache.get(path);
+  if (hit && Date.now() - hit.at < ttl) return hit.data;
+  const r = await fetch(ESPN + path, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EmbedHub)', Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('ESPN returned HTTP ' + r.status + '.');
+  const data = await r.json();
+  if (espnCache.size > 400) espnCache.clear();
+  espnCache.set(path, { data, at: Date.now() });
+  return data;
+}
+const espnTeam = (c) => { const t = c.team || {}; return { id: t.id, name: String(t.displayName || t.name || '').slice(0, 80), alt: [...new Set([t.shortDisplayName, t.name, t.abbreviation].filter(Boolean).map((x) => String(x).slice(0, 60)))].filter((x) => x !== String(t.displayName || t.name || '').slice(0, 80)), crest: typeof t.logo === 'string' && t.logo.startsWith('http') ? t.logo : null }; };
+function espnMatch(ev, league) {
+  const comp = (ev.competitions && ev.competitions[0]) || {}, cs = comp.competitors || [];
+  const home = cs.find((c) => c.homeAway === 'home'), away = cs.find((c) => c.homeAway === 'away'), kickoff = new Date(ev.date || comp.date || '');
+  if (!ev.id || !home || !away || !home.team || !away.team || isNaN(kickoff)) return null;
+  const st = ev.status || comp.status || {}, type = st.type || {}, text = String(type.name || '') + ' ' + String(type.description || ''), minute = parseInt(String(st.displayClock || ''), 10) || null;
+  let code = 'NS';
+  if (/POSTPON/i.test(text)) code = 'PST'; else if (/CANCEL/i.test(text)) code = 'CANC'; else if (/SUSPEND/i.test(text)) code = 'SUSP'; else if (/ABANDON/i.test(text)) code = 'ABD';
+  else if (type.state === 'post' || type.completed) code = /PEN|SHOOTOUT/i.test(text) ? 'PEN' : /AET|EXTRA/i.test(text) ? 'AET' : 'FT';
+  else if (type.state === 'in') code = /HALF.?TIME/i.test(text) ? 'HT' : /EXTRA/i.test(text) ? 'ET' : minute ? (minute > 45 ? '2H' : '1H') : 'LIVE';
+  const score = (c) => (c.score == null || c.score === '' ? null : Number(c.score)), lg = league || {};
+  return { id: 'es_' + ev.id, utcDate: kickoff.toISOString(), status: code, minute: LIVE.includes(code) ? minute : null,
+    competition: { id: String(lg.id || lg.slug || lg.name || 'other'), name: String(lg.name || 'Football').slice(0, 100), logo: null },
+    home: espnTeam(home), away: espnTeam(away), score: { home: score(home), away: score(away) } };
+}
+async function espnSoccer(date) {
+  const day = date.replace(/-/g, ''), ttl = date === todayStr() ? 45_000 : 6 * 60 * 60_000;
+  const got = (await Promise.allSettled(ESPN_SOCCER.map((slug) => espnGet(`soccer/${slug}/scoreboard?dates=${day}&limit=100`, ttl)))).filter((r) => r.status === 'fulfilled');
+  if (!got.length) throw new Error('ESPN scoreboards unavailable.');
+  return got.flatMap((r) => { const lg = (r.value.leagues && r.value.leagues[0]) || {}; return (r.value.events || []).map((ev) => espnMatch(ev, lg)).filter(Boolean); });
+}
+async function espnOthers() { // NBA, WNBA, NHL, NFL and MLB games that are live or finished
+  const got = await Promise.allSettled(ESPN_TEAM_SPORTS.map(([path]) => espnGet(path + '/scoreboard', 45_000)));
+  return got.flatMap((r, i) => r.status !== 'fulfilled' ? [] : (r.value.events || []).map((ev) => {
+    const comp = (ev.competitions && ev.competitions[0]) || {}, cs = comp.competitors || [], h = cs.find((c) => c.homeAway === 'home'), a = cs.find((c) => c.homeAway === 'away');
+    const type = ((ev.status || {}).type) || {}, state = type.state === 'in' ? 'live' : type.state === 'post' ? 'ft' : '';
+    if (!h || !a || !h.team || !a.team || !state || h.score == null || a.score == null) return null;
+    const names = (c) => [c.team.displayName, c.team.shortDisplayName, c.team.name].filter(Boolean).map((x) => String(x).slice(0, 60));
+    return { st: state, min: state === 'ft' ? 'FT' : String(type.shortDetail || 'LIVE').slice(0, 24), h: names(h), a: names(a), hs: Number(h.score), as: Number(a.score), lg: ESPN_TEAM_SPORTS[i][1] };
+  }).filter(Boolean));
+}
+
+// One place decides where football matches come from: FotMob, then PitchAPI (if you have a key), then ESPN. When FotMob refuses us we stop asking for two minutes instead of waiting on it for every visitor.
+let fmDownUntil = 0;
+async function matchesFor(date, country) {
+  if (Date.now() >= fmDownUntil) {
+    try { const list = await fotmobMatches(date, country); if (list.length) return list; throw new Error('FotMob returned no matches.'); }
+    catch (e) { fmDownUntil = Date.now() + 2 * 60_000; console.error('FotMob matches unavailable:', e.message); }
+  }
+  if (PA_KEY) {
+    try {
+      const data = await paGet('/date/' + date + '?status=all', () => (date < todayStr() ? 24 * 36e5 : date > todayStr() ? 3 * 36e5 : 3 * 6e4));
+      const raw = (data && Array.isArray(data.matches) ? data.matches : Array.isArray(data) ? data : []), list = raw.map(paMatch).filter(Boolean);
+      if (list.length) return list;
+    } catch (e) { console.error(e.message); }
+  }
+  try { return await espnSoccer(date); } catch (e) { console.error('Backup scores unavailable:', e.message); }
+  return null;
+}
 app.get('/api/matches', wrapN(async (req, res, next) => {
   const date = String(req.query.date || todayStr());
   const country = String(req.query.country || process.env.FOTMOB_COUNTRY || 'ENG').toUpperCase();
   const diff = (new Date(date) - new Date(todayStr())) / 864e5;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || isNaN(diff) || Math.abs(diff) > 14) return next();
   if (!/^[A-Z]{3}$/.test(country)) return res.status(400).json({ error: 'Bad country code.' });
-  try { return res.json(await fotmobMatches(date, country)); }
-  catch (e) { console.error('FotMob matches unavailable:', e.message); }
-  if (!PA_KEY) return next();
-  try {
-    const data = await paGet('/date/' + date + '?status=all', () => (date < todayStr() ? 24 * 36e5 : date > todayStr() ? 3 * 36e5 : 3 * 6e4));
-    const raw = (data && Array.isArray(data.matches) ? data.matches : Array.isArray(data) ? data : []);
-    const list = raw.map(paMatch).filter(Boolean);
-    if (raw.length && !list.length) throw new Error('PitchAPI matches could not be read (unexpected format)');
-    return res.json(list);
-  } catch (e) { console.error(e.message); return next(); } // fall back to API-Football
+  const list = await matchesFor(date, country);
+  if (list) return res.json(list);
+  next(); // nothing answered, so API-Football (if you have a key) gets its turn
+}));
+
+// Compact live scores for the home page cards: today's football (same sources as the Scores page) plus NBA, NHL, NFL and MLB.
+let liveCache = { at: 0, data: [] };
+async function buildLive() {
+  const soccer = (await matchesFor(todayStr(), process.env.FOTMOB_COUNTRY || 'ENG').catch(() => null)) || [];
+  const football = soccer.filter((m) => (LIVE.includes(m.status) || DONE.includes(m.status)) && m.score.home != null && m.score.away != null).map((m) => ({
+    st: LIVE.includes(m.status) ? 'live' : 'ft', min: m.status === 'HT' ? 'HT' : DONE.includes(m.status) ? 'FT' : m.minute ? m.minute + "'" : 'LIVE',
+    h: [m.home.name, ...(m.home.alt || [])], a: [m.away.name, ...(m.away.alt || [])], hs: m.score.home, as: m.score.away, lg: m.competition.name }));
+  return [...football, ...(await espnOthers().catch(() => []))];
+}
+app.get('/api/live', wrap(async (_req, res) => {
+  if (Date.now() - liveCache.at > 30_000) liveCache = { at: Date.now(), data: await buildLive().catch(() => liveCache.data) };
+  res.set('Cache-Control', 'public, max-age=20').json(liveCache.data);
 }));
 
 // FotMob-style match tabs from PitchAPI: events (timeline), stats, shots. Loaded only when a visitor opens that tab.
