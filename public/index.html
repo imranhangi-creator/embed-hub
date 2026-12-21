@@ -194,6 +194,9 @@
   .fav-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; } .fav-actions .grow { flex: 1; color: var(--muted); font-size: .82rem; }
   .fpri, .fsec { padding: .65rem 1.3rem; font: inherit; font-weight: 600; border-radius: 999px; cursor: pointer; }
   .fpri { color: var(--bg); background: var(--text); border: 0; } .fsec { color: var(--text); background: none; border: 1px solid var(--line); } .fpri:disabled { opacity: .6; }
+  .score { top: .55rem; right: .6rem; display: flex; align-items: baseline; gap: .4rem; padding: .3rem .6rem; background: rgba(10,12,16,.85); border-radius: 10px; }
+  .score b { font-size: .95rem; font-weight: 800; letter-spacing: .02em; } .score i { font-size: .68rem; font-style: normal; font-weight: 700; color: rgba(255,255,255,.7); }
+  .score.live { background: #e53935; } .score.live i { color: #fff; }
   @media (hover: none) { .arr { display: none; } }
   .bnav { display: none; }
   @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } .side { display: none; } .dmo { grid-template-columns: 1fr; } }
@@ -423,7 +426,7 @@
     const ph = photo(l, 1920, (cr) => { if (cr && box.contains(ph)) box.append(el('span', { className: 'hcredit', textContent: 'Photo: ' + cr.author + ' (' + cr.license + ')' })); });
     box.replaceChildren(ph,
       el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
-        el('h2', { textContent: l.title }), el('p', { textContent: sectionOf(l) + (st.kind === 'live' && l.viewers ? ' · ' + l.viewers.toLocaleString() + ' watching' : '') }), watch),
+        el('h2', { textContent: l.title }), el('p', { id: 'hmeta', textContent: heroMeta(l, st) }), watch),
       el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })));
   }
   let touchX = null; // swipe the hero to change the featured match
@@ -442,6 +445,40 @@
       : [el('span', { className: 'crest', textContent: EMOJI[sportOf(l)] || '🏟️' })]));
   }
   const dateOf = (ms) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
+  // ----- Live scores on the cards -----
+  let scores = []; const scoreOf = new Map();
+  const heroMeta = (l, st) => {
+    const sc = scoreOf.get(l.id);
+    return sectionOf(l) + (st.kind === 'live' && l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (sc ? ' \u00b7 ' + sc.text + ' ' + (sc.live ? sc.min : 'FT') : '');
+  };
+  function matchScores() { // pair each stream with its score by team names, in the order the stream's title uses
+    scoreOf.clear();
+    links.forEach((l) => {
+      const sides = Fav.teamsOf(l.title); if (sides.length !== 2) return;
+      const c0 = Fav.canon(sides[0]), c1 = Fav.canon(sides[1]), has = (list, c) => list.some((x) => Fav.same(x, c));
+      for (const s of scores) {
+        const straight = has(s._h, c0) && has(s._a, c1), flipped = has(s._h, c1) && has(s._a, c0);
+        if (straight || flipped) { scoreOf.set(l.id, { text: (straight ? s.hs : s.as) + ' \u2013 ' + (straight ? s.as : s.hs), live: s.st === 'live', min: s.min }); break; }
+      }
+    });
+  }
+  const scoreEl = (sc) => el('span', { className: 'score' + (sc.live ? ' live' : '') }, el('b', { textContent: sc.text }), el('i', { textContent: sc.live ? sc.min : 'FT' }));
+  function patchScores() { // update the badges that are already on the page; nothing is rebuilt
+    matchScores();
+    document.querySelectorAll('.mc[data-id]').forEach((b) => {
+      const sc = scoreOf.get(b.dataset.id), old = b.querySelector('.score');
+      if (!sc) { if (old) old.remove(); return; }
+      if (old) old.replaceWith(scoreEl(sc)); else b.append(scoreEl(sc));
+    });
+    const h = heroItems[heroIdx], meta = $('hmeta'); if (h && meta) meta.textContent = heroMeta(h.l, h.st);
+  }
+  async function loadScores() {
+    try {
+      const r = await fetch('/api/live'); if (!r.ok) return;
+      scores = (await r.json()).map((x) => ({ ...x, _h: x.h.map(Fav.canon), _a: x.a.map(Fav.canon) }));
+      patchScores();
+    } catch (e) {}
+  }
   const subText = (l, st) => [st.kind === 'live' ? (l.viewers ? l.viewers.toLocaleString() + ' watching' : 'Live now') : st.start ? dateOf(st.start) : '', sectionOf(l)].filter(Boolean).join(' \u2022 ');
   function matchCard({ l, st }, i) {
     const time = st.start ? new Date(st.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '').toUpperCase() + ' ' + dateOf(st.start).toUpperCase() : '';
@@ -450,6 +487,7 @@
     const b = el('button', { className: 'mc' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, photo(l), el('span', { className: 'when' + (st.kind === 'live' ? ' live' : ''), textContent: label }),
       crests(l), el('b', { textContent: l.title }), el('small', { textContent: small }), el('span', { className: 'go', innerHTML: PLAY(18) }));
     b.style.setProperty('--i', Math.min(i, 12)); b.dataset.id = l.id;
+    const sc = scoreOf.get(l.id); if (sc) b.append(scoreEl(sc));
     b.setAttribute('aria-label', 'Watch ' + l.title + (st.kind === 'live' ? ', live now' : st.kind === 'up' ? ', starts ' + whenText(st.start) : ''));
     b.onclick = () => play(l); return b;
   }
@@ -485,7 +523,7 @@
   }
 
   // ----- Favourite teams and match notifications -----
-  const Fav = window.EHShared || { norm: (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), teamsOf: () => [], favMatches: () => false };
+  const Fav = window.EHShared || { norm: (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), canon: (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, ''), same: (a, b) => a === b, teamsOf: () => [], favMatches: () => false };
   const FAV_KEY = 'eh_favs', DONE_KEY = 'eh_onboarded', PUSH_KEY = 'eh_push', VAPID_KEY = 'eh_vapid';
   const mem = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   let favs = (() => { try { return JSON.parse(mem.get(FAV_KEY) || '[]').filter((f) => f && f.k && f.n); } catch (e) { return []; } })();
@@ -604,7 +642,7 @@
     links.forEach((l) => { const st = stateOf(l); if (st.kind === 'live') document.querySelectorAll('.mc[data-id="' + CSS.escape(l.id) + '"] small').forEach((e) => { e.textContent = subText(l, st); }); });
   }
   function renderGrid() {
-    lastSig = signature();
+    lastSig = signature(); matchScores();
     const q = query.trim().toLowerCase();
     const all = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) })).sort(byState);
     document.querySelectorAll('[data-view]').forEach((b) => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -727,9 +765,10 @@
     $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
     document.title = siteName;
     await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
-    renderGrid(); loadCovers(); signalReady(); syncPush(); updateBell(); openFromLink(); setTimeout(askFirst, 1200);
+    renderGrid(); loadCovers(); loadScores(); signalReady(); syncPush(); updateBell(); openFromLink(); setTimeout(askFirst, 1200);
     grid.classList.add('noanim');
     setInterval(() => { if (heroItems.length > 1 && !document.hidden && !$('hero').hidden) { heroIdx++; renderHero(); } }, 8000);
+    setInterval(() => { if (!document.hidden) loadScores(); }, 45000);
     // keep times and LIVE tags fresh without reloading the page
     const refresh = () => { if (signature() === lastSig) patchLive(); else renderGrid(); loadCovers(); };
     setInterval(() => {
