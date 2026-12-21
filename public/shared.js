@@ -15,6 +15,13 @@
     return [parts[0], parts[1].replace(/\s*[-\u2013\u2014|:(].*$/, '')].map((x) => x.replace(/\s+/g, ' ').trim()).filter((x) => x.length >= 2);
   }
 
+  // Different sources spell teams differently ("Man Utd", "Manchester United FC", "Bayern München"). canon() makes them comparable; same() allows one name to contain the other.
+  const ALIASES = [[/\bman(?:chester)?\.? ?(utd|united)\b/g, 'manchester united'], [/\bman(?:chester)?\.? ?city\b/g, 'manchester city'], [/\bspurs\b/g, 'tottenham'], [/\bwolves\b/g, 'wolverhampton'],
+    [/\bnott(?:m|ingham)?\.? ?forest\b|\bforest\b/g, 'nottingham forest'], [/\bnewcastle utd\b/g, 'newcastle united'], [/\bparis (?:saint[- ]germain|sg)\b|\bpsg\b/g, 'parissaintgermain'],
+    [/\binternazionale\b/g, 'inter'], [/\bm(?:u|ü)nchen\b/g, 'munich'], [/\bbarca\b/g, 'barcelona'], [/\bjuve\b/g, 'juventus'], [/\batl(?:\u00e9|e)?tico\b|\batletico\b|\batl\.?\b/g, 'atletico'], [/\bgladbach\b/g, 'monchengladbach']];
+  const canon = (t) => { let x = String(t || '').toLowerCase(); for (const [re, to] of ALIASES) x = x.replace(re, to); return norm(x); };
+  const same = (a, b) => !!a && !!b && (a === b || (a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a))));
+
   // A name counts when it appears as whole words ("AEW" is found in "AEW Worlds End", but not inside "Maewood").
   const wordIn = (name, text) => {
     const n = String(name || '').trim();
@@ -26,8 +33,8 @@
   function favMatches(f, l) {
     const k = f && f.k;
     if (!k || !l) return false;
-    const same = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.includes(b) || b.includes(a)));
-    if (teamsOf(l.title).some((team) => same(norm(team), k))) return true;
+    const want = canon(f.n);
+    if (teamsOf(l.title).some((team) => same(norm(team), k) || same(canon(team), want))) return true;
     return [l.title, l.league, l.category].some((h) => wordIn(f.n, h));
   }
 
@@ -54,5 +61,5 @@
     if (now < start) return { kind: 'up', start };
     return now < start + hours * 36e5 ? { kind: 'live', start } : { kind: 'ended', start };
   }
-  return { norm, teamsOf, favMatches, sportOf, savedState };
+  return { norm, canon, same, teamsOf, favMatches, sportOf, savedState };
 });
