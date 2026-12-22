@@ -114,7 +114,7 @@
   /* ===== Photos: stadium, else player, else a coloured tile ===== */
   .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
   .ph { overflow: hidden; } .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
-  .ph.has img { opacity: 1; } .ph.player img { object-position: center 20%; } .ph.logo img { object-fit: contain; }
+  .ph.has img { opacity: 1; } .ph img.fill { filter: blur(16px) saturate(1.2); transform: scale(1.3); } .ph.has img.fill { opacity: .55; } .ph.player img { object-position: center 20%; } .ph.logo img { object-fit: contain; } .ph.logo img.fill { object-fit: cover; }
 
   /* ===== Featured hero ===== */
   .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
@@ -380,9 +380,9 @@
     const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
     // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
     const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
-    const old = n.firstChild;
+    const old = n.querySelector('img:not(.fill)');
     if (old && old._urls === urls.join('|')) return; // already showing the best choice
-    if (old) old.remove();
+    n.querySelectorAll('img').forEach((x) => x.remove());
     n.classList.remove('has', 'logo', 'player');
     if (!urls.length) return;
     const im = el('img', { alt: '', decoding: 'async', loading: hero ? 'eager' : 'lazy', referrerPolicy: 'no-referrer' }); im._urls = urls.join('|');
@@ -392,7 +392,9 @@
     im.onload = () => {
       if (im.naturalWidth < 100) return next();
       const mine = !!c && urls[i - 1] !== l.poster;
-      n.classList.add('has'); n.classList.toggle('logo', !mine && (im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15)); n.classList.toggle('player', mine && c.kind === 'player');
+      const logo = !mine && (im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15);
+      if (logo) n.insertBefore(el('img', { className: 'fill', alt: '', src: im.src, decoding: 'async', referrerPolicy: 'no-referrer' }), im); // a blurred copy fills the space around a small or tall poster
+      n.classList.add('has'); n.classList.toggle('logo', logo); n.classList.toggle('player', mine && c.kind === 'player');
       n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
       if (n._done) n._done(mine ? c.credit : null);
     };
