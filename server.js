@@ -1122,37 +1122,45 @@ function commonsThumb(file, width) {
   return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${width}px-${enc}`;
 }
 
-// Given a Wikidata venue, find its photo on Commons (free licence only) and the credit to show.
+// Words that say nothing about which stadium a photo shows.
+const VENUE_GENERIC = new Set(['stadium', 'stadion', 'stade', 'estadio', 'stadio', 'arena', 'park', 'ground', 'field', 'centre', 'center', 'football', 'club', 'sports', 'complex']);
+// Given a Wikidata venue, find its best photo on Commons (free licence only): the photo Wikidata lists if it is sharp and landscape, otherwise a better photo of the same venue found by searching Commons.
 async function venuePhoto(venueId, note) {
   const vEnt = (await wikiGet(WD_API, { action: 'wbgetentities', ids: venueId, props: 'claims|labels', languages: 'en' })).entities[venueId];
   const venueName = (vEnt && vEnt.labels && vEnt.labels.en && vEnt.labels.en.value) || '';
   note(`Venue: ${venueName || venueId}`);
   const file = vEnt && claimText(vEnt.claims, 'P18');
-  if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
-  note(`Photo file: ${file}`);
-  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '1920', formatversion: '2' });
-  const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
-  if (!info) { note('Commons has no such file.'); return null; }
-  if (!/^image\/(jpeg|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
-  if ((info.width || 0) < 1000) { note('Rejected: the photo is too small to look sharp.'); return null; }
-  const meta = info.extmetadata || {};
-  const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
-  note(`Licence: ${license || '(none given)'}`);
-  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) { note('Rejected: the licence is not one of CC0, CC BY, CC BY-SA or public domain.'); return null; }
-  // Prefer the address Commons gives us. If it is missing or in an unexpected form, build the standard Commons address ourselves.
-  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
-  let image = onCommons(info.thumburl) || onCommons(info.url);
-  if (!image) {
-    note(`Commons sent an unexpected image address (thumburl=${String(info.thumburl).slice(0, 120)} | url=${String(info.url).slice(0, 120)}). Building the standard address instead.`);
-    image = onCommons(commonsThumb(file, Math.min(1920, Number(info.width) || 1920)));
+  let page = null;
+  if (typeof file === 'string') {
+    const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
+    page = q.query && q.query.pages && q.query.pages[0];
+    const info = page && page.imageinfo && page.imageinfo[0];
+    note(info ? `Photo file: ${file} (${info.width}x${info.height})` : 'Commons has no such file.');
+    if (!info) page = null;
+  } else note('That venue has no photo on Wikidata.');
+  const use = (c, why) => { note(why); return { image: c.image, venue: venueName.slice(0, 80), credit: c.credit }; };
+  const great = page && commonsCandidate(page, 1600, 1.3, 2.6);
+  if (great) return use(great, 'Using the venue photo from Wikidata (sharp and landscape).');
+  note('The Wikidata photo is missing, small or badly shaped, so Commons is searched for a better one.');
+  if (venueName) {
+    const words = [...new Set(venueName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !VENUE_GENERIC.has(w)))];
+    for (const query of [`${venueName} filemime:jpeg filew:>1600 fileh:>900`, `${venueName} stadium`]) {
+      for (const p of await commonsSearch(query, 20).catch(() => [])) {
+        const named = cleanName(String(p.title).replace(/^File:/, ''));
+        if (words.length && !words.some((w) => named.includes(w))) continue; // the file name must mention the venue
+        const c = commonsCandidate(p, 1600, 1.3, 2.6);
+        if (c) return use(c, `Using a better photo found on Commons: ${p.title}`);
+      }
+    }
   }
-  if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
-  const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
-  return { image, venue: venueName.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
+  const ok = page && commonsCandidate(page, 1000, 1.15, 3);
+  if (ok) return use(ok, 'No better photo was found, so the Wikidata photo is used.');
+  note('Rejected: no sharp, landscape, free-licensed photo of this venue.');
+  return null;
 }
 
 // Find the best Wikidata item for a name that has one of the given properties (home venue P115 for teams, location P276 for events).
-async function wikiPick(name, props, note, rejectWomen) {
+async function wikiPick(name, props, note, rejectWomen, sportQ) {
   const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '8' });
   const hits = found.search || [];
   note(`Wikidata search for "${name}": ${hits.length} result(s)`);
@@ -1168,8 +1176,11 @@ async function wikiPick(name, props, note, rejectWomen) {
     const prop = props.find((p) => e.claims && e.claims[p]);
     if (!prop) { note(`  - ${label} (${desc}): no venue information, skipped`); return; }
     if (rejectWomen && !askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) { note(`  - ${label}: women's team, skipped`); return; }
+    const sports = ((e.claims && e.claims.P641) || []).map((x) => x.mainsnak && x.mainsnak.datavalue && x.mainsnak.datavalue.value && x.mainsnak.datavalue.value.id).filter(Boolean);
+    if (sportQ && sports.length && !sports.includes(sportQ)) { note(`  - ${label} (${desc}): a different sport, skipped`); return; }
     const c = cleanName(label);
-    const sc = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
+    const base = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
+    const sc = base > 0 && sportQ && sports.includes(sportQ) ? base + 2 : base; // a confirmed football club beats an unconfirmed one
     note(`  - ${label} (${desc}): has a venue, match score ${sc}`);
     if (sc > score) { score = sc; best = { id, label, prop, claims: e.claims }; }
   });
@@ -1179,7 +1190,7 @@ async function wikiPick(name, props, note, rejectWomen) {
 
 async function wikiCover(name, trace) {
   const note = (m) => { if (trace) trace.push(m); };
-  const team = await wikiPick(name, ['P115'], note, true);
+  const team = await wikiPick(name, ['P115'], note, true, 'Q2736');
   if (!team) return null;
   const venueRef = claimText(team.claims, 'P115');
   if (!venueRef || !venueRef.id) { note('The home venue could not be read.'); return null; }
@@ -1218,9 +1229,11 @@ function coverTarget(title, category) {
 }
 
 // A free-licensed, sharp, landscape Commons photo from a search result (JPEG or WebP only, so logos, maps and transparent PNGs never get in).
-function commonsCandidate(p, minWidth) {
+function commonsCandidate(p, minWidth, minRatio = 1.2, maxRatio = 4) {
   const info = p.imageinfo && p.imageinfo[0];
-  if (!info || !/^image\/(jpeg|webp)$/.test(info.mime || '') || (info.width || 0) < minWidth || info.width < (info.height || 0) * 1.2) return null;
+  if (!info || !/^image\/(jpeg|webp)$/.test(info.mime || '') || (info.width || 0) < minWidth) return null;
+  const ratio = info.width / (info.height || 1);
+  if (ratio < minRatio || ratio > maxRatio) return null;
   const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
   if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) return null;
   const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
@@ -1274,24 +1287,27 @@ app.get('/api/cover/:id', wrap(async (req, res) => {
   const none = () => res.json({ image: null });
   const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
   if (!link) return none();
+  const target = coverTarget(link.title, link.category);
+  const custom = await store.getCover('ov:' + (target ? target.key : 't:' + Shared.norm(link.title))).catch(() => null); // a photo you chose yourself in the admin page
+  if (custom && custom.image && /^https:\/\//.test(custom.image)) return res.json({ ...custom, kind: 'custom' });
   const sport = SPORT_KEYS.has(String(req.query.sport)) ? String(req.query.sport) : 'other', seed = hashOf(link.title);
   if (sport !== 'soccer') { // never a football stadium for another sport
     const q = sportPhotoQuery(sport, link.title, link.category);
     if (!q) return none();
     try { const g = await sportPhoto(q, seed); res.set('Cache-Control', 'public, max-age=86400'); return res.json(g || { image: null }); } catch (e) { console.error(e.message); return none(); }
   }
-  const target = coverTarget(link.title, link.category), query = 'football match stadium';
+  const query = 'football match stadium';
   if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
   const key = target.key;
   let hit = await store.getCover(key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && hit.v !== 6) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
+  if (hit && hit.v !== 7) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
   if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
   if (!hit) {
     let found;
     try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); if (!found) found = await sportPhoto(query, seed); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
     hit = found || { image: null };
-    hit.at = Date.now(); hit.v = 6;
+    hit.at = Date.now(); hit.v = 7;
     await store.setCover(key, hit); // remembered, so each team is looked up only once
   }
   res.set('Cache-Control', 'public, max-age=86400');
@@ -1309,6 +1325,30 @@ app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
   if (result) trace.push('RESULT: a photo was found: ' + result.image);
   else if (target && !trace.some((x) => /^Error/.test(x))) trace.push('RESULT: no usable photo for this title.');
   res.json({ trace });
+}));
+
+// Replace the photo for a title by hand. Paste a Wikimedia Commons file link (the credit is filled in for you) or any https image address.
+app.post('/api/admin/cover-override', requireAdmin, wrap(async (req, res) => {
+  const title = String(req.body.title || '').trim().slice(0, 200);
+  if (!title) return res.status(400).json({ error: 'Type the match title in the box first.' });
+  const target = coverTarget(title, String(req.body.category || '')), key = 'ov:' + (target ? target.key : 't:' + Shared.norm(title));
+  if (req.body.remove) { await store.setCover(key, { off: true, at: Date.now() }); return res.json({ message: 'Custom photo removed. This title goes back to the automatic photo.' }); }
+  const raw = String(req.body.image || '').trim().slice(0, 600), file = raw.match(/commons\.wikimedia\.org\/wiki\/(File:[^?#\s]+)/i);
+  let entry;
+  if (file) {
+    const name = decodeURIComponent(file[1]).replace(/_/g, ' ');
+    const q = await wikiGet(COMMONS_API, { action: 'query', titles: name, prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
+    const page = q.query && q.query.pages && q.query.pages[0], c = page && page.imageinfo && commonsCandidate(page, 800, 1.1, 4);
+    if (!c) return res.status(400).json({ error: 'That Commons file cannot be used. It must be a free-licensed JPEG or WebP photo, at least 800 pixels wide and landscape.' });
+    entry = { image: c.image, credit: c.credit };
+  } else {
+    let u; try { u = new URL(raw); } catch { u = null; }
+    if (!u || u.protocol !== 'https:' || /["'<>\\\s]/.test(raw)) return res.status(400).json({ error: 'Paste a full https:// image address, or a Wikimedia Commons file link.' });
+    const credit = String(req.body.credit || '').trim().slice(0, 100);
+    entry = { image: u.href, credit: credit ? { author: credit, license: 'provided by the site owner', url: u.href } : null };
+  }
+  await store.setCover(key, { ...entry, venue: '', team: title.slice(0, 80), at: Date.now() });
+  res.json({ message: 'Saved. This title now uses your photo (visitors see it within a minute).' + (target ? '' : ' (Could not read teams from this title, so it is matched by its exact wording.)') });
 }));
 
 // Everyone who took a photo that appears on the site (shown on /credits.html).
