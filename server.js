@@ -684,6 +684,10 @@ function paRating(p) { // the match rating sits in the player's "top_stats" grou
   return null;
 }
 
+const SPORT_MORE = { hockey: ['ice hockey match'], basketball: ['basketball match'], nfl: ['American football game'], baseball: ['baseball game'], tennis: ['tennis tournament'], cricket: ['cricket match'], rugby: ['rugby match'],
+  combat: ['martial arts competition'], motor: ['motorsport race'], golf: ['golf course'], cycling: ['cycling race'], volleyball: ['volleyball'], athletics: ['athletics stadium'] };
+const sportPhotoQueries = (sport, title, category) => [...new Set([sportPhotoQuery(sport, title, category), ...(SPORT_MORE[sport] || []), 'sports arena crowd'].filter(Boolean))];
+
 // ---------- Backup live scores: ESPN's public scoreboards (no key). Used when FotMob and PitchAPI cannot answer. ----------
 const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
 const ESPN_SOCCER = ['eng.1', 'eng.2', 'eng.3', 'eng.4', 'eng.fa', 'eng.league_cup', 'sco.1', 'esp.1', 'esp.copa_del_rey', 'ita.1', 'ita.coppa_italia', 'ger.1', 'ger.2', 'ger.dfb_pokal', 'fra.1', 'fra.coupe_de_france',
@@ -1249,7 +1253,7 @@ const commonsSearch = async (q, limit) => {
 // Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
 async function playerPhoto(name) {
   for (const p of await commonsSearch(`${name} player`, 10)) {
-    const c = commonsCandidate(p, 1200);
+    const c = commonsCandidate(p, 1400, 1.3, 2.6);
     if (c) return { ...c, kind: 'player', venue: '', team: name.slice(0, 80) };
   }
   return null;
@@ -1274,45 +1278,82 @@ const hashOf = (t) => [...String(t)].reduce((x, c) => (x * 31 + c.charCodeAt(0))
 async function sportPhoto(query, seed) {
   const key = 'sp:' + query;
   let saved = await store.getCover(key).catch(() => null);
-  if (!saved || !Array.isArray(saved.list) || Date.now() - (saved.at || 0) > 7 * 864e5) {
+  if (!saved || !Array.isArray(saved.list) || Date.now() - (saved.at || 0) > (saved.list && saved.list.length ? 7 * 864e5 : 36e5)) { // an empty answer is only trusted for an hour
     let pages = await commonsSearch(`${query} filemime:jpeg filew:>1600 fileh:>900`, 30);
     if (pages.length < 4) pages = await commonsSearch(query, 30);
-    saved = { list: pages.map((p) => commonsCandidate(p, 1600)).filter(Boolean).slice(0, 12), at: Date.now() };
+    saved = { list: pages.map((p) => commonsCandidate(p, 1600, 1.3, 2.6)).filter(Boolean).slice(0, 16), at: Date.now() };
     await store.setCover(key, saved);
   }
   return saved.list.length ? { ...saved.list[seed % saved.list.length], kind: 'sport', venue: '', team: '' } : null;
 }
 
-app.get('/api/cover/:id', wrap(async (req, res) => {
-  const none = () => res.json({ image: null });
-  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
-  if (!link) return none();
-  const target = coverTarget(link.title, link.category);
-  const custom = await store.getCover('ov:' + (target ? target.key : 't:' + Shared.norm(link.title))).catch(() => null); // a photo you chose yourself in the admin page
-  if (custom && custom.image && /^https:\/\//.test(custom.image)) return res.json({ ...custom, kind: 'custom' });
-  const sport = SPORT_KEYS.has(String(req.query.sport)) ? String(req.query.sport) : 'other', seed = hashOf(link.title);
+// Works out the photo for one stream, and every stream ends up with a real one: your own photo (admin page), else a football stadium or player, else a photo of the sport itself.
+async function resolveCover(link, sportHint) {
+  const target = coverTarget(link.title, link.category), seed = hashOf(link.title);
+  const custom = await store.getCover('ov:' + (target ? target.key : 't:' + Shared.norm(link.title))).catch(() => null);
+  if (custom && custom.image && /^https:\/\//.test(custom.image)) return { ...custom, kind: 'custom' };
+  const sport = SPORT_KEYS.has(sportHint) ? sportHint : (Shared.sportOf(link) || 'other');
   if (sport !== 'soccer') { // never a football stadium for another sport
-    const q = sportPhotoQuery(sport, link.title, link.category);
-    if (!q) return none();
-    try { const g = await sportPhoto(q, seed); res.set('Cache-Control', 'public, max-age=86400'); return res.json(g || { image: null }); } catch (e) { console.error(e.message); return none(); }
+    for (const q of sportPhotoQueries(sport, link.title, link.category)) { const g = await sportPhoto(q, seed); if (g) return g; }
+    return null;
   }
   const query = 'football match stadium';
-  if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
-  const key = target.key;
-  let hit = await store.getCover(key);
+  if (!target) return sportPhoto(query, seed);
+  let hit = await store.getCover(target.key);
   if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
-  if (hit && hit.v !== 7) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
-  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
+  if (hit && hit.v !== 8) hit = null; // photos saved by older versions are looked up again once
+  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null;
   if (!hit) {
-    let found;
-    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); if (!found) found = await sportPhoto(query, seed); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
-    hit = found || { image: null };
-    hit.at = Date.now(); hit.v = 7;
-    await store.setCover(key, hit); // remembered, so each team is looked up only once
+    let found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]);
+    if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]);
+    if (!found) found = await sportPhoto(query, seed);
+    hit = found || { image: null }; hit.at = Date.now(); hit.v = 8;
+    await store.setCover(target.key, hit); // remembered, so each team is looked up only once (a lookup problem throws first and is not remembered)
   }
-  res.set('Cache-Control', 'public, max-age=86400');
-  res.json(hit.image ? hit : { image: null });
+  return hit.image ? hit : null;
+}
+
+const coverMem = new Map(); // stream id -> { data, next }: the photo that is ready for it, so visitors never wait for Wikimedia
+const coverOf = (m) => m && m.data && m.data.image ? { image: m.data.image, kind: m.data.kind, credit: m.data.credit } : null;
+app.get('/api/cover/:id', wrap(async (req, res) => {
+  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
+  if (!link) return res.json({ image: null });
+  const ready = coverMem.get(link.id);
+  if (coverOf(ready) && Date.now() < ready.next) return res.set('Cache-Control', 'public, max-age=3600').json(ready.data);
+  try {
+    const data = await resolveCover(link, String(req.query.sport || ''));
+    coverMem.set(link.id, { data, next: Date.now() + (data ? 6 * 36e5 : 10 * 60_000) });
+    if (data && data.image) res.set('Cache-Control', 'public, max-age=3600');
+    res.json(data && data.image ? data : { image: null });
+  } catch (e) { console.error(e.message); res.json({ image: null }); }
 }));
+// Every photo that is ready, in one answer: the page uses it before it first draws, so cards do not fill in one by one.
+app.get('/api/covers', wrap(async (_req, res) => {
+  const out = {};
+  for (const [id, m] of coverMem) { const c = coverOf(m); if (c) out[id] = c; }
+  res.set('Cache-Control', 'public, max-age=20').json(out);
+}));
+// Looks up the photos for new streams in the background (live ones first), a few at a time, so they are ready before anyone asks.
+let warming = false;
+async function warmCovers() {
+  if (warming) return;
+  warming = true;
+  try {
+    const all = [...(await store.list().catch(() => [])), ...(await loadDamiStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
+    for (const id of coverMem.keys()) if (!ids.has(id)) coverMem.delete(id);
+    const rank = (l) => (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12);
+    const todo = all.filter((l) => { const m = coverMem.get(l.id); return !m || Date.now() >= m.next; }).sort((x, y) => rank(x) - rank(y)).slice(0, 14);
+    let i = 0;
+    await Promise.all([0, 1, 2].map(async () => {
+      while (i < todo.length) {
+        const l = todo[i++];
+        try { const data = await resolveCover(l); coverMem.set(l.id, { data, next: Date.now() + (data ? 6 * 36e5 : 10 * 60_000) }); }
+        catch (e) { coverMem.set(l.id, { data: null, next: Date.now() + 60_000 }); } // try again in a minute
+      }
+    }));
+  } catch (e) { console.error('Photo warm-up:', e.message); } finally { warming = false; }
+}
+function startCoverWarmer() { setTimeout(warmCovers, 5000); setInterval(warmCovers, 30_000); }
 
 // Admin tool: shows, step by step, why a title does or does not get a stadium photo.
 app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
@@ -1793,5 +1834,5 @@ async function startNotifier() {
 
 // ---------- Start ----------
 store.init()
-  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); }))
+  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); startCoverWarmer(); }))
   .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });
