@@ -11,6 +11,35 @@ index fe6cfbc..7368203 100644
 +    "web-push": "^3.6.7"
    }
  }
+diff --git a/public/admin.html b/public/admin.html
+index ba089a0..1339f29 100644
+--- a/public/admin.html
++++ b/public/admin.html
+@@ -116,6 +116,10 @@
+     <label for="ct" style="margin-top:1.4rem">Stadium photo check</label>
+     <input id="ct" placeholder="Barcelona vs Eintracht Frankfurt - UCL" autocomplete="off">
+     <div class="btns" style="margin-top:.7rem"><button id="runCover" class="alt" type="button">Check stadium photo</button></div>
++    <label for="ci" style="margin-top:1.2rem">Replace a photo (uses the match title above)</label>
++    <input id="ci" placeholder="Paste a Wikimedia Commons file link, or any https:// image address" autocomplete="off">
++    <input id="cc" placeholder="Credit, optional (for example: Photo by Sam Lee)" autocomplete="off" style="margin-top:.5rem">
++    <div class="btns" style="margin-top:.7rem"><button id="useCover" class="alt" type="button">Use this photo</button><button id="dropCover" class="alt" type="button">Remove my photo</button></div>
+     <pre id="sample">Nothing yet. Press Run, or Run all 9 examples.</pre>
+   </div>
+   <p id="msg" role="status"></p>
+@@ -300,6 +304,13 @@
+     try { const r = await api('/api/admin/cover-check', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ct').value }) }); sampleBox.textContent = r.trace.join('\n'); }
+     catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
+   };
++  const coverFix = async (remove) => {
++    sampleBox.textContent = 'Saving...';
++    try { const r = await api('/api/admin/cover-override', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ct').value, image: document.getElementById('ci').value, credit: document.getElementById('cc').value, remove }) }); sampleBox.textContent = r.message; }
++    catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
++  };
++  document.getElementById('useCover').onclick = () => coverFix(false);
++  document.getElementById('dropCover').onclick = () => coverFix(true);
+   document.getElementById('copyOut').onclick = async () => {
+     try { await navigator.clipboard.writeText(sampleBox.textContent); say('Copied. Paste it in your chat message.', 'ok'); }
+     catch (e) { const r = document.createRange(); r.selectNodeContents(sampleBox); const s = getSelection(); s.removeAllRanges(); s.addRange(r); say('Press Ctrl + C to copy the selected text.', 'ok'); }
 diff --git a/public/icon-192.png b/public/icon-192.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..8a2190c69070d44fcd5b84be1d03cb13d4eeafe4
@@ -252,7 +281,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/public/index.html b/public/index.html
-index 14452a8..2f3fd94 100644
+index 14452a8..c65498b 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,18 +34,11 @@
@@ -414,7 +443,7 @@ index 14452a8..2f3fd94 100644
 +  /* ===== Photos: stadium, else player, else a coloured tile ===== */
 +  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
 +  .ph { overflow: hidden; } .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
-+  .ph.has img { opacity: 1; } .ph.player img { object-position: center 20%; } .ph.logo img { object-fit: contain; }
++  .ph.has img { opacity: 1; } .ph img.fill { filter: blur(16px) saturate(1.2); transform: scale(1.3); } .ph.has img.fill { opacity: .55; } .ph.player img { object-position: center 20%; } .ph.logo img { object-fit: contain; } .ph.logo img.fill { object-fit: cover; }
  
 -  body { background:color-mix(in srgb,var(--bg) 88%,#090a0d); }
 -  body::before { background:radial-gradient(38rem 28rem at 52% 12%,rgba(132,111,85,.2),transparent 72%),radial-gradient(34rem 28rem at 8% 85%,rgba(154,103,63,.1),transparent 72%); }
@@ -799,7 +828,7 @@ index 14452a8..2f3fd94 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,133 +344,341 @@
+@@ -475,133 +344,343 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -859,9 +888,9 @@ index 14452a8..2f3fd94 100644
 +    const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
 +    // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
 +    const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
-+    const old = n.firstChild;
++    const old = n.querySelector('img:not(.fill)');
 +    if (old && old._urls === urls.join('|')) return; // already showing the best choice
-+    if (old) old.remove();
++    n.querySelectorAll('img').forEach((x) => x.remove());
 +    n.classList.remove('has', 'logo', 'player');
 +    if (!urls.length) return;
 +    const im = el('img', { alt: '', decoding: 'async', loading: hero ? 'eager' : 'lazy', referrerPolicy: 'no-referrer' }); im._urls = urls.join('|');
@@ -871,7 +900,9 @@ index 14452a8..2f3fd94 100644
 +    im.onload = () => {
 +      if (im.naturalWidth < 100) return next();
 +      const mine = !!c && urls[i - 1] !== l.poster;
-+      n.classList.add('has'); n.classList.toggle('logo', !mine && (im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15)); n.classList.toggle('player', mine && c.kind === 'player');
++      const logo = !mine && (im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15);
++      if (logo) n.insertBefore(el('img', { className: 'fill', alt: '', src: im.src, decoding: 'async', referrerPolicy: 'no-referrer' }), im); // a blurred copy fills the space around a small or tall poster
++      n.classList.add('has'); n.classList.toggle('logo', logo); n.classList.toggle('player', mine && c.kind === 'player');
 +      n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
 +      if (n._done) n._done(mine ? c.credit : null);
      };
@@ -1254,7 +1285,7 @@ index 14452a8..2f3fd94 100644
    }
  
    // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
-@@ -633,24 +710,21 @@
+@@ -633,24 +712,21 @@
    }
    function play(l) {
      activeId = l.id; current = l; usingBackup = false;
@@ -1282,7 +1313,7 @@ index 14452a8..2f3fd94 100644
  
    function signalReady() { if (!window.__appReady) { window.__appReady = true; document.dispatchEvent(new Event('app:ready')); } }
    function showFeedStatus() {
-@@ -670,7 +744,7 @@
+@@ -670,7 +746,7 @@
      links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
    }
    let manualLinks = [], damitvLinks = [];
@@ -1291,7 +1322,7 @@ index 14452a8..2f3fd94 100644
  
    (async () => {
      try {
-@@ -678,7 +752,6 @@
+@@ -678,7 +754,6 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
@@ -1299,7 +1330,7 @@ index 14452a8..2f3fd94 100644
        signalReady();
        grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
          el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
-@@ -689,20 +762,20 @@
+@@ -689,20 +764,20 @@
      showFeedStatus();
      $('site-name').textContent = siteName;
      $('logoL').textContent = initial(siteName);
@@ -1780,7 +1811,7 @@ index 0000000..2e96c5b
 +  }));
 +});
 diff --git a/server.js b/server.js
-index 56debe2..7e5360e 100644
+index 56debe2..a6557ef 100644
 --- a/server.js
 +++ b/server.js
 @@ -141,9 +141,9 @@ const app = express();
@@ -2235,37 +2266,105 @@ index 56debe2..7e5360e 100644
    }
    if (out) return res.json(out);
    res.status(502).json({ error: 'unavailable' });
-@@ -916,10 +1130,11 @@ async function venuePhoto(venueId, note) {
+@@ -908,36 +1122,45 @@ function commonsThumb(file, width) {
+   return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${width}px-${enc}`;
+ }
+ 
+-// Given a Wikidata venue, find its photo on Commons (free licence only) and the credit to show.
++// Words that say nothing about which stadium a photo shows.
++const VENUE_GENERIC = new Set(['stadium', 'stadion', 'stade', 'estadio', 'stadio', 'arena', 'park', 'ground', 'field', 'centre', 'center', 'football', 'club', 'sports', 'complex']);
++// Given a Wikidata venue, find its best photo on Commons (free licence only): the photo Wikidata lists if it is sharp and landscape, otherwise a better photo of the same venue found by searching Commons.
+ async function venuePhoto(venueId, note) {
+   const vEnt = (await wikiGet(WD_API, { action: 'wbgetentities', ids: venueId, props: 'claims|labels', languages: 'en' })).entities[venueId];
+   const venueName = (vEnt && vEnt.labels && vEnt.labels.en && vEnt.labels.en.value) || '';
+   note(`Venue: ${venueName || venueId}`);
    const file = vEnt && claimText(vEnt.claims, 'P18');
-   if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
-   note(`Photo file: ${file}`);
+-  if (typeof file !== 'string') { note('That venue has no photo on Wikidata.'); return null; }
+-  note(`Photo file: ${file}`);
 -  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '800', formatversion: '2' });
-+  const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime', iiurlwidth: '1920', formatversion: '2' });
-   const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
-   if (!info) { note('Commons has no such file.'); return null; }
+-  const info = q.query && q.query.pages && q.query.pages[0] && q.query.pages[0].imageinfo && q.query.pages[0].imageinfo[0];
+-  if (!info) { note('Commons has no such file.'); return null; }
 -  if (!/^image\/(jpeg|png|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
-+  if (!/^image\/(jpeg|webp)$/.test(info.mime || '')) { note(`Rejected: file type ${info.mime} is not a normal photo.`); return null; }
-+  if ((info.width || 0) < 1000) { note('Rejected: the photo is too small to look sharp.'); return null; }
-   const meta = info.extmetadata || {};
-   const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
-   note(`Licence: ${license || '(none given)'}`);
-@@ -929,7 +1144,7 @@ async function venuePhoto(venueId, note) {
-   let image = onCommons(info.thumburl) || onCommons(info.url);
-   if (!image) {
-     note(`Commons sent an unexpected image address (thumburl=${String(info.thumburl).slice(0, 120)} | url=${String(info.url).slice(0, 120)}). Building the standard address instead.`);
+-  const meta = info.extmetadata || {};
+-  const license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
+-  note(`Licence: ${license || '(none given)'}`);
+-  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) { note('Rejected: the licence is not one of CC0, CC BY, CC BY-SA or public domain.'); return null; }
+-  // Prefer the address Commons gives us. If it is missing or in an unexpected form, build the standard Commons address ourselves.
+-  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
+-  let image = onCommons(info.thumburl) || onCommons(info.url);
+-  if (!image) {
+-    note(`Commons sent an unexpected image address (thumburl=${String(info.thumburl).slice(0, 120)} | url=${String(info.url).slice(0, 120)}). Building the standard address instead.`);
 -    image = onCommons(commonsThumb(file, Math.min(800, Number(info.width) || 800)));
-+    image = onCommons(commonsThumb(file, Math.min(1920, Number(info.width) || 1920)));
++  let page = null;
++  if (typeof file === 'string') {
++    const q = await wikiGet(COMMONS_API, { action: 'query', titles: 'File:' + file, prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
++    page = q.query && q.query.pages && q.query.pages[0];
++    const info = page && page.imageinfo && page.imageinfo[0];
++    note(info ? `Photo file: ${file} (${info.width}x${info.height})` : 'Commons has no such file.');
++    if (!info) page = null;
++  } else note('That venue has no photo on Wikidata.');
++  const use = (c, why) => { note(why); return { image: c.image, venue: venueName.slice(0, 80), credit: c.credit }; };
++  const great = page && commonsCandidate(page, 1600, 1.3, 2.6);
++  if (great) return use(great, 'Using the venue photo from Wikidata (sharp and landscape).');
++  note('The Wikidata photo is missing, small or badly shaped, so Commons is searched for a better one.');
++  if (venueName) {
++    const words = [...new Set(venueName.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !VENUE_GENERIC.has(w)))];
++    for (const query of [`${venueName} filemime:jpeg filew:>1600 fileh:>900`, `${venueName} stadium`]) {
++      for (const p of await commonsSearch(query, 20).catch(() => [])) {
++        const named = cleanName(String(p.title).replace(/^File:/, ''));
++        if (words.length && !words.some((w) => named.includes(w))) continue; // the file name must mention the venue
++        const c = commonsCandidate(p, 1600, 1.3, 2.6);
++        if (c) return use(c, `Using a better photo found on Commons: ${p.title}`);
++      }
++    }
    }
-   if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
-   const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
-@@ -1002,20 +1217,81 @@ function coverTarget(title, category) {
+-  if (!image) { note('Rejected: could not make a safe Wikimedia Commons image address.'); return null; }
+-  const page = /^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl || '') ? info.descriptionurl : 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(file.replace(/ /g, '_'));
+-  return { image, venue: venueName.slice(0, 80), credit: { author: (stripHtml(meta.Artist && meta.Artist.value) || 'Wikimedia Commons contributor').slice(0, 80), license: license.slice(0, 40), url: page } };
++  const ok = page && commonsCandidate(page, 1000, 1.15, 3);
++  if (ok) return use(ok, 'No better photo was found, so the Wikidata photo is used.');
++  note('Rejected: no sharp, landscape, free-licensed photo of this venue.');
++  return null;
+ }
+ 
+ // Find the best Wikidata item for a name that has one of the given properties (home venue P115 for teams, location P276 for events).
+-async function wikiPick(name, props, note, rejectWomen) {
++async function wikiPick(name, props, note, rejectWomen, sportQ) {
+   const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '8' });
+   const hits = found.search || [];
+   note(`Wikidata search for "${name}": ${hits.length} result(s)`);
+@@ -953,8 +1176,11 @@ async function wikiPick(name, props, note, rejectWomen) {
+     const prop = props.find((p) => e.claims && e.claims[p]);
+     if (!prop) { note(`  - ${label} (${desc}): no venue information, skipped`); return; }
+     if (rejectWomen && !askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) { note(`  - ${label}: women's team, skipped`); return; }
++    const sports = ((e.claims && e.claims.P641) || []).map((x) => x.mainsnak && x.mainsnak.datavalue && x.mainsnak.datavalue.value && x.mainsnak.datavalue.value.id).filter(Boolean);
++    if (sportQ && sports.length && !sports.includes(sportQ)) { note(`  - ${label} (${desc}): a different sport, skipped`); return; }
+     const c = cleanName(label);
+-    const sc = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
++    const base = c === want ? 3 : alias[id] === want ? 2 : want.length >= 4 && (c.startsWith(want) || c.endsWith(want) || c.includes(want)) ? 1 : 0;
++    const sc = base > 0 && sportQ && sports.includes(sportQ) ? base + 2 : base; // a confirmed football club beats an unconfirmed one
+     note(`  - ${label} (${desc}): has a venue, match score ${sc}`);
+     if (sc > score) { score = sc; best = { id, label, prop, claims: e.claims }; }
+   });
+@@ -964,7 +1190,7 @@ async function wikiPick(name, props, note, rejectWomen) {
+ 
+ async function wikiCover(name, trace) {
+   const note = (m) => { if (trace) trace.push(m); };
+-  const team = await wikiPick(name, ['P115'], note, true);
++  const team = await wikiPick(name, ['P115'], note, true, 'Q2736');
+   if (!team) return null;
+   const venueRef = claimText(team.claims, 'P115');
+   if (!venueRef || !venueRef.id) { note('The home venue could not be read.'); return null; }
+@@ -1002,20 +1228,86 @@ function coverTarget(title, category) {
    return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
  }
  
 +// A free-licensed, sharp, landscape Commons photo from a search result (JPEG or WebP only, so logos, maps and transparent PNGs never get in).
-+function commonsCandidate(p, minWidth) {
++function commonsCandidate(p, minWidth, minRatio = 1.2, maxRatio = 4) {
 +  const info = p.imageinfo && p.imageinfo[0];
-+  if (!info || !/^image\/(jpeg|webp)$/.test(info.mime || '') || (info.width || 0) < minWidth || info.width < (info.height || 0) * 1.2) return null;
++  if (!info || !/^image\/(jpeg|webp)$/.test(info.mime || '') || (info.width || 0) < minWidth) return null;
++  const ratio = info.width / (info.height || 1);
++  if (ratio < minRatio || ratio > maxRatio) return null;
 +  const meta = info.extmetadata || {}, license = stripHtml(meta.LicenseShortName && meta.LicenseShortName.value);
 +  if (!FREE_LICENSE.test(license) || (meta.NonFree && /true/i.test(meta.NonFree.value))) return null;
 +  const onCommons = (u) => { const x = safeImage(u); return x && /\/wikipedia\/commons\//.test(x) ? x : null; };
@@ -2322,19 +2421,22 @@ index 56debe2..7e5360e 100644
 -  if (!target) return none();
 +  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
 +  if (!link) return none();
++  const target = coverTarget(link.title, link.category);
++  const custom = await store.getCover('ov:' + (target ? target.key : 't:' + Shared.norm(link.title))).catch(() => null); // a photo you chose yourself in the admin page
++  if (custom && custom.image && /^https:\/\//.test(custom.image)) return res.json({ ...custom, kind: 'custom' });
 +  const sport = SPORT_KEYS.has(String(req.query.sport)) ? String(req.query.sport) : 'other', seed = hashOf(link.title);
 +  if (sport !== 'soccer') { // never a football stadium for another sport
 +    const q = sportPhotoQuery(sport, link.title, link.category);
 +    if (!q) return none();
 +    try { const g = await sportPhoto(q, seed); res.set('Cache-Control', 'public, max-age=86400'); return res.json(g || { image: null }); } catch (e) { console.error(e.message); return none(); }
 +  }
-+  const target = coverTarget(link.title, link.category), query = 'football match stadium';
++  const query = 'football match stadium';
 +  if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
    const key = target.key;
    let hit = await store.getCover(key);
    if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
 -  if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
-+  if (hit && hit.v !== 6) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
++  if (hit && hit.v !== 7) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
 +  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
    if (!hit) {
      let found;
@@ -2342,11 +2444,42 @@ index 56debe2..7e5360e 100644
 +    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); if (!found) found = await sportPhoto(query, seed); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
      hit = found || { image: null };
 -    hit.at = Date.now(); hit.v = 3;
-+    hit.at = Date.now(); hit.v = 6;
++    hit.at = Date.now(); hit.v = 7;
      await store.setCover(key, hit); // remembered, so each team is looked up only once
    }
    res.set('Cache-Control', 'public, max-age=86400');
-@@ -1081,20 +1357,21 @@ function bestFixture(pair, fixtures) {
+@@ -1035,6 +1327,30 @@ app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
+   res.json({ trace });
+ }));
+ 
++// Replace the photo for a title by hand. Paste a Wikimedia Commons file link (the credit is filled in for you) or any https image address.
++app.post('/api/admin/cover-override', requireAdmin, wrap(async (req, res) => {
++  const title = String(req.body.title || '').trim().slice(0, 200);
++  if (!title) return res.status(400).json({ error: 'Type the match title in the box first.' });
++  const target = coverTarget(title, String(req.body.category || '')), key = 'ov:' + (target ? target.key : 't:' + Shared.norm(title));
++  if (req.body.remove) { await store.setCover(key, { off: true, at: Date.now() }); return res.json({ message: 'Custom photo removed. This title goes back to the automatic photo.' }); }
++  const raw = String(req.body.image || '').trim().slice(0, 600), file = raw.match(/commons\.wikimedia\.org\/wiki\/(File:[^?#\s]+)/i);
++  let entry;
++  if (file) {
++    const name = decodeURIComponent(file[1]).replace(/_/g, ' ');
++    const q = await wikiGet(COMMONS_API, { action: 'query', titles: name, prop: 'imageinfo', iiprop: 'url|extmetadata|mime|size', iiurlwidth: '1920', formatversion: '2' });
++    const page = q.query && q.query.pages && q.query.pages[0], c = page && page.imageinfo && commonsCandidate(page, 800, 1.1, 4);
++    if (!c) return res.status(400).json({ error: 'That Commons file cannot be used. It must be a free-licensed JPEG or WebP photo, at least 800 pixels wide and landscape.' });
++    entry = { image: c.image, credit: c.credit };
++  } else {
++    let u; try { u = new URL(raw); } catch { u = null; }
++    if (!u || u.protocol !== 'https:' || /["'<>\\\s]/.test(raw)) return res.status(400).json({ error: 'Paste a full https:// image address, or a Wikimedia Commons file link.' });
++    const credit = String(req.body.credit || '').trim().slice(0, 100);
++    entry = { image: u.href, credit: credit ? { author: credit, license: 'provided by the site owner', url: u.href } : null };
++  }
++  await store.setCover(key, { ...entry, venue: '', team: title.slice(0, 80), at: Date.now() });
++  res.json({ message: 'Saved. This title now uses your photo (visitors see it within a minute).' + (target ? '' : ' (Could not read teams from this title, so it is matched by its exact wording.)') });
++}));
++
+ // Everyone who took a photo that appears on the site (shown on /credits.html).
+ app.get('/api/credits', wrap(async (_req, res) => {
+   const list = (await store.listCovers()).filter((c) => c.image && c.credit && safeImage(c.image))
+@@ -1081,20 +1397,21 @@ function bestFixture(pair, fixtures) {
    });
    return best;
  }
@@ -2372,7 +2505,7 @@ index 56debe2..7e5360e 100644
  }));
  
  // ---------- Welcome message (shown to visitors in Settings > Notices, and once as a popup whenever you change it) ----------
-@@ -1116,7 +1393,7 @@ app.post('/api/admin/notice', requireAdmin, wrap(async (req, res) => {
+@@ -1116,7 +1433,7 @@ app.post('/api/admin/notice', requireAdmin, wrap(async (req, res) => {
  
  // <app-assets> (generated: the shared styles and script used by every public page)
  const APP_CSS = "/* Shared by every public page. app.js sets data-theme / data-accent / data-size / data-density / data-motion and the \"xmas\" class on <html>. */\n\n/* ---------- Themes ---------- */\nhtml[data-theme=\"dark\"] { --bg:#090a12; --surface:#141728; --surface2:#1b1f35; --line:rgba(255,255,255,.1); --text:#f2f3f8; --muted:#a0a5bd; --live:#ff4d4d; color-scheme:dark;\n  --accent:#ff6b3d; --accent2:#ffc24d; --accent-ink:#1a0d06; --glow:rgba(255,107,61,.35); --glow2:rgba(99,102,241,.28); }\nhtml[data-theme=\"light\"] { --bg:#faf7f2; --surface:#ffffff; --surface2:#f3eee6; --line:rgba(28,23,18,.12); --text:#1c1712; --muted:#685f53; --live:#d11f1f; color-scheme:light;\n  --accent:#c93a08; --accent2:#e08a00; --accent-ink:#ffffff; --glow:rgba(228,71,15,.22); --glow2:rgba(99,102,241,.16); }\n\n/* ---------- Accent colours ---------- */\nhtml[data-theme=\"dark\"][data-accent=\"blue\"]   { --accent:#6b9bff; --accent2:#7fd7ff; --accent-ink:#08101f; --glow:rgba(107,155,255,.35); }\nhtml[data-theme=\"light\"][data-accent=\"blue\"]  { --accent:#2457e6; --accent2:#0b8fd6; --accent-ink:#fff; --glow:rgba(36,87,230,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"green\"]  { --accent:#3ddc97; --accent2:#b6f3d3; --accent-ink:#04150d; --glow:rgba(61,220,151,.3); }\nhtml[data-theme=\"light\"][data-accent=\"green\"] { --accent:#12805c; --accent2:#2aa876; --accent-ink:#fff; --glow:rgba(18,128,92,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"purple\"] { --accent:#a78bfa; --accent2:#f0abfc; --accent-ink:#120a24; --glow:rgba(167,139,250,.35); }\nhtml[data-theme=\"light\"][data-accent=\"purple\"]{ --accent:#6d3fd8; --accent2:#b04fd6; --accent-ink:#fff; --glow:rgba(109,63,216,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"pink\"]   { --accent:#ff6fae; --accent2:#ffb3d1; --accent-ink:#240713; --glow:rgba(255,111,174,.33); }\nhtml[data-theme=\"light\"][data-accent=\"pink\"]  { --accent:#c4166a; --accent2:#e0509a; --accent-ink:#fff; --glow:rgba(196,22,106,.2); }\n\n/* ---------- Christmas theme (overrides the accent choice while it is on) ---------- */\nhtml.xmas[data-theme=\"dark\"]  { --bg:#06130e; --surface:#0f2219; --surface2:#16302a; --line:rgba(255,255,255,.12); --accent:#ff5a67; --accent2:#f6d36b; --accent-ink:#2a0509; --glow:rgba(255,90,103,.32); --glow2:rgba(32,170,110,.3); }\nhtml.xmas[data-theme=\"light\"] { --bg:#fbf6ee; --surface:#ffffff; --surface2:#f4ece0; --line:rgba(40,28,20,.13); --accent:#c8102e; --accent2:#1f7a4d; --accent-ink:#fff; --glow:rgba(200,16,46,.2); --glow2:rgba(31,122,77,.2); }\nhtml.xmas body::after { opacity:.22; }\nhtml.xmas .top { border-bottom-color:color-mix(in srgb, var(--accent2) 45%, transparent); }\nhtml.xmas .brand::before { content:\"\"; position:absolute; left:-6px; top:-17px; width:29px; height:24px; z-index:3; pointer-events:none; transform:rotate(-14deg);\n  background:url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 28'%3E%3Cpath d='M3 24C5 10 14 3 27 4c-4 3-4 8-3 11 1 3 3 5 3 9z' fill='%23d7263d'/%3E%3Cpath d='M1 22h28a2.5 2.5 0 0 1 0 5H1a2.5 2.5 0 0 1 0-5z' fill='%23fff'/%3E%3Ccircle cx='28' cy='5' r='3.4' fill='%23fff'/%3E%3C/svg%3E\") center / contain no-repeat; }\nhtml.xmas .brand { position:relative; }\nhtml.xmas .top .wrap { padding-top:1.4rem; padding-bottom:.8rem; }\nhtml.xmas .card:hover, html.xmas .hc:hover { box-shadow:0 22px 44px -18px var(--glow), 0 0 0 1px color-mix(in srgb, var(--accent2) 50%, transparent); }\nhtml.xmas footer { border-top-color:color-mix(in srgb, var(--accent2) 40%, transparent); }\nhtml.xmas footer .wrap::before, html.xmas footer > div::before { content:\"Happy holidays\"; color:var(--accent2); font-weight:600; margin-right:.6rem; }\n.xlights { position:fixed; top:0; left:0; right:0; height:20px; z-index:90; display:flex; justify-content:space-between; padding:0 6px; pointer-events:none; overflow:hidden; }\n.xlights::before { content:\"\"; position:absolute; left:0; right:0; top:2px; height:2px; background:rgba(0,0,0,.45); }\n.xlights i { position:relative; margin-top:4px; width:7px; height:11px; border-radius:50% 50% 50% 50% / 35% 35% 65% 65%; background:var(--c); box-shadow:0 0 9px 2px var(--c); animation:twinkle 2.4s ease-in-out infinite; animation-delay:var(--d); }\n.xlights i::before { content:\"\"; position:absolute; left:2px; top:-4px; width:3px; height:4px; background:rgba(0,0,0,.55); border-radius:1px; }\n.xlights i.c0 { --c:#ff4d5e; } .xlights i.c1 { --c:#ffd35c; } .xlights i.c2 { --c:#3ddc97; } .xlights i.c3 { --c:#6bb6ff; }\n@keyframes twinkle { 0%,100% { opacity:1; } 50% { opacity:.35; } }\n#snow { position:fixed; inset:0; width:100%; height:100%; z-index:70; pointer-events:none; }\n\n/* ---------- Text size, density, reduced motion ---------- */\nhtml[data-size=\"small\"] { font-size:93.75%; } html[data-size=\"large\"] { font-size:112.5%; }\nhtml[data-density=\"compact\"] .cards { grid-template-columns:repeat(auto-fill, minmax(215px, 1fr)); gap:.9rem; }\nhtml[data-density=\"compact\"] .card .body { padding:.7rem .85rem .85rem; } html[data-density=\"compact\"] .thumb .ini { font-size:4rem; }\nhtml[data-motion=\"reduce\"] *, html[data-motion=\"reduce\"] *::before, html[data-motion=\"reduce\"] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }\n\n/* ---------- Header buttons ---------- */\n.top .wrap { flex-wrap:wrap; gap:.5rem 1rem; }\n.tright { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }\n.toolbar { display:flex; gap:.45rem; }\n.toolbar.floating { position:fixed; top:.8rem; right:.8rem; z-index:60; }\n.tbtn { position:relative; width:38px; height:38px; display:grid; place-items:center; padding:0; cursor:pointer; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:11px; transition:border-color .15s, box-shadow .15s, transform .15s; }\n.tbtn:hover { border-color:var(--accent); transform:translateY(-1px); } .tbtn svg { width:20px; height:20px; }\n.tbtn[aria-pressed=\"true\"] { border-color:var(--accent2); box-shadow:0 0 0 3px var(--glow); }\n.tbtn .dot { position:absolute; top:5px; right:5px; width:10px; height:10px; border-radius:50%; background:#e53935; border:2px solid var(--surface); }\n.tbtn:focus-visible, .sp-x:focus-visible, #sp button:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }\n\n/* ---------- Splash screen ---------- */\nhtml.splashing { overflow:hidden; }\nhtml.splashing body > :not(#splash):not(script):not(.xlights):not(#snow) { visibility:hidden; }\n#splash { position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:.9rem; text-align:center;\n  background:radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 72%), var(--bg); transition:opacity .55s ease, visibility .55s; }\n#splash.out { opacity:0; visibility:hidden; }\n.sp-logo { width:88px; height:88px; border-radius:26px; overflow:hidden; background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 24px 60px -12px var(--glow); animation:spPop .9s cubic-bezier(.2,.9,.3,1.25) both; }\n.sp-logo img { display:block; width:100%; height:100%; object-fit:contain; }\n.sp-name { font-family:'Sora','Inter',system-ui,sans-serif; font-size:1.7rem; font-weight:800; letter-spacing:-.025em; min-height:2.2rem; animation:spUp .7s .25s ease both; }\n.sp-sub { margin:0; color:var(--muted); font-size:.92rem; animation:spUp .7s .4s ease both; }\n.sp-bar { width:170px; height:3px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:.4rem; }\n.sp-bar i { display:block; height:100%; width:40%; border-radius:3px; background:linear-gradient(90deg, var(--accent), var(--accent2)); animation:spBar 1.2s ease-in-out infinite; }\n@keyframes spPop { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }\n@keyframes spUp { from { transform:translateY(10px); opacity:0; } to { transform:none; opacity:1; } }\n@keyframes spBar { 0% { transform:translateX(-110%); } 100% { transform:translateX(280%); } }\nhtml.xmas .sp-sub::after { content:\" \\00B7  Happy holidays\"; color:var(--accent2); }\n\n/* ---------- Settings drawer ---------- */\n#sp-ov { position:fixed; inset:0; z-index:150; background:rgba(5,6,12,.55); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .2s; }\n#sp-ov.open { opacity:1; pointer-events:auto; }\n#sp { position:fixed; top:0; right:0; bottom:0; z-index:151; width:min(410px, 100vw); display:flex; flex-direction:column; color:var(--text); background:var(--surface);\n  border-left:1px solid var(--line); box-shadow:-24px 0 70px rgba(0,0,0,.4); transform:translateX(104%); transition:transform .26s ease; font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; }\n#sp.open { transform:none; } #sp:focus { outline:none; }\n.sp-head { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.2rem .4rem; }\n.sp-head h2 { margin:0; font-family:'Sora','Inter',sans-serif; font-size:1.25rem; letter-spacing:-.01em; }\n.sp-x { width:34px; height:34px; cursor:pointer; font-size:1.3rem; line-height:1; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; }\n.sp-tabs { display:flex; gap:.4rem; padding:.5rem 1.2rem .8rem; border-bottom:1px solid var(--line); }\n.sp-tabs button { position:relative; flex:1; font:inherit; font-weight:600; font-size:.9rem; cursor:pointer; padding:.5rem; color:var(--muted); background:var(--surface2); border:1px solid transparent; border-radius:10px; }\n.sp-tabs button[aria-pressed=\"true\"] { color:var(--accent-ink); background:var(--accent); }\n.sp-tabs .dot { display:inline-block; width:8px; height:8px; margin-left:.4rem; border-radius:50%; background:#e53935; vertical-align:middle; }\n.sp-body { flex:1; overflow:auto; padding:.4rem 1.2rem 2rem; }\n.sp-g { margin-top:1.3rem; } .sp-g h3 { margin:0 0 .6rem; font-size:.74rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }\n.sp-note { margin:.5rem 0 0; font-size:.8rem; color:var(--muted); }\n.seg { display:flex; padding:.2rem; gap:.2rem; background:var(--surface2); border:1px solid var(--line); border-radius:11px; }\n.seg button { flex:1; font:inherit; font-size:.86rem; font-weight:500; cursor:pointer; padding:.42rem .4rem; color:var(--muted); background:transparent; border:0; border-radius:8px; }\n.seg button[aria-pressed=\"true\"] { color:var(--text); background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.25); font-weight:600; }\n.swatches { display:flex; gap:.6rem; flex-wrap:wrap; }\n.swatches button { width:34px; height:34px; cursor:pointer; border-radius:50%; border:2px solid transparent; background:var(--c); box-shadow:inset 0 0 0 2px var(--surface); }\n.swatches button[aria-pressed=\"true\"] { border-color:var(--text); }\n.swatches button:disabled { opacity:.4; cursor:not-allowed; }\n.trow { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.65rem 0; border-top:1px solid var(--line); } .trow:first-of-type { border-top:0; }\n.trow b { display:block; font-weight:600; font-size:.92rem; } .trow small { display:block; color:var(--muted); font-size:.8rem; line-height:1.3; }\n.switch { position:relative; flex:none; width:44px; height:26px; cursor:pointer; padding:0; border:0; border-radius:999px; background:var(--surface2); box-shadow:inset 0 0 0 1px var(--line); transition:background .15s; }\n.switch::after { content:\"\"; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--muted); transition:transform .18s, background .18s; }\n.switch[aria-checked=\"true\"] { background:var(--accent); } .switch[aria-checked=\"true\"]::after { transform:translateX(18px); background:var(--accent-ink); } .switch:disabled { opacity:.4; cursor:not-allowed; }\n.sp-reset { margin-top:1.5rem; width:100%; font:inherit; font-weight:600; cursor:pointer; padding:.6rem; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; } .sp-reset:hover { border-color:var(--accent); }\n.nc { margin-top:1.1rem; padding:1rem 1.05rem; background:var(--surface2); border:1px solid var(--line); border-radius:14px; }\n.nc .tagline { display:inline-block; margin-bottom:.45rem; font-size:.68rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent-ink); background:var(--accent); border-radius:6px; padding:.12rem .5rem; }\n.nc h3 { margin:0 0 .35rem; font-family:'Sora','Inter',sans-serif; font-size:1.05rem; letter-spacing:-.01em; text-transform:none; color:var(--text); }\n.nc p { margin:0; color:var(--muted); font-size:.92rem; line-height:1.55; white-space:pre-wrap; }\n.nc ul { margin:.55rem 0 0; padding:0; list-style:none; } .nc li { position:relative; padding:.3rem 0 .3rem 1.4rem; font-size:.9rem; line-height:1.4; }\n.nc li::before { content:\"\"; position:absolute; left:.15rem; top:.62rem; width:7px; height:7px; border-radius:50%; background:var(--accent2); }\n.nc li b { font-weight:600; } .nc li span { color:var(--muted); }\n.nc .meta { margin-top:.7rem; color:var(--muted); font-size:.78rem; }\n\n/* ---------- Welcome popup and small messages ---------- */\n.sp-toast { position:fixed; left:1rem; bottom:1rem; z-index:140; width:min(360px, calc(100vw - 2rem)); padding:1rem 1.1rem; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:16px;\n  box-shadow:0 24px 60px -10px rgba(0,0,0,.5); animation:spUp .45s ease both; font-family:'Inter',system-ui,sans-serif; }\n.sp-toast h4 { margin:0 0 .3rem; font-family:'Sora','Inter',sans-serif; font-size:1rem; } .sp-toast p { margin:0; color:var(--muted); font-size:.9rem; line-height:1.5; white-space:pre-wrap; }\n.sp-toast .acts { display:flex; gap:.5rem; margin-top:.8rem; }\n.sp-toast button { font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; padding:.42rem .85rem; border-radius:9px; border:1px solid var(--line); color:var(--text); background:transparent; }\n.sp-toast button.pri { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }\n.sp-mini { position:fixed; left:50%; bottom:1.2rem; z-index:160; transform:translateX(-50%); padding:.55rem 1rem; font:600 .88rem 'Inter',system-ui,sans-serif; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:0 16px 40px -8px rgba(0,0,0,.5); animation:spUp .3s ease both; }\n\n@media (max-width:560px) { .tright { gap:.6rem; } .toolbar.floating { top:.5rem; right:.5rem; } }\n\n/* ======================================================================\n   Phones, tablets and smart TVs\n   - Touch devices get bigger tap targets, safe-area padding and no sticky hover.\n   - Smart TVs (detected automatically, or switched on in Settings) get large text,\n     overscan-safe margins and a big focus highlight so the remote's arrow keys are easy to follow.\n   ====================================================================== */\nhtml { -webkit-text-size-adjust:100%; text-size-adjust:100%; }\nbody { min-height:100vh; min-height:100dvh; overflow-x:clip; }\n\n/* Older TV browsers: explicit edges for absolutely placed media, a 16:9 fallback and a plain header colour. */\n.frame iframe, .hlf iframe, .spot .art, .thumb .art, .hc .th img, .pnote { top:0; right:0; bottom:0; left:0; }\n@supports not (aspect-ratio:1 / 1) {\n  .frame::before, .hlf::before, .thumb::before, .hc .th::before { content:\"\"; display:block; padding-top:56.25%; }\n  .spot::before { content:\"\"; display:block; padding-top:68.75%; }\n}\n@supports not (background:color-mix(in srgb, red, blue)) { .top { background:var(--bg); } }\n\n/* Notches and rounded corners (landscape phones) */\n@supports (padding:max(0px)) {\n  .wrap { padding-left:max(1.25rem, env(safe-area-inset-left)); padding-right:max(1.25rem, env(safe-area-inset-right)); }\n  footer { padding-bottom:env(safe-area-inset-bottom); }\n  .sp-toast { left:max(1rem, env(safe-area-inset-left)); bottom:max(1rem, env(safe-area-inset-bottom)); }\n  #sp { padding-right:env(safe-area-inset-right); }\n}\n\n/* Touch: bigger targets, no double-tap delay, no 'stuck' hover after a tap, no zoom when typing */\n@media (hover:none) {\n  .card:hover, .hc:hover, .spot:hover, .tbtn:hover { transform:none; }\n  .card:hover .thumb .art, .card:hover .play, .spot:hover .bigplay { transform:none; }\n}\n@media (pointer:coarse) {\n  a, button, select, summary, [role=\"button\"] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }\n  .tab, .chip, .ib, .btn, .btn2, .seg button, .sp-tabs button, .sp-toast button, .sp-reset { min-height:44px; }\n  .ib { min-width:44px; } .tbtn, .sp-x { width:44px; height:44px; }\n  .nav a, nav a { padding-top:.55rem; padding-bottom:.55rem; }\n  input, select, textarea { font-size:16px; }\n}\n\n/* Phones */\n@media (max-width:600px) {\n  .chips { flex-wrap:nowrap; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; padding-bottom:.4rem; }\n  .chips::-webkit-scrollbar { display:none; }\n  .chip { flex:none; scroll-snap-align:start; }\n  dialog { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0; border:0; border-radius:0; }\n  dialog .dh { position:sticky; top:0; z-index:2; background:var(--surface); }\n  .hero { gap:1.4rem; }\n  .big .team { flex-direction:column; justify-content:flex-start; text-align:center; gap:.3rem; font-size:.95rem; } .big .team.h { flex-direction:column-reverse; }\n  .big .team span { white-space:normal; overflow:visible; text-overflow:clip; }\n}\n\n/* ---------- TV mode ---------- */\nhtml.tv { font-size:125%; }\n@media (min-width:1500px) { html.tv { font-size:150%; } }\nhtml.tv[data-size=\"small\"] { font-size:112.5%; } html.tv[data-size=\"large\"] { font-size:150%; }\n@media (min-width:1500px) { html.tv[data-size=\"small\"] { font-size:130%; } html.tv[data-size=\"large\"] { font-size:175%; } }\n\nhtml.tv .wrap { max-width:none; padding-left:5vw; padding-right:5vw; }\nhtml.tv.pg-scores .wrap { max-width:64rem; padding-left:1.25rem; padding-right:1.25rem; }\nhtml.tv body > main:not(.wrap) { max-width:56rem; }\nhtml.tv .toolbar.floating { top:3vh; right:4vw; }\nhtml.tv:not(.pg-scores) .hero { padding-top:1.6rem; padding-bottom:.6rem; } html.tv:not(.pg-scores) h1 { font-size:3.2rem; }\n\n/* Easier on weak TV graphics chips: no blur, no entrance animations */\nhtml.tv .top { background:var(--bg); -webkit-backdrop-filter:none; backdrop-filter:none; }\nhtml.tv #sp-ov { -webkit-backdrop-filter:none; backdrop-filter:none; }\nhtml.tv .card { animation:none; }\n\n/* Bigger controls */\nhtml.tv .tbtn { width:2.7rem; height:2.7rem; border-radius:.75rem; } html.tv .tbtn svg { width:1.35rem; height:1.35rem; }\nhtml.tv .logo { width:2.5rem; height:2.5rem; }\nhtml.tv .nav a, html.tv nav a { padding:.45rem .6rem; border-radius:.5rem; }\nhtml.tv .tab, html.tv .chip, html.tv .ib, html.tv .btn, html.tv .btn2, html.tv .seg button, html.tv .sp-tabs button, html.tv .sp-toast button, html.tv .sp-reset { min-height:2.7rem; }\nhtml.tv .tab { padding-left:1.4rem; padding-right:1.4rem; } html.tv .chip { padding:.45rem 1.25rem; } html.tv .ib { min-width:2.7rem; } html.tv .btn { padding:.5rem 1.1rem; }\nhtml.tv .sp-x { width:2.7rem; height:2.7rem; } html.tv .switch { width:3.4rem; height:2rem; } html.tv .switch::after { width:1.5rem; height:1.5rem; top:.25rem; left:.25rem; } html.tv .switch[aria-checked=\"true\"]::after { transform:translateX(1.4rem); }\nhtml.tv .swatches button { width:2.4rem; height:2.4rem; }\nhtml.tv #sp { width:min(34rem, 100vw); } html.tv .sp-toast { width:min(28rem, calc(100vw - 2rem)); left:4vw; bottom:4vh; }\nhtml.tv .cards { grid-template-columns:repeat(auto-fill, minmax(20rem, 1fr)); gap:1.6rem; }\nhtml.tv[data-density=\"compact\"] .cards { grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); }\nhtml.tv .hg { grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); }\nhtml.tv .play { width:2.8rem; height:2.8rem; } html.tv .hc .pl2 { width:2.6rem; height:2.6rem; }\nhtml.tv .bigplay { width:4.8rem; height:4.8rem; margin:-2.4rem 0 0 -2.4rem; }\nhtml.tv .row { grid-template-columns:5.4rem 1fr auto 1fr; padding:.95rem 1.2rem; min-height:3.6rem; }\nhtml.tv .team img { width:1.7rem; height:1.7rem; } html.tv .sc { min-width:4.6rem; }\nhtml.tv dialog { width:min(56rem, 94vw); } html.tv .big .team img { width:2.6rem; height:2.6rem; }\nhtml.tv .ev3 { grid-template-columns:1fr 3.4rem 1fr; } html.tv .sr { grid-template-columns:4rem 1fr 4rem; } html.tv .av { width:1.8rem; height:1.8rem; }\n\n/* The remote's current position: a thick ring plus a glow. Written with :focus (not :focus-visible) because older TV browsers ignore :focus-visible. */\nhtml.tv a:focus, html.tv button:focus, html.tv input:focus, html.tv select:focus, html.tv textarea:focus, html.tv [tabindex]:focus {\n  outline:.2rem solid var(--accent2); outline-offset:.22rem; box-shadow:0 0 0 .5rem var(--glow); }\nhtml.tv .card:focus, html.tv .hc:focus, html.tv .spot:focus { outline:none; transform:scale(1.04); position:relative; z-index:3; border-color:var(--accent2);\n  box-shadow:0 0 0 .25rem var(--accent2), 0 1.6rem 2.8rem -1rem var(--glow); }\nhtml.tv .card:focus .thumb .art { transform:scale(1.08); }\nhtml.tv .row:focus { outline:.22rem solid var(--accent2); outline-offset:-.22rem; box-shadow:none; background:var(--surface2); }\nhtml.tv .chip:focus, html.tv .tab:focus { transform:scale(1.06); }\nhtml.tv #sp:focus { outline:none; box-shadow:none; }\n";
@@ -2381,7 +2514,7 @@ index 56debe2..7e5360e 100644
  app.get('/app.css', (_req, res) => res.type('text/css').set('Cache-Control', 'public, max-age=300').send(APP_CSS));
  app.get('/app.js', (_req, res) => res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(APP_JS));
  // </app-assets>
-@@ -1297,7 +1574,184 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
+@@ -1297,7 +1614,184 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
    } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach PitchAPI.' }); }
  }));
  
