@@ -116,6 +116,10 @@
     <label for="ct" style="margin-top:1.4rem">Stadium photo check</label>
     <input id="ct" placeholder="Barcelona vs Eintracht Frankfurt - UCL" autocomplete="off">
     <div class="btns" style="margin-top:.7rem"><button id="runCover" class="alt" type="button">Check stadium photo</button></div>
+    <label for="ci" style="margin-top:1.2rem">Replace a photo (uses the match title above)</label>
+    <input id="ci" placeholder="Paste a Wikimedia Commons file link, or any https:// image address" autocomplete="off">
+    <input id="cc" placeholder="Credit, optional (for example: Photo by Sam Lee)" autocomplete="off" style="margin-top:.5rem">
+    <div class="btns" style="margin-top:.7rem"><button id="useCover" class="alt" type="button">Use this photo</button><button id="dropCover" class="alt" type="button">Remove my photo</button></div>
     <pre id="sample">Nothing yet. Press Run, or Run all 9 examples.</pre>
   </div>
   <p id="msg" role="status"></p>
@@ -300,6 +304,13 @@
     try { const r = await api('/api/admin/cover-check', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ct').value }) }); sampleBox.textContent = r.trace.join('\n'); }
     catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
   };
+  const coverFix = async (remove) => {
+    sampleBox.textContent = 'Saving...';
+    try { const r = await api('/api/admin/cover-override', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ct').value, image: document.getElementById('ci').value, credit: document.getElementById('cc').value, remove }) }); sampleBox.textContent = r.message; }
+    catch (e) { sampleBox.textContent = 'ERROR: ' + e.message; }
+  };
+  document.getElementById('useCover').onclick = () => coverFix(false);
+  document.getElementById('dropCover').onclick = () => coverFix(true);
   document.getElementById('copyOut').onclick = async () => {
     try { await navigator.clipboard.writeText(sampleBox.textContent); say('Copied. Paste it in your chat message.', 'ok'); }
     catch (e) { const r = document.createRange(); r.selectNodeContents(sampleBox); const s = getSelection(); s.removeAllRanges(); s.addRange(r); say('Press Ctrl + C to copy the selected text.', 'ok'); }
