@@ -281,7 +281,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/public/index.html b/public/index.html
-index 14452a8..c65498b 100644
+index 14452a8..c5b50c6 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,18 +34,11 @@
@@ -441,9 +441,22 @@ index 14452a8..c65498b 100644
 +  .rows { display: grid; gap: .8rem; } .rows .sk { height: 120px; border-radius: 16px; background-size: 300% 100%; animation: sh 1.4s linear infinite; background-image: linear-gradient(100deg, var(--surface) 30%, var(--surface2) 50%, var(--surface) 70%); }
 +
 +  /* ===== Photos: stadium, else player, else a coloured tile ===== */
-+  .ph { position: absolute; inset: 0; background: linear-gradient(135deg, hsl(var(--h) 30% 26%), hsl(calc(var(--h) + 40) 35% 13%)) center / cover; }
++  .ph { position: absolute; inset: 0; background: var(--surface2); }
 +  .ph { overflow: hidden; } .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s; }
-+  .ph.has img { opacity: 1; } .ph img.fill { filter: blur(16px) saturate(1.2); transform: scale(1.3); } .ph.has img.fill { opacity: .55; } .ph.player img { object-position: center 20%; } .ph.logo img { object-fit: contain; } .ph.logo img.fill { object-fit: cover; }
++  .ph.has img { opacity: 1; } .ph.player img { object-position: center 20%; }
++
++  /* ===== Featured hero ===== */
++  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
++  .hero .ph { animation: fade .7s ease both, kb 14s ease-out forwards; }
++  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 70%), linear-gradient(to top, rgba(0,0,0,.5), transparent 45%); }
++  .hinfo { position: relative; z-index: 1; display: grid; justify-items: start; gap: .5rem; max-width: 36rem; padding: 2rem; }
++  .hinfo h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 3.2rem); line-height: 1.1; letter-spacing: -.03em; } .hinfo p { margin: 0; opacity: .85; }
++  .badge { padding: .2rem .55rem; color: #fff; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.8); border-radius: 6px; }
++  .badge.live { background: #e53935; } .badge.soon { color: var(--accent-ink); background: var(--accent2); }
++  .watch { display: inline-flex; align-items: center; gap: .6rem; margin-top: .4rem; padding: .7rem 1.4rem; font: inherit; font-weight: 600; color: #111; background: #fff; border: 0; border-radius: 999px; cursor: pointer; }
++  .hdots { position: absolute; z-index: 1; left: 50%; bottom: .9rem; display: flex; gap: .4rem; transform: translateX(-50%); }
++  .hd { width: 8px; height: 8px; padding: 0; background: rgba(255,255,255,.45); border: 0; border-radius: 50%; cursor: pointer; } .hd[aria-current="true"] { background: #fff; }
++  .hcredit { position: absolute; z-index: 1; right: 1rem; top: .7rem; font-size: .64rem; opacity: .85; text-shadow: 0 1px 2px #000; }
  
 -  body { background:color-mix(in srgb,var(--bg) 88%,#090a0d); }
 -  body::before { background:radial-gradient(38rem 28rem at 52% 12%,rgba(132,111,85,.2),transparent 72%),radial-gradient(34rem 28rem at 8% 85%,rgba(154,103,63,.1),transparent 72%); }
@@ -529,19 +542,6 @@ index 14452a8..c65498b 100644
 -  @media (max-width:1180px) { .workspace { grid-template-columns:50px minmax(0,1fr) 260px; gap:.75rem; } .workspace-tools .stats { display:none; } }
 -  @media (max-width:900px) { .workspace { grid-template-columns:48px minmax(0,1fr); } .hub-rail { position:static; grid-column:2; grid-template-columns:repeat(2,minmax(0,1fr)); } .hub-rail .rail-feature { grid-column:1/-1; } }
 -  @media (max-width:680px) { .workspace { grid-template-columns:1fr; padding-top:.6rem; } .tool-rail { position:static; grid-row:1; display:flex; justify-content:center; width:max-content; max-width:100%; margin:0 auto; } .hub-main { grid-row:2; } .hub-rail { grid-column:1; grid-row:3; grid-template-columns:1fr; } .hub-rail .rail-feature { grid-column:auto; } .workspace-head { align-items:flex-start; flex-direction:column; } .workspace-tools { width:100%; } .workspace-tools .stats { display:flex; } .workspace-tools .search { width:100%; max-width:none; } .spatial-stage { padding:.45rem; border-radius:18px; } .spatial-stage .spot { border-radius:13px; } .stage-empty { min-height:220px; } .navmeta { display:none; } }
-+  /* ===== Featured hero ===== */
-+  .hero { position: relative; display: flex; align-items: flex-end; min-height: clamp(300px, 40vw, 440px); overflow: hidden; isolation: isolate; color: #fff; border-radius: 24px; }
-+  .hero .ph { animation: fade .7s ease both, kb 14s ease-out forwards; }
-+  .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 70%), linear-gradient(to top, rgba(0,0,0,.5), transparent 45%); }
-+  .hinfo { position: relative; z-index: 1; display: grid; justify-items: start; gap: .5rem; max-width: 36rem; padding: 2rem; }
-+  .hinfo h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 3.2rem); line-height: 1.1; letter-spacing: -.03em; } .hinfo p { margin: 0; opacity: .85; }
-+  .badge { padding: .2rem .55rem; color: #fff; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.8); border-radius: 6px; }
-+  .badge.live { background: #e53935; } .badge.soon { color: var(--accent-ink); background: var(--accent2); }
-+  .watch { display: inline-flex; align-items: center; gap: .6rem; margin-top: .4rem; padding: .7rem 1.4rem; font: inherit; font-weight: 600; color: #111; background: #fff; border: 0; border-radius: 999px; cursor: pointer; }
-+  .hdots { position: absolute; z-index: 1; left: 50%; bottom: .9rem; display: flex; gap: .4rem; transform: translateX(-50%); }
-+  .hd { width: 8px; height: 8px; padding: 0; background: rgba(255,255,255,.45); border: 0; border-radius: 50%; cursor: pointer; } .hd[aria-current="true"] { background: #fff; }
-+  .hcredit { position: absolute; z-index: 1; right: 1rem; top: .7rem; font-size: .64rem; opacity: .85; text-shadow: 0 1px 2px #000; }
-+
 +  /* ===== Sport chips ===== */
 +  .sports { display: flex; align-items: center; gap: .6rem; overflow-x: auto; scrollbar-width: none; }
 +  .sp { display: inline-flex; flex: none; align-items: center; gap: .55rem; padding: .45rem 1.1rem .45rem .5rem; font: inherit; font-weight: 500; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
@@ -734,9 +734,9 @@ index 14452a8..c65498b 100644
  
 -<footer><div class="wrap"><span id="foot"></span><span><a href="/tv.html">TV-friendly mode</a> · Stadium photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
 +<nav class="bnav" id="bnav" aria-label="Sections"></nav>
- 
-+<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
 +
++<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
+ 
 +<script src="/shared.js"></script>
  <script>
    const $ = (id) => document.getElementById(id);
@@ -828,7 +828,7 @@ index 14452a8..c65498b 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,133 +344,343 @@
+@@ -475,133 +344,348 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -875,7 +875,7 @@ index 14452a8..c65498b 100644
 +    el('a', { className: 'bn', href: '/scores.html', innerHTML: svg('scores') + 'Scores' }));
 +
 +  // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured tile.
-+  const covers = {}, asked = new Set(); let coverBusy = false;
++  const covers = {}, asked = new Map(); let coverBusy = false;
 +  const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
 +  // Photos are real <img> tags: the browser loads them only when they are near the screen, decodes them off the main thread, and the next address is tried if one fails.
 +  const CARD_W = (window.devicePixelRatio || 1) >= 1.75 ? 960 : 500;
@@ -888,21 +888,20 @@ index 14452a8..c65498b 100644
 +    const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
 +    // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
 +    const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
-+    const old = n.querySelector('img:not(.fill)');
++    const old = n.querySelector('img');
 +    if (old && old._urls === urls.join('|')) return; // already showing the best choice
 +    n.querySelectorAll('img').forEach((x) => x.remove());
-+    n.classList.remove('has', 'logo', 'player');
++    n.classList.remove('has', 'player');
 +    if (!urls.length) return;
 +    const im = el('img', { alt: '', decoding: 'async', loading: hero ? 'eager' : 'lazy', referrerPolicy: 'no-referrer' }); im._urls = urls.join('|');
 +    let i = 0;
 +    const next = () => { if (i < urls.length) im.src = urls[i++]; else im.remove(); };
 +    im.onerror = next;
 +    im.onload = () => {
-+      if (im.naturalWidth < 100) return next();
 +      const mine = !!c && urls[i - 1] !== l.poster;
-+      const logo = !mine && (im.naturalWidth < 500 || im.naturalWidth < im.naturalHeight * 1.15);
-+      if (logo) n.insertBefore(el('img', { className: 'fill', alt: '', src: im.src, decoding: 'async', referrerPolicy: 'no-referrer' }), im); // a blurred copy fills the space around a small or tall poster
-+      n.classList.add('has'); n.classList.toggle('logo', logo); n.classList.toggle('player', mine && c.kind === 'player');
++      // DAMITV's own poster is only used when it is a proper landscape picture: small, tall or logo-like posters would look unfinished next to the others.
++      if (im.naturalWidth < 100 || (!mine && (im.naturalWidth < 600 || im.naturalWidth < im.naturalHeight * 1.3))) return next();
++      n.classList.add('has'); n.classList.toggle('player', mine && c.kind === 'player');
 +      n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
 +      if (n._done) n._done(mine ? c.credit : null);
      };
@@ -919,12 +918,18 @@ index 14452a8..c65498b 100644
 -    $('rail-feature-league').textContent = l ? (l.league || sectionOf(l)) : 'Browse the stream library or check fixtures';
 -    $('rail-feature-category').textContent = l ? sectionOf(l) : '—';
 -    $('rail-feature-viewers').textContent = l && Number(l.viewers) > 0 ? Number(l.viewers).toLocaleString() : '—';
++  async function preloadCovers() {
++    try {
++      const r = await fetch('/api/covers'); if (!r.ok) return;
++      Object.entries(await r.json()).forEach(([id, c]) => { if (c && c.image && /^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(c.image)) { covers[id] = c; asked.set(id, Date.now()); } });
++    } catch (e) {}
++  }
 +  async function loadCovers() {
 +    if (coverBusy) return; coverBusy = true;
-+    const queue = links.map((l) => ({ l, st: stateOf(l) })).sort(byState).map((x) => x.l).filter((l) => !asked.has(l.id));
++    const queue = links.map((l) => ({ l, st: stateOf(l) })).sort(byState).map((x) => x.l).filter((l) => !asked.has(l.id) || (!covers[l.id] && Date.now() - asked.get(l.id) > 120000)); // a stream that had no photo yet is asked about again after two minutes
 +    const worker = async () => {
 +      while (queue.length) {
-+        const l = queue.shift(); asked.add(l.id);
++        const l = queue.shift(); asked.set(l.id, Date.now());
 +        try {
 +          const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id) + '?sport=' + sportKey(l))).json();
 +          if (!d.image || !/^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) continue;
@@ -975,7 +980,7 @@ index 14452a8..c65498b 100644
 +      el('div', { className: 'hinfo' }, st.kind === 'live' ? el('span', { className: 'badge live', textContent: 'LIVE' }) : el('span', { className: 'badge soon', textContent: whenText(st.start) }),
 +        el('h2', { textContent: l.title }), el('p', { id: 'hmeta', textContent: heroMeta(l, st) }), watch),
 +      el('div', { className: 'hdots' }, ...heroItems.map((_, i) => { const d = el('button', { className: 'hd', type: 'button' }); d.setAttribute('aria-label', 'Featured ' + (i + 1)); d.setAttribute('aria-current', String(i === heroIdx)); d.onclick = () => { heroIdx = i; renderHero(); }; return d; })));
-   }
++  }
 +  let touchX = null; // swipe the hero to change the featured match
 +  $('hero').addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
 +  $('hero').addEventListener('touchend', (e) => {
@@ -983,17 +988,7 @@ index 14452a8..c65498b 100644
 +    const dx = e.changedTouches[0].clientX - touchX; touchX = null;
 +    if (Math.abs(dx) > 40) { heroIdx = (heroIdx + (dx < 0 ? 1 : heroItems.length - 1)) % heroItems.length; renderHero(); }
 +  });
- 
--  function renderChips() {
--    const counts = new Map();
--    links.forEach((l) => { const s = sectionOf(l); counts.set(s, (counts.get(s) || 0) + 1); });
--    chips.hidden = counts.size < 2;
--    chips.replaceChildren(...[['All', links.length], ...counts].map(([c, n]) => {
--      const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
--      b.setAttribute('aria-pressed', String(c === category));
--      b.onclick = () => { category = c; renderChips(); renderGrid(); };
--      return b;
--    }));
++
 +  // ----- Match cards and side-scrolling rows -----
 +  const crestOf = (t) => { const w = t.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase(); };
 +  function crests(l) {
@@ -1018,7 +1013,7 @@ index 14452a8..c65498b 100644
 +        if (straight || flipped) { scoreOf.set(l.id, { text: (straight ? s.hs : s.as) + ' \u2013 ' + (straight ? s.as : s.hs), live: s.st === 'live', min: s.min }); break; }
 +      }
 +    });
-   }
++  }
 +  const scoreEl = (sc) => el('span', { className: 'score' + (sc.live ? ' live' : '') }, el('b', { textContent: sc.text }), el('i', { textContent: sc.live ? sc.min : 'FT' }));
 +  function patchScores() { // update the badges that are already on the page; nothing is rebuilt
 +    matchScores();
@@ -1061,7 +1056,7 @@ index 14452a8..c65498b 100644
 +    const h = el('button', { className: 'rtitle' + (o.live ? ' live' : '') + (o.go ? ' go' : ''), type: 'button' }, title, el('span', { className: 'n', textContent: items.length }));
 +    if (o.go) h.onclick = o.go; else h.style.cursor = 'default';
 +    return el('section', { className: 'strip' }, el('h2', { className: 'rh' }, h), rail(items.map((x, i) => matchCard(x, i))));
-+  }
+   }
 +  const empty = (t) => el('p', { className: 'empty', textContent: t });
 +  const more = (v, text) => { const b = el('button', { className: 'more', type: 'button', textContent: text + ' →' }); b.onclick = () => setView(v); return b; };
 +  const bySport = (items) => { const m = new Map(); items.forEach((x) => { const k = sportKey(x.l); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return m; };
@@ -1094,25 +1089,16 @@ index 14452a8..c65498b 100644
 +  const updateBell = () => $('bell').classList.toggle('on', pushOn() && favs.length > 0);
 +  $('bell').onclick = () => openFavs(false);
  
--  function cardFor(x, i) {
--    const { l, st } = x;
--    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
--      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
--    const tag = tagFor(st);
--    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
--    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
--    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
--      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
--    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
--    card.dataset.id = l.id;
--    paintSport(card, l);
--    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
--    if (l.poster) paint(card, l.poster);
--    card.style.setProperty('--i', Math.min(i, 12));
--    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
--    if (l.id === activeId) card.setAttribute('aria-current', 'true');
--    card.onclick = () => play(l);
--    return card;
+-  function renderChips() {
+-    const counts = new Map();
+-    links.forEach((l) => { const s = sectionOf(l); counts.set(s, (counts.get(s) || 0) + 1); });
+-    chips.hidden = counts.size < 2;
+-    chips.replaceChildren(...[['All', links.length], ...counts].map(([c, n]) => {
+-      const b = el('button', { className: 'chip', type: 'button' }, c, el('em', { textContent: n }));
+-      b.setAttribute('aria-pressed', String(c === category));
+-      b.onclick = () => { category = c; renderChips(); renderGrid(); };
+-      return b;
+-    }));
 +  const keyBytes = (s) => { const raw = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
 +  async function subscribePush() {
 +    const reg = await navigator.serviceWorker.ready;
@@ -1144,12 +1130,25 @@ index 14452a8..c65498b 100644
 +    mem.set(PUSH_KEY, '0');
    }
  
--  function renderGrid() {
--    if (!links.length) {
--      $('count').textContent = '';
--      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
--        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
--      return;
+-  function cardFor(x, i) {
+-    const { l, st } = x;
+-    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
+-      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
+-    const tag = tagFor(st);
+-    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
+-    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
+-    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
+-      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
+-    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
+-    card.dataset.id = l.id;
+-    paintSport(card, l);
+-    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
+-    if (l.poster) paint(card, l.poster);
+-    card.style.setProperty('--i', Math.min(i, 12));
+-    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
+-    if (l.id === activeId) card.setAttribute('aria-current', 'true');
+-    card.onclick = () => play(l);
+-    return card;
 +  // Everything a visitor can pick, taken from the streams on the site right now: both sides of each match, or the competition for races, fights and tournaments.
 +  function favPool(chosen) {
 +    const m = new Map();
@@ -1184,7 +1183,7 @@ index 14452a8..c65498b 100644
 +      body.replaceChildren(...(chosen.length && !q ? [el('section', {}, el('h3', { textContent: 'Your favourites' }), el('div', { className: 'fchips' }, ...chosen.map((c) => chip(c))))] : []), ...secs,
 +        ...(term.trim().length >= 3 && Fav.norm(term).length >= 2 && !chosen.some((c) => c.k === Fav.norm(term)) ? [el('div', { className: 'fchips' }, add)] : []));
 +      count.textContent = chosen.length ? chosen.length + ' selected' : 'Nothing selected yet';
-     }
++    }
 +    search.oninput = () => { term = search.value; draw(); };
 +    const save = el('button', { className: 'fpri', type: 'button', textContent: first ? 'Save and turn on notifications' : pushOn() ? 'Save' : 'Save and turn on notifications' });
 +    const skip = el('button', { className: 'fsec', type: 'button', textContent: first ? 'Skip for now' : 'Close' }); skip.onclick = () => dlg.close();
@@ -1215,15 +1214,21 @@ index 14452a8..c65498b 100644
 +    const id = new URLSearchParams(location.search).get('watch'), l = id && links.find((x) => x.id === id);
 +    if (id) history.replaceState(null, '', location.pathname);
 +    if (l) play(l);
-+  }
-+
+   }
+ 
 +  // The page refreshes itself every minute. Rows are only rebuilt when something changed (so a row you scrolled keeps its place); otherwise just the viewer counts are updated.
 +  let lastSig = '';
 +  const signature = () => [view, sport, query.trim(), links.map((l) => l.id + ':' + stateOf(l).kind).join(',')].join('|');
 +  function patchLive() {
 +    links.forEach((l) => { const st = stateOf(l); if (st.kind === 'live') document.querySelectorAll('.mc[data-id="' + CSS.escape(l.id) + '"] small').forEach((e) => { e.textContent = subText(l, st); }); });
 +  }
-+  function renderGrid() {
+   function renderGrid() {
+-    if (!links.length) {
+-      $('count').textContent = '';
+-      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
+-        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
+-      return;
+-    }
 +    lastSig = signature(); matchScores();
      const q = query.trim().toLowerCase();
 -    const shown = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) }))
@@ -1247,7 +1252,7 @@ index 14452a8..c65498b 100644
 +    const items = all.filter((x) => (sport === 'All' || sportKey(x.l) === sport) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
 +    const live = items.filter((x) => x.st.kind === 'live').sort((a, b) => (b.l.viewers || 0) - (a.l.viewers || 0));
 +    const up = items.filter((x) => x.st.kind === 'up').sort((a, b) => a.st.start - b.st.start);
-+    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].slice(0, 5); // matches of your teams come first
++    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].sort((a, b) => (covers[a.l.id] ? 0 : 1) - (covers[b.l.id] ? 0 : 1)).slice(0, 5); // matches of your teams come first
 +    renderHero();
 +
 +    let out;
@@ -1285,7 +1290,7 @@ index 14452a8..c65498b 100644
    }
  
    // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
-@@ -633,24 +712,21 @@
+@@ -633,24 +717,21 @@
    }
    function play(l) {
      activeId = l.id; current = l; usingBackup = false;
@@ -1313,7 +1318,7 @@ index 14452a8..c65498b 100644
  
    function signalReady() { if (!window.__appReady) { window.__appReady = true; document.dispatchEvent(new Event('app:ready')); } }
    function showFeedStatus() {
-@@ -670,7 +746,7 @@
+@@ -670,7 +751,7 @@
      links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
    }
    let manualLinks = [], damitvLinks = [];
@@ -1322,7 +1327,7 @@ index 14452a8..c65498b 100644
  
    (async () => {
      try {
-@@ -678,7 +754,6 @@
+@@ -678,7 +759,6 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
@@ -1330,22 +1335,23 @@ index 14452a8..c65498b 100644
        signalReady();
        grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Could not load yet' }),
          el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
-@@ -689,20 +764,20 @@
+@@ -689,20 +769,20 @@
      showFeedStatus();
      $('site-name').textContent = siteName;
      $('logoL').textContent = initial(siteName);
 -    $('headline').textContent = siteName;
      $('foot').textContent = '\u00a9 ' + new Date().getFullYear() + ' ' + siteName;
      document.title = siteName;
-     await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
+-    await Promise.race([fetchSchedule(), new Promise((r) => setTimeout(r, 2500))]);
 -    renderHero(); renderChips(); renderGrid(); loadCovers(); signalReady();
++    await Promise.race([Promise.all([fetchSchedule(), preloadCovers()]), new Promise((r) => setTimeout(r, 2500))]);
 +    renderGrid(); loadCovers(); loadScores(); signalReady(); syncPush(); updateBell(); openFromLink(); setTimeout(askFirst, 1200);
      grid.classList.add('noanim');
 +    setInterval(() => { if (heroItems.length > 1 && !document.hidden && !$('hero').hidden) { heroIdx++; renderHero(); } }, 8000);
 +    setInterval(() => { if (!document.hidden) loadScores(); }, 45000);
      // keep times and LIVE tags fresh without reloading the page
 -    const refresh = () => { renderHero(); renderChips(); renderGrid(); };
-+    const refresh = () => { if (signature() === lastSig) patchLive(); else renderGrid(); loadCovers(); };
++    const refresh = () => { if (signature() === lastSig) patchLive(); else renderGrid(); preloadCovers().then(() => document.querySelectorAll('.ph:not(.has)').forEach((n) => { if (covers[n.dataset.id]) paint(n); })); loadCovers(); };
      setInterval(() => {
        if (document.hidden) return;
        loadLiveStreams().then((items) => {
@@ -1811,7 +1817,7 @@ index 0000000..2e96c5b
 +  }));
 +});
 diff --git a/server.js b/server.js
-index 56debe2..a6557ef 100644
+index 56debe2..b593e6b 100644
 --- a/server.js
 +++ b/server.js
 @@ -141,9 +141,9 @@ const app = express();
@@ -2085,10 +2091,14 @@ index 56debe2..a6557ef 100644
  const AF_KEY = process.env.API_FOOTBALL_KEY;
  const AF_BASE = process.env.API_FOOTBALL_URL || 'https://v3.football.api-sports.io';
  const DAILY_LIMIT = Number(process.env.API_DAILY_LIMIT) || 90; // the free plan allows 100 requests a day
-@@ -568,22 +684,95 @@ function paRating(p) { // the match rating sits in the player's "top_stats" grou
+@@ -568,22 +684,99 @@ function paRating(p) { // the match rating sits in the player's "top_stats" grou
    return null;
  }
  
++const SPORT_MORE = { hockey: ['ice hockey match'], basketball: ['basketball match'], nfl: ['American football game'], baseball: ['baseball game'], tennis: ['tennis tournament'], cricket: ['cricket match'], rugby: ['rugby match'],
++  combat: ['martial arts competition'], motor: ['motorsport race'], golf: ['golf course'], cycling: ['cycling race'], volleyball: ['volleyball'], athletics: ['athletics stadium'] };
++const sportPhotoQueries = (sport, title, category) => [...new Set([sportPhotoQuery(sport, title, category), ...(SPORT_MORE[sport] || []), 'sports arena crowd'].filter(Boolean))];
++
 +// ---------- Backup live scores: ESPN's public scoreboards (no key). Used when FotMob and PitchAPI cannot answer. ----------
 +const ESPN = 'https://site.api.espn.com/apis/site/v2/sports/';
 +const ESPN_SOCCER = ['eng.1', 'eng.2', 'eng.3', 'eng.4', 'eng.fa', 'eng.league_cup', 'sco.1', 'esp.1', 'esp.copa_del_rey', 'ita.1', 'ita.coppa_italia', 'ger.1', 'ger.2', 'ger.dfb_pokal', 'fra.1', 'fra.coupe_de_france',
@@ -2191,7 +2201,7 @@ index 56debe2..a6557ef 100644
  }));
  
  // FotMob-style match tabs from PitchAPI: events (timeline), stats, shots. Loaded only when a visitor opens that tab.
-@@ -725,7 +914,9 @@ app.get('/api/match/:id', wrap(async (req, res) => {
+@@ -725,7 +918,9 @@ app.get('/api/match/:id', wrap(async (req, res) => {
  const FD_KEY = process.env.FOOTBALL_DATA_KEY;
  const FD_BASE = process.env.FOOTBALL_DATA_URL || 'https://api.football-data.org/v4';
  const FD_CODES = { 39: 'PL', 140: 'PD', 135: 'SA', 78: 'BL1', 61: 'FL1', 88: 'DED', 94: 'PPL', 40: 'ELC', 2: 'CL', 71: 'BSA', 1: 'WC', 4: 'EC' };
@@ -2202,7 +2212,7 @@ index 56debe2..a6557ef 100644
  
  async function fdFetch(path, ttl) {
    const key = 'fd:' + path;
-@@ -748,7 +939,7 @@ async function fdFetch(path, ttl) {
+@@ -748,7 +943,7 @@ async function fdFetch(path, ttl) {
    }
  }
  async function fdStandings(league) {
@@ -2211,7 +2221,7 @@ index 56debe2..a6557ef 100644
    if (!FD_KEY || !code) return null;
    const data = await fdFetch(`/competitions/${code}/standings`, 6 * 36e5);
    const groups = (data.standings || []).filter((x) => x.type === 'TOTAL').map((x) => ({
-@@ -772,6 +963,27 @@ async function afStandings(league, season) {
+@@ -772,6 +967,27 @@ async function afStandings(league, season) {
    }));
    return { competition: lg ? lg.name : '', groups };
  }
@@ -2239,7 +2249,7 @@ index 56debe2..a6557ef 100644
  function fotmobStandings(data) {
    const candidates = [
      data && data.table && data.table.all,
-@@ -796,19 +1008,21 @@ function fotmobStandings(data) {
+@@ -796,19 +1012,21 @@ function fotmobStandings(data) {
  app.get('/api/standings/:league/:season', wrap(async (req, res) => {
    const season = parseInt(req.params.season, 10), yr = new Date().getFullYear();
    const fmLeague = FOTMOB_TABLES.has(req.params.league);
@@ -2266,7 +2276,7 @@ index 56debe2..a6557ef 100644
    }
    if (out) return res.json(out);
    res.status(502).json({ error: 'unavailable' });
-@@ -908,36 +1122,45 @@ function commonsThumb(file, width) {
+@@ -908,36 +1126,45 @@ function commonsThumb(file, width) {
    return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0, 2)}/${enc}/${width}px-${enc}`;
  }
  
@@ -2333,7 +2343,7 @@ index 56debe2..a6557ef 100644
    const found = await wikiGet(WD_API, { action: 'wbsearchentities', search: name, language: 'en', type: 'item', limit: '8' });
    const hits = found.search || [];
    note(`Wikidata search for "${name}": ${hits.length} result(s)`);
-@@ -953,8 +1176,11 @@ async function wikiPick(name, props, note, rejectWomen) {
+@@ -953,8 +1180,11 @@ async function wikiPick(name, props, note, rejectWomen) {
      const prop = props.find((p) => e.claims && e.claims[p]);
      if (!prop) { note(`  - ${label} (${desc}): no venue information, skipped`); return; }
      if (rejectWomen && !askedWomen && /women|ladies|\bw\.?f\.?c\b|\(w\)/i.test(label + ' ' + desc)) { note(`  - ${label}: women's team, skipped`); return; }
@@ -2346,7 +2356,7 @@ index 56debe2..a6557ef 100644
      note(`  - ${label} (${desc}): has a venue, match score ${sc}`);
      if (sc > score) { score = sc; best = { id, label, prop, claims: e.claims }; }
    });
-@@ -964,7 +1190,7 @@ async function wikiPick(name, props, note, rejectWomen) {
+@@ -964,7 +1194,7 @@ async function wikiPick(name, props, note, rejectWomen) {
  
  async function wikiCover(name, trace) {
    const note = (m) => { if (trace) trace.push(m); };
@@ -2355,10 +2365,17 @@ index 56debe2..a6557ef 100644
    if (!team) return null;
    const venueRef = claimText(team.claims, 'P115');
    if (!venueRef || !venueRef.id) { note('The home venue could not be read.'); return null; }
-@@ -1002,20 +1228,86 @@ function coverTarget(title, category) {
+@@ -1002,25 +1232,128 @@ function coverTarget(title, category) {
    return name ? { kind: 'team', names: [name], key: name.toLowerCase() } : null;
  }
  
+-app.get('/api/cover/:id', wrap(async (req, res) => {
+-  const none = () => res.json({ image: null });
+-  const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
+-  const target = link ? coverTarget(link.title, link.category) : null;
+-  if (!target) return none();
+-  const key = target.key;
+-  let hit = await store.getCover(key);
 +// A free-licensed, sharp, landscape Commons photo from a search result (JPEG or WebP only, so logos, maps and transparent PNGs never get in).
 +function commonsCandidate(p, minWidth, minRatio = 1.2, maxRatio = 4) {
 +  const info = p.imageinfo && p.imageinfo[0];
@@ -2380,7 +2397,7 @@ index 56debe2..a6557ef 100644
 +// Fallback when a team's stadium has no free photo: a free-licensed Commons photo of one of its players.
 +async function playerPhoto(name) {
 +  for (const p of await commonsSearch(`${name} player`, 10)) {
-+    const c = commonsCandidate(p, 1200);
++    const c = commonsCandidate(p, 1400, 1.3, 2.6);
 +    if (c) return { ...c, kind: 'player', venue: '', team: name.slice(0, 80) };
 +  }
 +  return null;
@@ -2405,50 +2422,94 @@ index 56debe2..a6557ef 100644
 +async function sportPhoto(query, seed) {
 +  const key = 'sp:' + query;
 +  let saved = await store.getCover(key).catch(() => null);
-+  if (!saved || !Array.isArray(saved.list) || Date.now() - (saved.at || 0) > 7 * 864e5) {
++  if (!saved || !Array.isArray(saved.list) || Date.now() - (saved.at || 0) > (saved.list && saved.list.length ? 7 * 864e5 : 36e5)) { // an empty answer is only trusted for an hour
 +    let pages = await commonsSearch(`${query} filemime:jpeg filew:>1600 fileh:>900`, 30);
 +    if (pages.length < 4) pages = await commonsSearch(query, 30);
-+    saved = { list: pages.map((p) => commonsCandidate(p, 1600)).filter(Boolean).slice(0, 12), at: Date.now() };
++    saved = { list: pages.map((p) => commonsCandidate(p, 1600, 1.3, 2.6)).filter(Boolean).slice(0, 16), at: Date.now() };
 +    await store.setCover(key, saved);
 +  }
 +  return saved.list.length ? { ...saved.list[seed % saved.list.length], kind: 'sport', venue: '', team: '' } : null;
 +}
 +
- app.get('/api/cover/:id', wrap(async (req, res) => {
-   const none = () => res.json({ image: null });
--  const link = (await store.list()).find((l) => l.id === req.params.id); // only titles you added can trigger a lookup
--  const target = link ? coverTarget(link.title, link.category) : null;
--  if (!target) return none();
-+  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
-+  if (!link) return none();
-+  const target = coverTarget(link.title, link.category);
-+  const custom = await store.getCover('ov:' + (target ? target.key : 't:' + Shared.norm(link.title))).catch(() => null); // a photo you chose yourself in the admin page
-+  if (custom && custom.image && /^https:\/\//.test(custom.image)) return res.json({ ...custom, kind: 'custom' });
-+  const sport = SPORT_KEYS.has(String(req.query.sport)) ? String(req.query.sport) : 'other', seed = hashOf(link.title);
++// Works out the photo for one stream, and every stream ends up with a real one: your own photo (admin page), else a football stadium or player, else a photo of the sport itself.
++async function resolveCover(link, sportHint) {
++  const target = coverTarget(link.title, link.category), seed = hashOf(link.title);
++  const custom = await store.getCover('ov:' + (target ? target.key : 't:' + Shared.norm(link.title))).catch(() => null);
++  if (custom && custom.image && /^https:\/\//.test(custom.image)) return { ...custom, kind: 'custom' };
++  const sport = SPORT_KEYS.has(sportHint) ? sportHint : (Shared.sportOf(link) || 'other');
 +  if (sport !== 'soccer') { // never a football stadium for another sport
-+    const q = sportPhotoQuery(sport, link.title, link.category);
-+    if (!q) return none();
-+    try { const g = await sportPhoto(q, seed); res.set('Cache-Control', 'public, max-age=86400'); return res.json(g || { image: null }); } catch (e) { console.error(e.message); return none(); }
++    for (const q of sportPhotoQueries(sport, link.title, link.category)) { const g = await sportPhoto(q, seed); if (g) return g; }
++    return null;
 +  }
 +  const query = 'football match stadium';
-+  if (!target) { try { return res.json((await sportPhoto(query, seed)) || { image: null }); } catch (e) { console.error(e.message); return none(); } }
-   const key = target.key;
-   let hit = await store.getCover(key);
++  if (!target) return sportPhoto(query, seed);
++  let hit = await store.getCover(target.key);
    if (hit && hit.image && !safeImage(hit.image)) hit = null; // drops photos saved from a source that is no longer used
 -  if (hit && !hit.image && (hit.v !== 3 || Date.now() - (hit.at || 0) > 3 * 864e5)) hit = null; // retry misses saved by older versions, and every few days
-+  if (hit && hit.v !== 7) hit = null; // photos saved by older versions were low resolution, so each team is looked up again once
-+  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null; // retry misses saved by older versions, and every few days
++  if (hit && hit.v !== 8) hit = null; // photos saved by older versions are looked up again once
++  if (hit && !hit.image && Date.now() - (hit.at || 0) > 3 * 864e5) hit = null;
    if (!hit) {
-     let found;
+-    let found;
 -    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
-+    try { found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]); if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]); if (!found) found = await sportPhoto(query, seed); } catch (e) { console.error(e.message); return none(); } // a lookup problem is not remembered as "no photo"
-     hit = found || { image: null };
+-    hit = found || { image: null };
 -    hit.at = Date.now(); hit.v = 3;
-+    hit.at = Date.now(); hit.v = 7;
-     await store.setCover(key, hit); // remembered, so each team is looked up only once
+-    await store.setCover(key, hit); // remembered, so each team is looked up only once
++    let found = target.kind === 'event' ? await wikiEventCover(target.names) : await wikiCover(target.names[0]);
++    if (!found && target.kind === 'team') found = await playerPhoto(target.names[0]);
++    if (!found) found = await sportPhoto(query, seed);
++    hit = found || { image: null }; hit.at = Date.now(); hit.v = 8;
++    await store.setCover(target.key, hit); // remembered, so each team is looked up only once (a lookup problem throws first and is not remembered)
    }
-   res.set('Cache-Control', 'public, max-age=86400');
-@@ -1035,6 +1327,30 @@ app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
+-  res.set('Cache-Control', 'public, max-age=86400');
+-  res.json(hit.image ? hit : { image: null });
++  return hit.image ? hit : null;
++}
++
++const coverMem = new Map(); // stream id -> { data, next }: the photo that is ready for it, so visitors never wait for Wikimedia
++const coverOf = (m) => m && m.data && m.data.image ? { image: m.data.image, kind: m.data.kind, credit: m.data.credit } : null;
++app.get('/api/cover/:id', wrap(async (req, res) => {
++  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
++  if (!link) return res.json({ image: null });
++  const ready = coverMem.get(link.id);
++  if (coverOf(ready) && Date.now() < ready.next) return res.set('Cache-Control', 'public, max-age=3600').json(ready.data);
++  try {
++    const data = await resolveCover(link, String(req.query.sport || ''));
++    coverMem.set(link.id, { data, next: Date.now() + (data ? 6 * 36e5 : 10 * 60_000) });
++    if (data && data.image) res.set('Cache-Control', 'public, max-age=3600');
++    res.json(data && data.image ? data : { image: null });
++  } catch (e) { console.error(e.message); res.json({ image: null }); }
++}));
++// Every photo that is ready, in one answer: the page uses it before it first draws, so cards do not fill in one by one.
++app.get('/api/covers', wrap(async (_req, res) => {
++  const out = {};
++  for (const [id, m] of coverMem) { const c = coverOf(m); if (c) out[id] = c; }
++  res.set('Cache-Control', 'public, max-age=20').json(out);
+ }));
++// Looks up the photos for new streams in the background (live ones first), a few at a time, so they are ready before anyone asks.
++let warming = false;
++async function warmCovers() {
++  if (warming) return;
++  warming = true;
++  try {
++    const all = [...(await store.list().catch(() => [])), ...(await loadDamiStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
++    for (const id of coverMem.keys()) if (!ids.has(id)) coverMem.delete(id);
++    const rank = (l) => (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12);
++    const todo = all.filter((l) => { const m = coverMem.get(l.id); return !m || Date.now() >= m.next; }).sort((x, y) => rank(x) - rank(y)).slice(0, 14);
++    let i = 0;
++    await Promise.all([0, 1, 2].map(async () => {
++      while (i < todo.length) {
++        const l = todo[i++];
++        try { const data = await resolveCover(l); coverMem.set(l.id, { data, next: Date.now() + (data ? 6 * 36e5 : 10 * 60_000) }); }
++        catch (e) { coverMem.set(l.id, { data: null, next: Date.now() + 60_000 }); } // try again in a minute
++      }
++    }));
++  } catch (e) { console.error('Photo warm-up:', e.message); } finally { warming = false; }
++}
++function startCoverWarmer() { setTimeout(warmCovers, 5000); setInterval(warmCovers, 30_000); }
+ 
+ // Admin tool: shows, step by step, why a title does or does not get a stadium photo.
+ app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
+@@ -1035,6 +1368,30 @@ app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
    res.json({ trace });
  }));
  
@@ -2479,7 +2540,7 @@ index 56debe2..a6557ef 100644
  // Everyone who took a photo that appears on the site (shown on /credits.html).
  app.get('/api/credits', wrap(async (_req, res) => {
    const list = (await store.listCovers()).filter((c) => c.image && c.credit && safeImage(c.image))
-@@ -1081,20 +1397,21 @@ function bestFixture(pair, fixtures) {
+@@ -1081,20 +1438,21 @@ function bestFixture(pair, fixtures) {
    });
    return best;
  }
@@ -2505,7 +2566,7 @@ index 56debe2..a6557ef 100644
  }));
  
  // ---------- Welcome message (shown to visitors in Settings > Notices, and once as a popup whenever you change it) ----------
-@@ -1116,7 +1433,7 @@ app.post('/api/admin/notice', requireAdmin, wrap(async (req, res) => {
+@@ -1116,7 +1474,7 @@ app.post('/api/admin/notice', requireAdmin, wrap(async (req, res) => {
  
  // <app-assets> (generated: the shared styles and script used by every public page)
  const APP_CSS = "/* Shared by every public page. app.js sets data-theme / data-accent / data-size / data-density / data-motion and the \"xmas\" class on <html>. */\n\n/* ---------- Themes ---------- */\nhtml[data-theme=\"dark\"] { --bg:#090a12; --surface:#141728; --surface2:#1b1f35; --line:rgba(255,255,255,.1); --text:#f2f3f8; --muted:#a0a5bd; --live:#ff4d4d; color-scheme:dark;\n  --accent:#ff6b3d; --accent2:#ffc24d; --accent-ink:#1a0d06; --glow:rgba(255,107,61,.35); --glow2:rgba(99,102,241,.28); }\nhtml[data-theme=\"light\"] { --bg:#faf7f2; --surface:#ffffff; --surface2:#f3eee6; --line:rgba(28,23,18,.12); --text:#1c1712; --muted:#685f53; --live:#d11f1f; color-scheme:light;\n  --accent:#c93a08; --accent2:#e08a00; --accent-ink:#ffffff; --glow:rgba(228,71,15,.22); --glow2:rgba(99,102,241,.16); }\n\n/* ---------- Accent colours ---------- */\nhtml[data-theme=\"dark\"][data-accent=\"blue\"]   { --accent:#6b9bff; --accent2:#7fd7ff; --accent-ink:#08101f; --glow:rgba(107,155,255,.35); }\nhtml[data-theme=\"light\"][data-accent=\"blue\"]  { --accent:#2457e6; --accent2:#0b8fd6; --accent-ink:#fff; --glow:rgba(36,87,230,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"green\"]  { --accent:#3ddc97; --accent2:#b6f3d3; --accent-ink:#04150d; --glow:rgba(61,220,151,.3); }\nhtml[data-theme=\"light\"][data-accent=\"green\"] { --accent:#12805c; --accent2:#2aa876; --accent-ink:#fff; --glow:rgba(18,128,92,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"purple\"] { --accent:#a78bfa; --accent2:#f0abfc; --accent-ink:#120a24; --glow:rgba(167,139,250,.35); }\nhtml[data-theme=\"light\"][data-accent=\"purple\"]{ --accent:#6d3fd8; --accent2:#b04fd6; --accent-ink:#fff; --glow:rgba(109,63,216,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"pink\"]   { --accent:#ff6fae; --accent2:#ffb3d1; --accent-ink:#240713; --glow:rgba(255,111,174,.33); }\nhtml[data-theme=\"light\"][data-accent=\"pink\"]  { --accent:#c4166a; --accent2:#e0509a; --accent-ink:#fff; --glow:rgba(196,22,106,.2); }\n\n/* ---------- Christmas theme (overrides the accent choice while it is on) ---------- */\nhtml.xmas[data-theme=\"dark\"]  { --bg:#06130e; --surface:#0f2219; --surface2:#16302a; --line:rgba(255,255,255,.12); --accent:#ff5a67; --accent2:#f6d36b; --accent-ink:#2a0509; --glow:rgba(255,90,103,.32); --glow2:rgba(32,170,110,.3); }\nhtml.xmas[data-theme=\"light\"] { --bg:#fbf6ee; --surface:#ffffff; --surface2:#f4ece0; --line:rgba(40,28,20,.13); --accent:#c8102e; --accent2:#1f7a4d; --accent-ink:#fff; --glow:rgba(200,16,46,.2); --glow2:rgba(31,122,77,.2); }\nhtml.xmas body::after { opacity:.22; }\nhtml.xmas .top { border-bottom-color:color-mix(in srgb, var(--accent2) 45%, transparent); }\nhtml.xmas .brand::before { content:\"\"; position:absolute; left:-6px; top:-17px; width:29px; height:24px; z-index:3; pointer-events:none; transform:rotate(-14deg);\n  background:url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 28'%3E%3Cpath d='M3 24C5 10 14 3 27 4c-4 3-4 8-3 11 1 3 3 5 3 9z' fill='%23d7263d'/%3E%3Cpath d='M1 22h28a2.5 2.5 0 0 1 0 5H1a2.5 2.5 0 0 1 0-5z' fill='%23fff'/%3E%3Ccircle cx='28' cy='5' r='3.4' fill='%23fff'/%3E%3C/svg%3E\") center / contain no-repeat; }\nhtml.xmas .brand { position:relative; }\nhtml.xmas .top .wrap { padding-top:1.4rem; padding-bottom:.8rem; }\nhtml.xmas .card:hover, html.xmas .hc:hover { box-shadow:0 22px 44px -18px var(--glow), 0 0 0 1px color-mix(in srgb, var(--accent2) 50%, transparent); }\nhtml.xmas footer { border-top-color:color-mix(in srgb, var(--accent2) 40%, transparent); }\nhtml.xmas footer .wrap::before, html.xmas footer > div::before { content:\"Happy holidays\"; color:var(--accent2); font-weight:600; margin-right:.6rem; }\n.xlights { position:fixed; top:0; left:0; right:0; height:20px; z-index:90; display:flex; justify-content:space-between; padding:0 6px; pointer-events:none; overflow:hidden; }\n.xlights::before { content:\"\"; position:absolute; left:0; right:0; top:2px; height:2px; background:rgba(0,0,0,.45); }\n.xlights i { position:relative; margin-top:4px; width:7px; height:11px; border-radius:50% 50% 50% 50% / 35% 35% 65% 65%; background:var(--c); box-shadow:0 0 9px 2px var(--c); animation:twinkle 2.4s ease-in-out infinite; animation-delay:var(--d); }\n.xlights i::before { content:\"\"; position:absolute; left:2px; top:-4px; width:3px; height:4px; background:rgba(0,0,0,.55); border-radius:1px; }\n.xlights i.c0 { --c:#ff4d5e; } .xlights i.c1 { --c:#ffd35c; } .xlights i.c2 { --c:#3ddc97; } .xlights i.c3 { --c:#6bb6ff; }\n@keyframes twinkle { 0%,100% { opacity:1; } 50% { opacity:.35; } }\n#snow { position:fixed; inset:0; width:100%; height:100%; z-index:70; pointer-events:none; }\n\n/* ---------- Text size, density, reduced motion ---------- */\nhtml[data-size=\"small\"] { font-size:93.75%; } html[data-size=\"large\"] { font-size:112.5%; }\nhtml[data-density=\"compact\"] .cards { grid-template-columns:repeat(auto-fill, minmax(215px, 1fr)); gap:.9rem; }\nhtml[data-density=\"compact\"] .card .body { padding:.7rem .85rem .85rem; } html[data-density=\"compact\"] .thumb .ini { font-size:4rem; }\nhtml[data-motion=\"reduce\"] *, html[data-motion=\"reduce\"] *::before, html[data-motion=\"reduce\"] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }\n\n/* ---------- Header buttons ---------- */\n.top .wrap { flex-wrap:wrap; gap:.5rem 1rem; }\n.tright { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }\n.toolbar { display:flex; gap:.45rem; }\n.toolbar.floating { position:fixed; top:.8rem; right:.8rem; z-index:60; }\n.tbtn { position:relative; width:38px; height:38px; display:grid; place-items:center; padding:0; cursor:pointer; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:11px; transition:border-color .15s, box-shadow .15s, transform .15s; }\n.tbtn:hover { border-color:var(--accent); transform:translateY(-1px); } .tbtn svg { width:20px; height:20px; }\n.tbtn[aria-pressed=\"true\"] { border-color:var(--accent2); box-shadow:0 0 0 3px var(--glow); }\n.tbtn .dot { position:absolute; top:5px; right:5px; width:10px; height:10px; border-radius:50%; background:#e53935; border:2px solid var(--surface); }\n.tbtn:focus-visible, .sp-x:focus-visible, #sp button:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }\n\n/* ---------- Splash screen ---------- */\nhtml.splashing { overflow:hidden; }\nhtml.splashing body > :not(#splash):not(script):not(.xlights):not(#snow) { visibility:hidden; }\n#splash { position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:.9rem; text-align:center;\n  background:radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 72%), var(--bg); transition:opacity .55s ease, visibility .55s; }\n#splash.out { opacity:0; visibility:hidden; }\n.sp-logo { width:88px; height:88px; border-radius:26px; overflow:hidden; background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 24px 60px -12px var(--glow); animation:spPop .9s cubic-bezier(.2,.9,.3,1.25) both; }\n.sp-logo img { display:block; width:100%; height:100%; object-fit:contain; }\n.sp-name { font-family:'Sora','Inter',system-ui,sans-serif; font-size:1.7rem; font-weight:800; letter-spacing:-.025em; min-height:2.2rem; animation:spUp .7s .25s ease both; }\n.sp-sub { margin:0; color:var(--muted); font-size:.92rem; animation:spUp .7s .4s ease both; }\n.sp-bar { width:170px; height:3px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:.4rem; }\n.sp-bar i { display:block; height:100%; width:40%; border-radius:3px; background:linear-gradient(90deg, var(--accent), var(--accent2)); animation:spBar 1.2s ease-in-out infinite; }\n@keyframes spPop { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }\n@keyframes spUp { from { transform:translateY(10px); opacity:0; } to { transform:none; opacity:1; } }\n@keyframes spBar { 0% { transform:translateX(-110%); } 100% { transform:translateX(280%); } }\nhtml.xmas .sp-sub::after { content:\" \\00B7  Happy holidays\"; color:var(--accent2); }\n\n/* ---------- Settings drawer ---------- */\n#sp-ov { position:fixed; inset:0; z-index:150; background:rgba(5,6,12,.55); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .2s; }\n#sp-ov.open { opacity:1; pointer-events:auto; }\n#sp { position:fixed; top:0; right:0; bottom:0; z-index:151; width:min(410px, 100vw); display:flex; flex-direction:column; color:var(--text); background:var(--surface);\n  border-left:1px solid var(--line); box-shadow:-24px 0 70px rgba(0,0,0,.4); transform:translateX(104%); transition:transform .26s ease; font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; }\n#sp.open { transform:none; } #sp:focus { outline:none; }\n.sp-head { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.2rem .4rem; }\n.sp-head h2 { margin:0; font-family:'Sora','Inter',sans-serif; font-size:1.25rem; letter-spacing:-.01em; }\n.sp-x { width:34px; height:34px; cursor:pointer; font-size:1.3rem; line-height:1; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; }\n.sp-tabs { display:flex; gap:.4rem; padding:.5rem 1.2rem .8rem; border-bottom:1px solid var(--line); }\n.sp-tabs button { position:relative; flex:1; font:inherit; font-weight:600; font-size:.9rem; cursor:pointer; padding:.5rem; color:var(--muted); background:var(--surface2); border:1px solid transparent; border-radius:10px; }\n.sp-tabs button[aria-pressed=\"true\"] { color:var(--accent-ink); background:var(--accent); }\n.sp-tabs .dot { display:inline-block; width:8px; height:8px; margin-left:.4rem; border-radius:50%; background:#e53935; vertical-align:middle; }\n.sp-body { flex:1; overflow:auto; padding:.4rem 1.2rem 2rem; }\n.sp-g { margin-top:1.3rem; } .sp-g h3 { margin:0 0 .6rem; font-size:.74rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }\n.sp-note { margin:.5rem 0 0; font-size:.8rem; color:var(--muted); }\n.seg { display:flex; padding:.2rem; gap:.2rem; background:var(--surface2); border:1px solid var(--line); border-radius:11px; }\n.seg button { flex:1; font:inherit; font-size:.86rem; font-weight:500; cursor:pointer; padding:.42rem .4rem; color:var(--muted); background:transparent; border:0; border-radius:8px; }\n.seg button[aria-pressed=\"true\"] { color:var(--text); background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.25); font-weight:600; }\n.swatches { display:flex; gap:.6rem; flex-wrap:wrap; }\n.swatches button { width:34px; height:34px; cursor:pointer; border-radius:50%; border:2px solid transparent; background:var(--c); box-shadow:inset 0 0 0 2px var(--surface); }\n.swatches button[aria-pressed=\"true\"] { border-color:var(--text); }\n.swatches button:disabled { opacity:.4; cursor:not-allowed; }\n.trow { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.65rem 0; border-top:1px solid var(--line); } .trow:first-of-type { border-top:0; }\n.trow b { display:block; font-weight:600; font-size:.92rem; } .trow small { display:block; color:var(--muted); font-size:.8rem; line-height:1.3; }\n.switch { position:relative; flex:none; width:44px; height:26px; cursor:pointer; padding:0; border:0; border-radius:999px; background:var(--surface2); box-shadow:inset 0 0 0 1px var(--line); transition:background .15s; }\n.switch::after { content:\"\"; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--muted); transition:transform .18s, background .18s; }\n.switch[aria-checked=\"true\"] { background:var(--accent); } .switch[aria-checked=\"true\"]::after { transform:translateX(18px); background:var(--accent-ink); } .switch:disabled { opacity:.4; cursor:not-allowed; }\n.sp-reset { margin-top:1.5rem; width:100%; font:inherit; font-weight:600; cursor:pointer; padding:.6rem; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; } .sp-reset:hover { border-color:var(--accent); }\n.nc { margin-top:1.1rem; padding:1rem 1.05rem; background:var(--surface2); border:1px solid var(--line); border-radius:14px; }\n.nc .tagline { display:inline-block; margin-bottom:.45rem; font-size:.68rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent-ink); background:var(--accent); border-radius:6px; padding:.12rem .5rem; }\n.nc h3 { margin:0 0 .35rem; font-family:'Sora','Inter',sans-serif; font-size:1.05rem; letter-spacing:-.01em; text-transform:none; color:var(--text); }\n.nc p { margin:0; color:var(--muted); font-size:.92rem; line-height:1.55; white-space:pre-wrap; }\n.nc ul { margin:.55rem 0 0; padding:0; list-style:none; } .nc li { position:relative; padding:.3rem 0 .3rem 1.4rem; font-size:.9rem; line-height:1.4; }\n.nc li::before { content:\"\"; position:absolute; left:.15rem; top:.62rem; width:7px; height:7px; border-radius:50%; background:var(--accent2); }\n.nc li b { font-weight:600; } .nc li span { color:var(--muted); }\n.nc .meta { margin-top:.7rem; color:var(--muted); font-size:.78rem; }\n\n/* ---------- Welcome popup and small messages ---------- */\n.sp-toast { position:fixed; left:1rem; bottom:1rem; z-index:140; width:min(360px, calc(100vw - 2rem)); padding:1rem 1.1rem; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:16px;\n  box-shadow:0 24px 60px -10px rgba(0,0,0,.5); animation:spUp .45s ease both; font-family:'Inter',system-ui,sans-serif; }\n.sp-toast h4 { margin:0 0 .3rem; font-family:'Sora','Inter',sans-serif; font-size:1rem; } .sp-toast p { margin:0; color:var(--muted); font-size:.9rem; line-height:1.5; white-space:pre-wrap; }\n.sp-toast .acts { display:flex; gap:.5rem; margin-top:.8rem; }\n.sp-toast button { font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; padding:.42rem .85rem; border-radius:9px; border:1px solid var(--line); color:var(--text); background:transparent; }\n.sp-toast button.pri { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }\n.sp-mini { position:fixed; left:50%; bottom:1.2rem; z-index:160; transform:translateX(-50%); padding:.55rem 1rem; font:600 .88rem 'Inter',system-ui,sans-serif; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:0 16px 40px -8px rgba(0,0,0,.5); animation:spUp .3s ease both; }\n\n@media (max-width:560px) { .tright { gap:.6rem; } .toolbar.floating { top:.5rem; right:.5rem; } }\n\n/* ======================================================================\n   Phones, tablets and smart TVs\n   - Touch devices get bigger tap targets, safe-area padding and no sticky hover.\n   - Smart TVs (detected automatically, or switched on in Settings) get large text,\n     overscan-safe margins and a big focus highlight so the remote's arrow keys are easy to follow.\n   ====================================================================== */\nhtml { -webkit-text-size-adjust:100%; text-size-adjust:100%; }\nbody { min-height:100vh; min-height:100dvh; overflow-x:clip; }\n\n/* Older TV browsers: explicit edges for absolutely placed media, a 16:9 fallback and a plain header colour. */\n.frame iframe, .hlf iframe, .spot .art, .thumb .art, .hc .th img, .pnote { top:0; right:0; bottom:0; left:0; }\n@supports not (aspect-ratio:1 / 1) {\n  .frame::before, .hlf::before, .thumb::before, .hc .th::before { content:\"\"; display:block; padding-top:56.25%; }\n  .spot::before { content:\"\"; display:block; padding-top:68.75%; }\n}\n@supports not (background:color-mix(in srgb, red, blue)) { .top { background:var(--bg); } }\n\n/* Notches and rounded corners (landscape phones) */\n@supports (padding:max(0px)) {\n  .wrap { padding-left:max(1.25rem, env(safe-area-inset-left)); padding-right:max(1.25rem, env(safe-area-inset-right)); }\n  footer { padding-bottom:env(safe-area-inset-bottom); }\n  .sp-toast { left:max(1rem, env(safe-area-inset-left)); bottom:max(1rem, env(safe-area-inset-bottom)); }\n  #sp { padding-right:env(safe-area-inset-right); }\n}\n\n/* Touch: bigger targets, no double-tap delay, no 'stuck' hover after a tap, no zoom when typing */\n@media (hover:none) {\n  .card:hover, .hc:hover, .spot:hover, .tbtn:hover { transform:none; }\n  .card:hover .thumb .art, .card:hover .play, .spot:hover .bigplay { transform:none; }\n}\n@media (pointer:coarse) {\n  a, button, select, summary, [role=\"button\"] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }\n  .tab, .chip, .ib, .btn, .btn2, .seg button, .sp-tabs button, .sp-toast button, .sp-reset { min-height:44px; }\n  .ib { min-width:44px; } .tbtn, .sp-x { width:44px; height:44px; }\n  .nav a, nav a { padding-top:.55rem; padding-bottom:.55rem; }\n  input, select, textarea { font-size:16px; }\n}\n\n/* Phones */\n@media (max-width:600px) {\n  .chips { flex-wrap:nowrap; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; padding-bottom:.4rem; }\n  .chips::-webkit-scrollbar { display:none; }\n  .chip { flex:none; scroll-snap-align:start; }\n  dialog { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0; border:0; border-radius:0; }\n  dialog .dh { position:sticky; top:0; z-index:2; background:var(--surface); }\n  .hero { gap:1.4rem; }\n  .big .team { flex-direction:column; justify-content:flex-start; text-align:center; gap:.3rem; font-size:.95rem; } .big .team.h { flex-direction:column-reverse; }\n  .big .team span { white-space:normal; overflow:visible; text-overflow:clip; }\n}\n\n/* ---------- TV mode ---------- */\nhtml.tv { font-size:125%; }\n@media (min-width:1500px) { html.tv { font-size:150%; } }\nhtml.tv[data-size=\"small\"] { font-size:112.5%; } html.tv[data-size=\"large\"] { font-size:150%; }\n@media (min-width:1500px) { html.tv[data-size=\"small\"] { font-size:130%; } html.tv[data-size=\"large\"] { font-size:175%; } }\n\nhtml.tv .wrap { max-width:none; padding-left:5vw; padding-right:5vw; }\nhtml.tv.pg-scores .wrap { max-width:64rem; padding-left:1.25rem; padding-right:1.25rem; }\nhtml.tv body > main:not(.wrap) { max-width:56rem; }\nhtml.tv .toolbar.floating { top:3vh; right:4vw; }\nhtml.tv:not(.pg-scores) .hero { padding-top:1.6rem; padding-bottom:.6rem; } html.tv:not(.pg-scores) h1 { font-size:3.2rem; }\n\n/* Easier on weak TV graphics chips: no blur, no entrance animations */\nhtml.tv .top { background:var(--bg); -webkit-backdrop-filter:none; backdrop-filter:none; }\nhtml.tv #sp-ov { -webkit-backdrop-filter:none; backdrop-filter:none; }\nhtml.tv .card { animation:none; }\n\n/* Bigger controls */\nhtml.tv .tbtn { width:2.7rem; height:2.7rem; border-radius:.75rem; } html.tv .tbtn svg { width:1.35rem; height:1.35rem; }\nhtml.tv .logo { width:2.5rem; height:2.5rem; }\nhtml.tv .nav a, html.tv nav a { padding:.45rem .6rem; border-radius:.5rem; }\nhtml.tv .tab, html.tv .chip, html.tv .ib, html.tv .btn, html.tv .btn2, html.tv .seg button, html.tv .sp-tabs button, html.tv .sp-toast button, html.tv .sp-reset { min-height:2.7rem; }\nhtml.tv .tab { padding-left:1.4rem; padding-right:1.4rem; } html.tv .chip { padding:.45rem 1.25rem; } html.tv .ib { min-width:2.7rem; } html.tv .btn { padding:.5rem 1.1rem; }\nhtml.tv .sp-x { width:2.7rem; height:2.7rem; } html.tv .switch { width:3.4rem; height:2rem; } html.tv .switch::after { width:1.5rem; height:1.5rem; top:.25rem; left:.25rem; } html.tv .switch[aria-checked=\"true\"]::after { transform:translateX(1.4rem); }\nhtml.tv .swatches button { width:2.4rem; height:2.4rem; }\nhtml.tv #sp { width:min(34rem, 100vw); } html.tv .sp-toast { width:min(28rem, calc(100vw - 2rem)); left:4vw; bottom:4vh; }\nhtml.tv .cards { grid-template-columns:repeat(auto-fill, minmax(20rem, 1fr)); gap:1.6rem; }\nhtml.tv[data-density=\"compact\"] .cards { grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); }\nhtml.tv .hg { grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); }\nhtml.tv .play { width:2.8rem; height:2.8rem; } html.tv .hc .pl2 { width:2.6rem; height:2.6rem; }\nhtml.tv .bigplay { width:4.8rem; height:4.8rem; margin:-2.4rem 0 0 -2.4rem; }\nhtml.tv .row { grid-template-columns:5.4rem 1fr auto 1fr; padding:.95rem 1.2rem; min-height:3.6rem; }\nhtml.tv .team img { width:1.7rem; height:1.7rem; } html.tv .sc { min-width:4.6rem; }\nhtml.tv dialog { width:min(56rem, 94vw); } html.tv .big .team img { width:2.6rem; height:2.6rem; }\nhtml.tv .ev3 { grid-template-columns:1fr 3.4rem 1fr; } html.tv .sr { grid-template-columns:4rem 1fr 4rem; } html.tv .av { width:1.8rem; height:1.8rem; }\n\n/* The remote's current position: a thick ring plus a glow. Written with :focus (not :focus-visible) because older TV browsers ignore :focus-visible. */\nhtml.tv a:focus, html.tv button:focus, html.tv input:focus, html.tv select:focus, html.tv textarea:focus, html.tv [tabindex]:focus {\n  outline:.2rem solid var(--accent2); outline-offset:.22rem; box-shadow:0 0 0 .5rem var(--glow); }\nhtml.tv .card:focus, html.tv .hc:focus, html.tv .spot:focus { outline:none; transform:scale(1.04); position:relative; z-index:3; border-color:var(--accent2);\n  box-shadow:0 0 0 .25rem var(--accent2), 0 1.6rem 2.8rem -1rem var(--glow); }\nhtml.tv .card:focus .thumb .art { transform:scale(1.08); }\nhtml.tv .row:focus { outline:.22rem solid var(--accent2); outline-offset:-.22rem; box-shadow:none; background:var(--surface2); }\nhtml.tv .chip:focus, html.tv .tab:focus { transform:scale(1.06); }\nhtml.tv #sp:focus { outline:none; box-shadow:none; }\n";
@@ -2514,7 +2575,7 @@ index 56debe2..a6557ef 100644
  app.get('/app.css', (_req, res) => res.type('text/css').set('Cache-Control', 'public, max-age=300').send(APP_CSS));
  app.get('/app.js', (_req, res) => res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(APP_JS));
  // </app-assets>
-@@ -1297,7 +1614,184 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
+@@ -1297,7 +1655,184 @@ app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
    } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach PitchAPI.' }); }
  }));
  
@@ -2698,5 +2759,5 @@ index 56debe2..a6557ef 100644
  // ---------- Start ----------
  store.init()
 -  .then(() => app.listen(PORT, () => console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`)))
-+  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); }))
++  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); startCoverWarmer(); }))
    .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });
