@@ -290,7 +290,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/public/index.html b/public/index.html
-index 14452a8..2c3e8a1 100644
+index 14452a8..ff49a0d 100644
 --- a/public/index.html
 +++ b/public/index.html
 @@ -34,18 +34,11 @@
@@ -852,7 +852,7 @@ index 14452a8..2c3e8a1 100644
    function metaText(l, st) {
      if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
      if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
-@@ -475,154 +346,395 @@
+@@ -475,154 +346,400 @@
    }
    const fetchSchedule = () => fetch('/api/schedule').then((r) => (r.ok ? r.json() : [])).then((arr) => { sched = {}; arr.forEach((x) => { sched[x.id] = x; }); }).catch(() => {});
  
@@ -907,11 +907,17 @@ index 14452a8..2c3e8a1 100644
 +    const n = el('div', { className: 'ph' }); n.dataset.id = l.id; n.dataset.w = w; n._l = l; n._done = done; n.style.setProperty('--h', hue(l.title));
 +    paint(n); return n;
 +  }
++  // The picture that comes with each stream is used first. Wikimedia photos (stadium, player, sport) only fill in when it is missing, broken, too small or the wrong shape.
++  const photoUrls = (l, c, w) => [...new Set([l.poster, c && sized(c.image, w), c && c.image].filter(Boolean))];
++  function photoFits(w, h, own, hero, last) {
++    if (w < 100) return false;
++    if (last) return true; // nothing else to show, so use whatever loaded
++    if (!own) return true; // a Wikimedia photo was already chosen to be sharp and landscape
++    const ratio = w / h;
++    return w >= (hero ? 1000 : 300) && ratio >= 0.75 && ratio <= 3; // the big banner needs a sharp picture; a very tall or very wide one would be cropped badly
++  }
 +  function paint(n) {
-+    const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920';
-+    const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
-+    // Sports without a section of their own ("Other": darts, wrestling...) use the stream's own poster first; the rest prefer a photo of the right sport.
-+    const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
++    const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920', urls = photoUrls(l, c, n.dataset.w);
 +    const old = n.querySelector('img');
 +    if (old && old._urls === urls.join('|')) return; // already showing the best choice
 +    n.querySelectorAll('img').forEach((x) => x.remove());
@@ -922,9 +928,8 @@ index 14452a8..2c3e8a1 100644
 +    const next = () => { if (i < urls.length) im.src = urls[i++]; else im.remove(); };
 +    im.onerror = next;
 +    im.onload = () => {
-+      const mine = !!c && urls[i - 1] !== l.poster;
-+      // The stream's own poster is only used when it is a proper landscape picture: small, tall or logo-like posters would look unfinished next to the others.
-+      if (im.naturalWidth < 100 || (!mine && (im.naturalWidth < 600 || im.naturalWidth < im.naturalHeight * 1.3))) return next();
++      const mine = !!c && urls[i - 1] !== l.poster, last = i >= urls.length; // mine: a Wikimedia photo; otherwise the stream's own picture
++      if (!photoFits(im.naturalWidth, im.naturalHeight, !mine, hero, last)) return next();
 +      n.classList.add('has'); n.classList.toggle('player', mine && c.kind === 'player');
 +      n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
 +      if (n._done) n._done(mine ? c.credit : null);
@@ -1127,7 +1132,26 @@ index 14452a8..2c3e8a1 100644
 +  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 +  const updateBell = () => $('bell').classList.toggle('on', pushOn() && favs.length > 0);
 +  $('bell').onclick = () => openFavs(false);
-+
+ 
+-  function cardFor(x, i) {
+-    const { l, st } = x;
+-    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
+-      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
+-    const tag = tagFor(st);
+-    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
+-    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
+-    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
+-      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
+-    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
+-    card.dataset.id = l.id;
+-    paintSport(card, l);
+-    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
+-    if (l.poster) paint(card, l.poster);
+-    card.style.setProperty('--i', Math.min(i, 12));
+-    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
+-    if (l.id === activeId) card.setAttribute('aria-current', 'true');
+-    card.onclick = () => play(l);
+-    return card;
 +  const keyBytes = (s) => { const raw = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, (c) => c.charCodeAt(0)); };
 +  async function subscribePush() {
 +    const reg = await navigator.serviceWorker.ready;
@@ -1157,27 +1181,14 @@ index 14452a8..2c3e8a1 100644
 +      if (sub) { await fetch('/api/push/unsubscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
 +    } catch (e) {}
 +    mem.set(PUSH_KEY, '0');
-+  }
+   }
  
--  function cardFor(x, i) {
--    const { l, st } = x;
--    const thumb = el('div', { className: 'thumb' }, art(l.title), el('span', { className: 'ini', textContent: initial(l.title) }),
--      el('span', { className: 'chipcat', textContent: sectionOf(l) }));
--    const tag = tagFor(st);
--    if (tag) thumb.append(tag); else if (isNew(l.added)) thumb.append(el('span', { className: 'newtag', textContent: 'NEW' }));
--    thumb.append(el('span', { className: 'play', innerHTML: PLAY(18) }));
--    const body = el('div', { className: 'body' }, el('span', { className: 'title', textContent: l.title }),
--      el('span', { className: st.kind === 'none' ? 'meta' : 'meta when', textContent: metaText(l, st) }));
--    const card = el('button', { className: 'card' + (st.kind === 'ended' ? ' ended' : ''), type: 'button' }, thumb, body);
--    card.dataset.id = l.id;
--    paintSport(card, l);
--    if (covers[l.id]) paint(card, covers[l.id], credits[l.id]);
--    if (l.poster) paint(card, l.poster);
--    card.style.setProperty('--i', Math.min(i, 12));
--    card.setAttribute('aria-label', 'Open ' + l.title + (st.kind === 'up' ? ', starts ' + whenText(st.start) : st.kind === 'live' ? ', live now' : ''));
--    if (l.id === activeId) card.setAttribute('aria-current', 'true');
--    card.onclick = () => play(l);
--    return card;
+-  function renderGrid() {
+-    if (!links.length) {
+-      $('count').textContent = '';
+-      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
+-        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
+-      return;
 +  // Everything a visitor can pick, taken from the streams on the site right now: both sides of each match, or the competition for races, fights and tournaments.
 +  function favPool(chosen) {
 +    const m = new Map();
@@ -1212,7 +1223,7 @@ index 14452a8..2c3e8a1 100644
 +      body.replaceChildren(...(chosen.length && !q ? [el('section', {}, el('h3', { textContent: 'Your favourites' }), el('div', { className: 'fchips' }, ...chosen.map((c) => chip(c))))] : []), ...secs,
 +        ...(term.trim().length >= 3 && Fav.norm(term).length >= 2 && !chosen.some((c) => c.k === Fav.norm(term)) ? [el('div', { className: 'fchips' }, add)] : []));
 +      count.textContent = chosen.length ? chosen.length + ' selected' : 'Nothing selected yet';
-+    }
+     }
 +    search.oninput = () => { term = search.value; draw(); };
 +    const save = el('button', { className: 'fpri', type: 'button', textContent: first ? 'Save and turn on notifications' : pushOn() ? 'Save' : 'Save and turn on notifications' });
 +    const skip = el('button', { className: 'fsec', type: 'button', textContent: first ? 'Skip for now' : 'Close' }); skip.onclick = () => dlg.close();
@@ -1243,21 +1254,15 @@ index 14452a8..2c3e8a1 100644
 +    const id = new URLSearchParams(location.search).get('watch'), l = id && links.find((x) => x.id === id);
 +    if (id) history.replaceState(null, '', location.pathname);
 +    if (l) play(l);
-   }
- 
++  }
++
 +  // The page refreshes itself every minute. Rows are only rebuilt when something changed (so a row you scrolled keeps its place); otherwise just the viewer counts are updated.
 +  let lastSig = '';
 +  const signature = () => [view, sport, query.trim(), links.map((l) => l.id + ':' + stateOf(l).kind).join(',')].join('|');
 +  function patchLive() {
 +    links.forEach((l) => { const st = stateOf(l); if (st.kind === 'live') document.querySelectorAll('.mc[data-id="' + CSS.escape(l.id) + '"] small').forEach((e) => { e.textContent = subText(l, st); }); });
 +  }
-   function renderGrid() {
--    if (!links.length) {
--      $('count').textContent = '';
--      grid.replaceChildren(el('div', { className: 'note' }, el('h2', { textContent: 'Nothing here yet' }),
--        el('p', {}, 'Add your first link in the ', el('a', { href: '/admin', textContent: 'admin panel' }), '.')));
--      return;
--    }
++  function renderGrid() {
 +    lastSig = signature(); matchScores();
      const q = query.trim().toLowerCase();
 -    const shown = links.map((l) => ({ l, sec: sectionOf(l), st: stateOf(l) }))
@@ -1281,7 +1286,7 @@ index 14452a8..2c3e8a1 100644
 +    const items = all.filter((x) => (sport === 'All' || sportKey(x.l) === sport) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
 +    const live = items.filter((x) => x.st.kind === 'live').sort((a, b) => (b.l.viewers || 0) - (a.l.viewers || 0));
 +    const up = items.filter((x) => x.st.kind === 'up').sort((a, b) => a.st.start - b.st.start);
-+    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].sort((a, b) => (covers[a.l.id] ? 0 : 1) - (covers[b.l.id] ? 0 : 1)).slice(0, 5); // matches of your teams come first
++    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].sort((a, b) => (covers[a.l.id] || a.l.poster ? 0 : 1) - (covers[b.l.id] || b.l.poster ? 0 : 1)).slice(0, 5); // matches of your teams come first
 +    renderHero();
 +
 +    let out;
@@ -1372,7 +1377,7 @@ index 14452a8..2c3e8a1 100644
    function showNotice(l, st) {
      clearTimeout(slowTimer);
      const go = el('button', { className: 'btn pri', type: 'button', textContent: 'Open anyway' });
-@@ -632,31 +744,28 @@
+@@ -632,31 +749,28 @@
      $('p-switch').hidden = true; $('p-open').hidden = true; $('p-hint').textContent = '';
    }
    function play(l) {
@@ -1410,7 +1415,7 @@ index 14452a8..2c3e8a1 100644
    }
    const isSportsLink = (l) => !!sportOf(l);
    async function loadLiveStreams() {
-@@ -667,10 +776,10 @@
+@@ -667,10 +781,10 @@
      return body;
    }
    function updateLinks() {
@@ -1424,7 +1429,7 @@ index 14452a8..2c3e8a1 100644
  
    (async () => {
      try {
-@@ -678,31 +787,30 @@
+@@ -678,31 +792,30 @@
        siteName = cfg.siteName;
        manualLinks = Array.isArray(data) ? data : [];
      } catch (e) {
@@ -1951,7 +1956,7 @@ index cc80756..9b27e1d 100644
        iframe.setAttribute('scrolling', 'no');
        previousFocus = button || document.activeElement;
 diff --git a/server.js b/server.js
-index 56debe2..29c6eb0 100644
+index 56debe2..b274ab2 100644
 --- a/server.js
 +++ b/server.js
 @@ -141,9 +141,9 @@ const app = express();
@@ -2844,7 +2849,7 @@ index 56debe2..29c6eb0 100644
 +  try {
 +    const all = [...(await store.list().catch(() => [])), ...(await loadStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
 +    for (const id of coverMem.keys()) if (!ids.has(id)) coverMem.delete(id);
-+    const rank = (l) => (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12);
++    const rank = (l) => (l.poster ? 1 : 0) * 1e15 + (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12); // streams that come with their own picture can wait
 +    const todo = all.filter((l) => { const m = coverMem.get(l.id); return !m || Date.now() >= m.next; }).sort((x, y) => rank(x) - rank(y)).slice(0, 14);
 +    let i = 0;
 +    await Promise.all([0, 1, 2].map(async () => {
