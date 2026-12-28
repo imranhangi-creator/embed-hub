@@ -783,7 +783,7 @@
       img.onerror = () => img.replaceWith(el('span', { className: 'av0', textContent: pname(p).charAt(0) }));
       const b = el('button', { className: 'tp', type: 'button' }, el('span', { className: 'tpi' }, img, ...(r > 0 ? [el('span', { className: 'rt ' + (r >= 7.5 ? 'r3' : r >= 6.5 ? 'r2' : 'r1'), textContent: r.toFixed(1) })] : [])),
         el('b', { textContent: pname(p).split(' ').slice(-1)[0] }), el('small', { textContent: String(p.teamName || (p.team && p.team.name) || '') }));
-      b.onclick = () => openProfile('player', id, leagueId, pname(p), 'player');
+      b.onclick = () => openProfile('player', id, leagueId, pname(p), 'player', String(p.teamName || (p.team && p.team.name) || ''));
       return b;
     };
     return el('div', { className: 'totw-pitch' }, ...[3, 2, 1, 0].map((i) => el('div', { className: 'tl-row' }, ...lines[i].map(card))));
@@ -818,6 +818,22 @@
       out.replaceChildren(el('div', { className: 'tn' }, left, newsPanel(leagueId)));
     } catch { unavailable(); }
   }
+  async function playerStatsCard(name, team) {
+    try {
+      const r = await fetch('/api/player-stats?name=' + encodeURIComponent(name) + (team ? '&team=' + encodeURIComponent(team) : ''));
+      if (!r.ok) return null;
+      const p = await r.json(), dash = (v) => (v == null ? '\u2013' : v);
+      const img = p.photo ? el('img', { src: p.photo, alt: '', referrerPolicy: 'no-referrer' }) : null; if (img) img.onerror = () => img.remove();
+      const facts = [['Age', p.age], ['Nationality', p.nationality], ['Position', p.position], ['Club', p.team && p.team.name], ['Height', p.height], ['Weight', p.weight]].filter(([, v]) => v);
+      const head = ['Competition', 'Apps', 'Mins', 'Goals', 'Assists', 'Rating', 'Cards'];
+      const rows = p.stats.map((s) => [s.league + (s.team ? ' \u00b7 ' + s.team : ''), dash(s.apps), dash(s.minutes), dash(s.goals), dash(s.assists), s.rating ? s.rating.toFixed(2) : '\u2013', dash(s.yellow) + ' / ' + dash(s.red)]);
+      return el('section', { className: 'data-section' }, el('h2', { textContent: p.name + ' \u00b7 ' + p.season + '/' + String(p.season + 1).slice(2) + ' season' }),
+        el('article', { className: 'feature-card wp' }, el('div', { className: 'wp-head' }, ...(img ? [img] : []), el('p', { textContent: p.team ? p.team.name : '' })),
+          ...(facts.length ? [el('div', { className: 'facts' }, ...facts.map(([k, v]) => el('p', {}, el('span', { textContent: k }), String(v))))] : []),
+          ...(rows.length ? [el('div', { className: 'tw' }, el('table', {}, el('thead', {}, el('tr', {}, ...head.map((h) => el('th', { textContent: h })))), el('tbody', {}, ...rows.map((row) => el('tr', {}, ...row.map((c) => el('td', { textContent: c })))))))] : [el('p', { textContent: 'No season statistics are listed for this player yet.' })]),
+          el('small', { textContent: 'Statistics from API-Football.' })));
+    } catch { return null; }
+  }
   async function wikiProfileCard(kind, name, type, id) {
     try {
       const r = await fetch('/api/profile?type=' + encodeURIComponent(kind) + '&name=' + encodeURIComponent(name));
@@ -830,7 +846,7 @@
           el('div', { className: 'wp-head' }, img, el('p', { textContent: p.description || '' })),
           el('p', { textContent: p.extract }),
           ...(p.facts.length ? [el('div', { className: 'facts' }, ...p.facts.map(([k, v]) => el('p', {}, el('span', { textContent: k }), v)))] : []),
-          el('small', {}, 'Source: ', el('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Wikipedia' }), ' (CC BY-SA 4.0). Live FotMob statistics are not available right now.')));
+          el('small', {}, 'Source: ', el('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer', textContent: 'Wikipedia' }), ' (CC BY-SA 4.0). ', el('span', { className: 'nolive', textContent: 'Live statistics are not available right now.' }))));
     } catch { return null; }
   }
   function renderPeopleResults(results) {
@@ -847,7 +863,7 @@
           if (person.detail) details.append(el('p', { textContent: person.detail }));
           out.replaceChildren(el('section', { className: 'data-section' },
             el('h2', { textContent: person.name }), el('div', { className: 'feature-grid' }, details)));
-        } else openProfile(person.type === 'team' ? 'team' : 'player', person.id, '', person.name, person.type);
+        } else openProfile(person.type === 'team' ? 'team' : 'player', person.id, '', person.name, person.type, person.detail);
         out.scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
       return button;
@@ -873,7 +889,7 @@
       if (requestId === profileSearchId && view === 'profiles') $('person-results').replaceChildren(note('Search unavailable', 'FotMob search could not be reached. Please try again shortly.'));
     }
   }
-  async function renderProfile(type, id, leagueId = '', name = '', kind = type) {
+  async function renderProfile(type, id, leagueId = '', name = '', kind = type, team = '') {
     if (!/^\d+$/.test(String(id))) return;
     const requestId = ++profileSearchId;
     const season = euSeason + '/' + (euSeason + 1);
@@ -898,14 +914,17 @@
       if (view === 'profiles' && requestId === profileSearchId) out.replaceChildren(...sections);
     } catch {
       if (view !== 'profiles' || requestId !== profileSearchId) return;
-      const fallback = name ? await wikiProfileCard(kind, name, type, id) : null; // FotMob would not answer, so use Wikipedia instead
-      if (view === 'profiles' && requestId === profileSearchId) out.replaceChildren(fallback || note('Profile unavailable', 'This profile could not be loaded right now. Please try again shortly.'));
+      // FotMob would not answer, so show licensed statistics (API-Football) and the Wikipedia biography instead
+      const [stats, wiki] = name ? await Promise.all([type === 'player' && kind !== 'manager' ? playerStatsCard(name, team) : null, wikiProfileCard(kind, name, type, id)]) : [null, null];
+      if (stats && wiki) { const x = wiki.querySelector('.nolive'); if (x) x.remove(); }
+      const shown = [stats, wiki].filter(Boolean);
+      if (view === 'profiles' && requestId === profileSearchId) out.replaceChildren(...(shown.length ? shown : [note('Profile unavailable', 'This profile could not be loaded right now. Please try again shortly.')]));
     }
   }
-  function openProfile(type, id, leagueId, name, kind) {
+  function openProfile(type, id, leagueId, name, kind, team) {
     if (!id) return;
     $('md').close(); view = 'profiles'; render();
-    renderProfile(type, id, /^\d+$/.test(String(leagueId)) ? leagueId : '', name, kind);
+    renderProfile(type, id, /^\d+$/.test(String(leagueId)) ? leagueId : '', name, kind, team);
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   const RENDER = { facts: renderFacts, lineups: renderLineups, stats: renderStats, shots: renderShots,
