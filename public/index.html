@@ -158,6 +158,7 @@
   .when { top: 0; left: 0; padding: .45rem .8rem; font-size: .74rem; font-weight: 700; letter-spacing: .03em; background: rgba(10,12,16,.85); border-radius: 0 0 14px 0; } .when.live { background: #e53935; }
   .mc .crests { top: 2.7rem; left: .8rem; }
   .crests { display: flex; gap: .45rem; }
+  .crest.img { padding: 4px; overflow: hidden; background: #fff; } .crest img { width: 100%; height: 100%; object-fit: contain; }
   .crest { display: grid; place-items: center; width: 38px; height: 38px; color: #fff; font-size: .72rem; font-weight: 800; background: hsl(var(--h) 60% 36%); border: 2px solid rgba(255,255,255,.9); border-radius: 50%; }
   .mc b { left: .9rem; right: 4rem; bottom: 1.9rem; display: -webkit-box; overflow: hidden; font-size: 1.05rem; line-height: 1.2; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
   .mc small { left: .9rem; right: 4rem; bottom: .7rem; overflow: hidden; font-size: .76rem; white-space: nowrap; text-overflow: ellipsis; opacity: .85; }
@@ -256,7 +257,7 @@
 
 <nav class="bnav" id="bnav" aria-label="Sections"></nav>
 
-<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a></span></div></footer>
+<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a> · Live schedule and streams from <a href="https://offside.st/" target="_blank" rel="noopener">offside.st</a>.</span></div></footer>
 
 <script src="/shared.js"></script>
 <script>
@@ -287,7 +288,7 @@
     ['athletics', /\b(athletics|olympics|marathon|diamond league)\b/],
     ['soccer', /\b(football|soccer|league|cup|fifa|uefa|caf|afcon|vs|v)\b/],
   ];
-  const sportOf = (l) => { const t = (l.title + ' ' + l.category).toLowerCase(); const m = SPORTS.find(([, re]) => re.test(t)); return m ? m[0] : null; };
+  const sportOf = (l) => { if (l.sportKey) return l.sportKey; const t = (l.title + ' ' + l.category).toLowerCase(); const m = SPORTS.find(([, re]) => re.test(t)); return m ? m[0] : null; };
 
 
   // ----- Kickoff times, status and competition sections -----
@@ -313,8 +314,9 @@
     const k = sportOf(l); return k ? SPORT_NAME[k] : 'Other';
   }
   function stateOf(l) {
-    if (l.damitv) {
+    if (l.feed) {
       const start = l.starts ? new Date(l.starts).getTime() : Date.now();
+      if (l.status === 'live' && l.ends && Date.now() > Date.parse(l.ends)) return { kind: 'ended', start };
       return l.status === 'live' ? { kind: 'live', start } : { kind: 'up', start };
     }
     const s = sched[l.id]; if (!s || !s.starts) return { kind: 'none' };
@@ -334,7 +336,7 @@
   }
   function untilText(ms) { const m = Math.max(1, Math.round(ms / 60000)); if (m < 60) return m + ' min'; const hr = Math.floor(m / 60); return hr < 24 ? hr + 'h ' + (m % 60) + 'm' : Math.floor(hr / 24) + ' days'; }
   const RANK = { live: 0, up: 1, none: 2, off: 3, ended: 4 };
-  const byState = (a, b) => RANK[a.st.kind] - RANK[b.st.kind] || (a.st.kind === 'ended' ? b.st.start - a.st.start : a.st.kind === 'up' ? a.st.start - b.st.start : new Date(b.l.added) - new Date(a.l.added));
+  const byState = (a, b) => RANK[a.st.kind] - RANK[b.st.kind] || (a.st.kind === 'live' ? (b.l.url ? 1 : 0) - (a.l.url ? 1 : 0) : 0) || (a.st.kind === 'ended' ? b.st.start - a.st.start : a.st.kind === 'up' ? a.st.start - b.st.start : new Date(b.l.added) - new Date(a.l.added));
   function metaText(l, st) {
     if (st.kind === 'live') return 'Live now' + (l.viewers ? ' \u00b7 ' + l.viewers.toLocaleString() + ' watching' : '') + (st.minute ? " \u00b7 " + st.minute + "'" : '') + (l.alwaysLive ? '' : ' \u00b7 started ' + whenText(st.start));
     if (st.kind === 'up') return 'Kickoff ' + whenText(st.start);
@@ -366,7 +368,7 @@
   $('bnav').replaceChildren(...VIEWS.map(([v, t]) => { const b = el('button', { className: 'bn', type: 'button', innerHTML: svg(v) + t }); b.dataset.view = v; b.onclick = () => setView(v); return b; }),
     el('a', { className: 'bn', href: '/scores.html', innerHTML: svg('scores') + 'Scores' }));
 
-  // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the DAMITV poster, then a coloured tile.
+  // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the stream's own poster, then a plain tile.
   const covers = {}, asked = new Map(); let coverBusy = false;
   const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
   // Photos are real <img> tags: the browser loads them only when they are near the screen, decodes them off the main thread, and the next address is tried if one fails.
@@ -378,7 +380,7 @@
   function paint(n) {
     const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920';
     const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
-    // Sports without a section of their own ("Other": darts, wrestling...) use DAMITV's own cover first; the rest prefer a photo of the right sport.
+    // Sports without a section of their own ("Other": darts, wrestling...) use the stream's own poster first; the rest prefer a photo of the right sport.
     const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
     const old = n.querySelector('img');
     if (old && old._urls === urls.join('|')) return; // already showing the best choice
@@ -391,7 +393,7 @@
     im.onerror = next;
     im.onload = () => {
       const mine = !!c && urls[i - 1] !== l.poster;
-      // DAMITV's own poster is only used when it is a proper landscape picture: small, tall or logo-like posters would look unfinished next to the others.
+      // The stream's own poster is only used when it is a proper landscape picture: small, tall or logo-like posters would look unfinished next to the others.
       if (im.naturalWidth < 100 || (!mine && (im.naturalWidth < 600 || im.naturalWidth < im.naturalHeight * 1.3))) return next();
       n.classList.add('has'); n.classList.toggle('player', mine && c.kind === 'player');
       n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
@@ -448,8 +450,14 @@
   const crestOf = (t) => { const w = t.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '?').slice(0, 2)).toUpperCase(); };
   function crests(l) {
     const sides = l.title.split(/\s+(?:vs?\.?|@)\s+/i).slice(0, 2);
-    return el('div', { className: 'crests' }, ...(sides.length === 2 ? sides.map((t) => { const c = el('span', { className: 'crest', textContent: crestOf(t) }); c.style.setProperty('--h', hue(t)); return c; })
-      : [el('span', { className: 'crest', textContent: EMOJI[sportOf(l)] || '🏟️' })]));
+    if (sides.length !== 2) return el('div', { className: 'crests' }, el('span', { className: 'crest', textContent: EMOJI[sportOf(l)] || '🏟️' }));
+    // the feed names home and away: put each badge next to the right side of the title
+    const flip = l.home && !Fav.same(Fav.canon(sides[0]), Fav.canon(l.home)) && Fav.same(Fav.canon(sides[0]), Fav.canon(l.away)), logos = flip ? [l.awayLogo, l.homeLogo] : [l.homeLogo, l.awayLogo];
+    return el('div', { className: 'crests' }, ...sides.map((team, i) => {
+      const c = el('span', { className: 'crest', textContent: crestOf(team) }); c.style.setProperty('--h', hue(team));
+      if (logos[i]) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.referrerPolicy = 'no-referrer'; img.onload = () => { c.textContent = ''; c.classList.add('img'); c.append(img); }; img.src = logos[i]; }
+      return c;
+    }));
   }
   const dateOf = (ms) => new Date(ms).toLocaleDateString([], { day: 'numeric', month: 'short' });
   // ----- Live scores on the cards -----
@@ -689,23 +697,43 @@
   }
 
   // Each title can have an optional backup link. Viewers can switch to it, and we suggest it if the main one is slow to load.
-  let current = null, usingBackup = false, slowTimer = null;
+  let current = null, srcIdx = 0, slowTimer = null;
+  // The sources of a stream: offside.st lists several (Main, Backup...); a link you added yourself has a main link and an optional backup.
+  const sourcesOf = (l) => (l.sources && l.sources.length ? l.sources : [{ name: 'Main', url: l.url }, ...(l.backup ? [{ name: 'Backup', url: l.backup }] : [])]).filter((x) => x.url);
   function showFrame() {
-    const l = current, url = usingBackup ? l.backup : l.url;
+    const l = current, list = sourcesOf(l);
+    if (!list.length) return showSoon(l);
+    srcIdx = Math.min(srcIdx, list.length - 1);
+    const src = list[srcIdx], url = src.url;
     clearTimeout(slowTimer);
-    const f = el('iframe', { src: url, title: l.title, allowFullscreen: true, referrerPolicy: 'no-referrer' });
-    f.setAttribute('allow', 'fullscreen; autoplay; encrypted-media; picture-in-picture');
+    // offside.st's player must never be sandboxed, covered or hidden, and it wants the page's origin as the referrer.
+    const f = el('iframe', { src: url, title: l.title, allowFullscreen: true, referrerPolicy: l.feed ? 'strict-origin-when-cross-origin' : 'no-referrer' });
+    f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
     frame.replaceChildren(f);
-    $('p-open').href = url;
-    const sw = $('p-switch');
-    $('p-open').hidden = false;
-    sw.hidden = !l.backup; sw.classList.remove('pulse');
-    sw.textContent = usingBackup ? 'Back to main link' : 'Use backup link';
-    $('p-hint').textContent = usingBackup ? 'Playing the backup link.' : '';
-    if (l.backup && !usingBackup) {
+    $('p-open').href = url; $('p-open').hidden = false;
+    const sw = $('p-switch'), next = list[(srcIdx + 1) % list.length];
+    sw.hidden = list.length < 2; sw.classList.remove('pulse');
+    sw.textContent = list.length === 2 ? (srcIdx === 0 ? 'Use backup link' : 'Back to main link') : 'Switch to ' + next.name;
+    $('p-hint').textContent = srcIdx > 0 ? 'Playing: ' + src.name + '.' : '';
+    if (list.length > 1 && srcIdx === 0) {
       f.addEventListener('load', () => clearTimeout(slowTimer));
-      slowTimer = setTimeout(() => { $('p-hint').textContent = 'Taking a while? Try the backup link.'; sw.classList.add('pulse'); }, 8000);
+      slowTimer = setTimeout(() => { $('p-hint').textContent = 'Taking a while? Try another source.'; sw.classList.add('pulse'); }, 8000);
     }
+  }
+  function showSoon(l) { // the match is listed but its stream has not been added yet; they usually appear shortly before kickoff
+    clearTimeout(slowTimer);
+    const again = el('button', { className: 'btn pri', type: 'button', textContent: 'Check again' });
+    again.onclick = async () => {
+      again.disabled = true; again.textContent = 'Checking\u2026';
+      try {
+        feedLinks = await loadLiveStreams(); updateLinks();
+        const fresh = links.find((x) => x.id === l.id);
+        if (fresh && sourcesOf(fresh).length) { current = fresh; srcIdx = 0; showFrame(); renderGrid(); return; }
+      } catch (e) {}
+      again.disabled = false; again.textContent = 'Check again'; $('p-hint').textContent = 'No stream yet. Try again in a minute.';
+    };
+    frame.replaceChildren(el('div', { className: 'pnote' }, el('h3', { textContent: 'Starting soon' }), el('p', { textContent: 'The stream for this match has not been added yet. Streams usually appear shortly before kickoff.' }), again));
+    $('p-switch').hidden = true; $('p-open').hidden = true;
   }
   function showNotice(l, st) {
     clearTimeout(slowTimer);
@@ -716,7 +744,7 @@
     $('p-switch').hidden = true; $('p-open').hidden = true; $('p-hint').textContent = '';
   }
   function play(l) {
-    activeId = l.id; current = l; usingBackup = false;
+    activeId = l.id; current = l; srcIdx = 0;
     $('p-title').textContent = l.title;
     $('p-cat').textContent = sectionOf(l);
     const st = stateOf(l);
@@ -725,7 +753,7 @@
     player.scrollIntoView({ behavior: 'smooth', block: 'start' });
     renderGrid();
   }
-  $('p-switch').onclick = () => { if (current && current.backup) { usingBackup = !usingBackup; showFrame(); } };
+  $('p-switch').onclick = () => { if (!current) return; const n = sourcesOf(current).length; if (n > 1) { srcIdx = (srcIdx + 1) % n; showFrame(); } };
 
   function closePlayer() { clearTimeout(slowTimer); frame.replaceChildren(); player.classList.remove('open'); activeId = null; current = null; renderGrid(); }
   $('p-close').onclick = closePlayer;
@@ -737,7 +765,7 @@
   function showFeedStatus() {
     const status = $('feed-status');
     status.hidden = !streamError;
-    status.textContent = streamError ? 'Live sports streams could not be refreshed from DAMITV. ' + streamError : '';
+    status.textContent = streamError ? 'Live sports streams could not be refreshed from offside.st. ' + streamError : '';
   }
   const isSportsLink = (l) => !!sportOf(l);
   async function loadLiveStreams() {
@@ -748,9 +776,9 @@
     return body;
   }
   function updateLinks() {
-    links = [...damitvLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
+    links = [...feedLinks, ...manualLinks.filter((l) => !isSportsLink(l))];
   }
-  let manualLinks = [], damitvLinks = [];
+  let manualLinks = [], feedLinks = [];
   grid.replaceChildren(el('div', { className: 'rows' }, ...Array.from({ length: 6 }, () => el('div', { className: 'sk' }))));
 
   (async () => {
@@ -764,7 +792,7 @@
         el('p', { textContent: 'The server may be waking up. Wait a few seconds and refresh the page.' })));
       return;
     }
-    try { damitvLinks = await loadLiveStreams(); } catch (e) { streamError = e.message; }
+    try { feedLinks = await loadLiveStreams(); } catch (e) { streamError = e.message; }
     updateLinks();
     showFeedStatus();
     $('site-name').textContent = siteName;
@@ -781,7 +809,7 @@
     setInterval(() => {
       if (document.hidden) return;
       loadLiveStreams().then((items) => {
-        damitvLinks = items; streamError = ''; updateLinks(); showFeedStatus(); refresh();
+        feedLinks = items; streamError = ''; updateLinks(); showFeedStatus(); refresh();
       }).catch((e) => { streamError = e.message; showFeedStatus(); refresh(); });
     }, 60000);
     setInterval(() => { if (!document.hidden) fetchSchedule().then(refresh); }, 180000);
