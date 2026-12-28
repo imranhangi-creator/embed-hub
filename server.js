@@ -1404,7 +1404,7 @@ async function warmCovers() {
   try {
     const all = [...(await store.list().catch(() => [])), ...(await loadStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
     for (const id of coverMem.keys()) if (!ids.has(id)) coverMem.delete(id);
-    const rank = (l) => (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12);
+    const rank = (l) => (l.poster ? 1 : 0) * 1e15 + (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12); // streams that come with their own picture can wait
     const todo = all.filter((l) => { const m = coverMem.get(l.id); return !m || Date.now() >= m.next; }).sort((x, y) => rank(x) - rank(y)).slice(0, 14);
     let i = 0;
     await Promise.all([0, 1, 2].map(async () => {
