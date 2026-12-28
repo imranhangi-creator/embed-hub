@@ -377,11 +377,17 @@
     const n = el('div', { className: 'ph' }); n.dataset.id = l.id; n.dataset.w = w; n._l = l; n._done = done; n.style.setProperty('--h', hue(l.title));
     paint(n); return n;
   }
+  // The picture that comes with each stream is used first. Wikimedia photos (stadium, player, sport) only fill in when it is missing, broken, too small or the wrong shape.
+  const photoUrls = (l, c, w) => [...new Set([l.poster, c && sized(c.image, w), c && c.image].filter(Boolean))];
+  function photoFits(w, h, own, hero, last) {
+    if (w < 100) return false;
+    if (last) return true; // nothing else to show, so use whatever loaded
+    if (!own) return true; // a Wikimedia photo was already chosen to be sharp and landscape
+    const ratio = w / h;
+    return w >= (hero ? 1000 : 300) && ratio >= 0.75 && ratio <= 3; // the big banner needs a sharp picture; a very tall or very wide one would be cropped badly
+  }
   function paint(n) {
-    const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920';
-    const cover = [c && sized(c.image, n.dataset.w), c && c.image].filter(Boolean);
-    // Sports without a section of their own ("Other": darts, wrestling...) use the stream's own poster first; the rest prefer a photo of the right sport.
-    const urls = [...new Set((sportKey(l) === 'other' ? [l.poster, ...cover] : [...cover, l.poster]).filter(Boolean))];
+    const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920', urls = photoUrls(l, c, n.dataset.w);
     const old = n.querySelector('img');
     if (old && old._urls === urls.join('|')) return; // already showing the best choice
     n.querySelectorAll('img').forEach((x) => x.remove());
@@ -392,9 +398,8 @@
     const next = () => { if (i < urls.length) im.src = urls[i++]; else im.remove(); };
     im.onerror = next;
     im.onload = () => {
-      const mine = !!c && urls[i - 1] !== l.poster;
-      // The stream's own poster is only used when it is a proper landscape picture: small, tall or logo-like posters would look unfinished next to the others.
-      if (im.naturalWidth < 100 || (!mine && (im.naturalWidth < 600 || im.naturalWidth < im.naturalHeight * 1.3))) return next();
+      const mine = !!c && urls[i - 1] !== l.poster, last = i >= urls.length; // mine: a Wikimedia photo; otherwise the stream's own picture
+      if (!photoFits(im.naturalWidth, im.naturalHeight, !mine, hero, last)) return next();
       n.classList.add('has'); n.classList.toggle('player', mine && c.kind === 'player');
       n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
       if (n._done) n._done(mine ? c.credit : null);
@@ -674,7 +679,7 @@
     const items = all.filter((x) => (sport === 'All' || sportKey(x.l) === sport) && (!q || (x.l.title + ' ' + x.l.category + ' ' + x.sec).toLowerCase().includes(q)));
     const live = items.filter((x) => x.st.kind === 'live').sort((a, b) => (b.l.viewers || 0) - (a.l.viewers || 0));
     const up = items.filter((x) => x.st.kind === 'up').sort((a, b) => a.st.start - b.st.start);
-    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].sort((a, b) => (covers[a.l.id] ? 0 : 1) - (covers[b.l.id] ? 0 : 1)).slice(0, 5); // matches of your teams come first
+    const lead = [...live, ...up]; heroItems = [...lead.filter((x) => isFav(x.l)), ...lead.filter((x) => !isFav(x.l))].sort((a, b) => (covers[a.l.id] || a.l.poster ? 0 : 1) - (covers[b.l.id] || b.l.poster ? 0 : 1)).slice(0, 5); // matches of your teams come first
     renderHero();
 
     let out;
