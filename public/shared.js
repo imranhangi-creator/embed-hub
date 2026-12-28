@@ -47,7 +47,7 @@
     ['athletics', /\b(athletics|olympics|marathon|diamond league)\b/], ['soccer', /\b(football|soccer|league|cup|fifa|uefa|caf|afcon|vs|v)\b/],
   ];
   const LIVE_HOURS = { soccer: 2.5, basketball: 3, nfl: 4, combat: 5, motor: 3, tennis: 4, cricket: 8, rugby: 2.5, baseball: 3.5, hockey: 3, volleyball: 3, golf: 6, cycling: 5, athletics: 3 };
-  const sportOf = (l) => { const t = (String(l.title || '') + ' ' + String(l.category || '')).toLowerCase(), m = SPORTS.find(([, re]) => re.test(t)); return m ? m[0] : null; };
+  const sportOf = (l) => { if (l.sportKey) return l.sportKey; const t = (String(l.title || '') + ' ' + String(l.category || '')).toLowerCase(), m = SPORTS.find(([, re]) => re.test(t)); return m ? m[0] : null; };
 
   // Live / upcoming / ended for a link you added yourself (same rules as the page uses).
   function savedState(l, s, now) {
