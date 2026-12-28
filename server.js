@@ -143,7 +143,7 @@ const app = express();
 if (SCORES_ONLY) {
   const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
   app.use((req, res, next) => {
-    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && req.path !== '/api/live' && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
+    if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && req.path !== '/api/live' && req.path !== '/api/player-stats' && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
     next();
   });
@@ -165,74 +165,72 @@ app.get('/ads.txt', (_req, res) => {
 });
 app.get('/api/links', wrap(async (_req, res) => res.json(await store.list())));
 
-const DAMITV_URL = 'https://ondemand.st/papi/api/streams';
-const DAMITV_HOSTS = new Set(['ondemand.st', 'damitv.st']);
-const DAMITV_CACHE_MS = 60_000;
-let damitvCache = { at: 0, streams: [] };
-let damitvRequest = null;
 const SPORTS_LINK = /\b(football|soccer|basketball|tennis|rugby|cricket|baseball|hockey|mma|boxing|golf|racing|motorsport|american football|volleyball|cycling|athletics|nfl|nba|wnba|mlb|nhl|ufc|f1|motogp|match|fixture|kickoff|live\s+stream|vs\.?|v\.)\b/i;
-function damitvUrl(value) {
-  try {
-    const url = new URL(String(value || ''));
-    return url.protocol === 'https:' && [...DAMITV_HOSTS].some((host) => url.hostname === host || url.hostname.endsWith('.' + host)) ? url.href : null;
-  } catch {
-    return null;
+
+// ---------- Live schedule and streams: offside.st public API (free, no key). Its rules: call it from the server only, at most every 30 seconds, use the official iframe, never sandbox or cover it. ----------
+const OFFSIDE_URL = process.env.OFFSIDE_URL || 'https://offside.st/api/v1/public/matches';
+const OFFSIDE_CACHE_MS = 30_000;
+const OFFSIDE_SPORTS = { football: ['Football', 'soccer'], basketball: ['Basketball', 'basketball'], 'american football': ['American Football', 'nfl'], boxing: ['Boxing', 'combat'], mma: ['MMA', 'combat'], motorsport: ['Motorsport', 'motor'] };
+const isoDate = (v) => { const d = new Date(v); return v && !isNaN(d) ? d.toISOString() : null; };
+const httpsUrl = (v) => { try { const u = new URL(String(v || '')); return u.protocol === 'https:' && u.href.length <= 500 && !/["'<>\\\s]/.test(String(v)) ? u.href : null; } catch { return null; } };
+const offsideUrl = (v) => { const u = httpsUrl(v); try { const h = u && new URL(u).hostname; return h === 'offside.st' || (h && h.endsWith('.offside.st')) ? u : null; } catch { return null; } }; // the player must come from offside.st itself
+function cleanOffsideMatches(data) {
+  if (!data || !Array.isArray(data.matches)) throw new Error('offside.st returned an invalid matches response.');
+  const added = isoDate(data.updated_at) || new Date().toISOString(), seen = new Set(), out = [];
+  for (const m of data.matches) {
+    if (!m || !m.slug || !m.title) continue;
+    const status = String(m.status || '').toLowerCase(), starts = isoDate(m.starts_at);
+    if (!['live', 'upcoming'].includes(status) || !starts) continue;
+    const id = 'offside:' + starts.slice(0, 10) + ':' + String(m.slug).slice(0, 120);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const sources = (Array.isArray(m.sources) ? m.sources : []).map((x) => ({ name: String((x && x.name) || '').slice(0, 30) || 'Source ' + ((x && x.number) || ''), url: offsideUrl(x && x.embed_url) })).filter((x) => x.url);
+    const url = offsideUrl(m.embed_url) || (sources[0] && sources[0].url) || null; // null: the stream has not been added yet
+    if (url && !sources.some((x) => x.url === url)) sources.unshift({ name: 'Main', url });
+    const [category, sportKey] = OFFSIDE_SPORTS[String(m.sport || '').toLowerCase()] || ['Sports', null], backup = (sources.find((x) => x.url !== url) || {}).url;
+    out.push({
+      id, title: String(m.title).slice(0, 160), category, ...(sportKey ? { sportKey } : {}), league: String(m.league || '').slice(0, 100),
+      url, ...(backup ? { backup } : {}), sources, starts, ...(isoDate(m.live_until) ? { ends: isoDate(m.live_until) } : {}), added, status,
+      poster: httpsUrl(m.poster), home: String(m.home || '').slice(0, 80), away: String(m.away || '').slice(0, 80), homeLogo: httpsUrl(m.home_logo), awayLogo: httpsUrl(m.away_logo),
+      pageUrl: offsideUrl(m.page_url), viewers: 0, alwaysLive: false, feed: 'offside',
+    });
   }
+  return out;
 }
-function damitvDate(value) {
-  const seconds = Number(value);
-  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 8640000000) return null;
-  return new Date(seconds * 1000).toISOString();
-}
-function cleanDamiStreams(data) {
-  if (!data || data.success !== true || !Array.isArray(data.streams)) throw new Error('DAMITV returned an invalid streams response.');
-  const result = [];
-  const added = damitvDate(data.timestamp) || new Date().toISOString();
-  for (const category of data.streams) {
-    if (!category || !Array.isArray(category.streams)) continue;
-    for (const stream of category.streams) {
-      if (!stream || !['live', 'upcoming'].includes(String(stream.status || '').toLowerCase())) continue;
-      const sources = Array.isArray(stream.sources) ? stream.sources : [];
-      const url = damitvUrl(stream.embed) || sources.map((source) => damitvUrl(source && source.embed)).find(Boolean);
-      if (!url || !stream.id || !stream.name) continue;
-      const backup = sources.map((source) => damitvUrl(source && source.embed)).find((candidate) => candidate && candidate !== url);
-      result.push({
-        id: 'damitv:' + String(stream.id),
-        title: String(stream.name).slice(0, 160),
-        category: String(category.category || stream.category_name || 'Sports').slice(0, 80),
-        league: String(stream.league || '').slice(0, 100),
-        url,
-        ...(backup ? { backup } : {}),
-        ...(damitvDate(stream.starts_at) ? { starts: damitvDate(stream.starts_at) } : {}),
-        ...(damitvDate(stream.ends_at) ? { ends: damitvDate(stream.ends_at) } : {}),
-        added,
-        status: String(stream.status).toLowerCase(),
-        poster: damitvUrl(stream.poster),
-        viewers: Number.isFinite(Number(stream.viewers)) ? Math.max(0, Number(stream.viewers)) : 0,
-        alwaysLive: Number(stream.always_live) === 1,
-        damitv: true,
-      });
+let offside = { at: 0, etag: null, streams: [], retryAfter: 0, error: '', restored: false };
+let offsideRequest = null;
+async function loadStreams() {
+  if (!offside.restored) { // after a restart, start from the last good copy
+    offside.restored = true;
+    const saved = await store.getCover('offside:last').catch(() => null);
+    if (saved && Array.isArray(saved.streams)) offside.streams = saved.streams.filter((x) => !x.ends || Date.parse(x.ends) > Date.now());
+  }
+  if (Date.now() - offside.at < OFFSIDE_CACHE_MS || Date.now() < offside.retryAfter) { // fresh enough, or offside.st told us to wait
+    if (!offside.streams.length && offside.error) throw new Error(offside.error);
+    return offside.streams;
+  }
+  if (offsideRequest) return offsideRequest;
+  offsideRequest = (async () => {
+    try {
+      const headers = { Accept: 'application/json', 'User-Agent': `${SITE_NAME} (embed hub)`, ...(offside.etag && offside.streams.length ? { 'If-None-Match': offside.etag } : {}) };
+      const r = await fetch(OFFSIDE_URL, { headers, signal: AbortSignal.timeout(10_000) });
+      if (r.status === 304) { offside.at = Date.now(); return offside.streams; } // nothing changed
+      if (r.status === 429 || r.status === 503) { offside.retryAfter = Date.now() + Math.min(Math.max(Number(r.headers.get('retry-after')) || 60, 10), 600) * 1000; throw new Error('offside.st asked us to wait a moment (HTTP ' + r.status + ').'); }
+      if (!r.ok) throw new Error('offside.st returned HTTP ' + r.status + '.');
+      const streams = cleanOffsideMatches(await r.json());
+      offside = { ...offside, at: Date.now(), etag: r.headers.get('etag'), streams, retryAfter: 0, error: '' };
+      store.setCover('offside:last', { streams, at: Date.now() }).catch(() => {});
+      return streams;
+    } catch (e) {
+      offside.at = Date.now(); // errors are remembered too: no new request for 30 seconds
+      offside.error = e.message;
+      if (offside.streams.length) return offside.streams; // keep showing the last good copy
+      throw e;
     }
-  }
-  return result;
+  })().finally(() => { offsideRequest = null; });
+  return offsideRequest;
 }
-async function loadDamiStreams() {
-  if (Date.now() - damitvCache.at < DAMITV_CACHE_MS) return damitvCache.streams;
-  if (damitvRequest) return damitvRequest;
-  damitvRequest = (async () => {
-    const response = await fetch(DAMITV_URL, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
-    if (!response.ok) throw new Error('DAMITV returned HTTP ' + response.status + '.');
-    const streams = cleanDamiStreams(await response.json());
-    damitvCache = { at: Date.now(), streams };
-    return streams;
-  })();
-  try {
-    return await damitvRequest;
-  } finally {
-    damitvRequest = null;
-  }
-}
-app.get('/api/live-streams', wrap(async (_req, res) => res.json(await loadDamiStreams())));
+app.get('/api/live-streams', wrap(async (_req, res) => res.set('Cache-Control', 'public, max-age=20').json(await loadStreams())));
 
 app.post('/api/auth', requireAdmin, (_req, res) => res.json({ ok: true }));
 
@@ -240,7 +238,7 @@ app.post('/api/links', requireAdmin, wrap(async (req, res) => {
   const title = String(req.body.title || '').trim().slice(0, 120);
   const category = String(req.body.category || '').trim().slice(0, 40) || 'General';
   if (SPORTS_LINK.test(title + ' ' + category)) {
-    return res.status(400).json({ error: 'Sports and match streams are imported automatically from DAMITV. Add only non-sports links here.' });
+    return res.status(400).json({ error: 'Sports and match streams are imported automatically from offside.st. Add only non-sports links here.' });
   }
   const url = extractUrl(req.body.embed);
   if (!title || !url) {
@@ -299,6 +297,7 @@ function fotmobThrottle() {
   fotmobQueue = next.catch(() => {});
   return next;
 }
+let fmBlockedUntil = 0; // FotMob answers its data routes with a Cloudflare bot check: we do not keep asking while that is the case
 const fmLegacy = new Set(); // endpoints that only answer on the old /api/<name> route
 async function fotmobGet(path, params = {}, ttl = 60_000) {
   const search = new URLSearchParams(Object.entries(params).filter(([, value]) => value != null).map(([key, value]) => [key, String(value)]));
@@ -312,6 +311,10 @@ async function fotmobGet(path, params = {}, ttl = 60_000) {
   const saved = await store.getCover(key).catch(() => null);
   if (saved && Date.now() - saved.at < saved.ttl) { cache.set(key, saved); return saved.data; }
   const stale = mem || saved;
+  if (!abs && Date.now() < fmBlockedUntil) { // answered straight away from what we saved, or with a clear reason
+    if (stale) return stale.data;
+    throw Object.assign(new Error('FotMob is blocking this server with a bot check, so it is not asked again for a while.'), { turnstile: true });
+  }
   try {
     if (!inflight.has(key)) {
       inflight.set(key, (async () => {
@@ -320,15 +323,19 @@ async function fotmobGet(path, params = {}, ttl = 60_000) {
           try {
             await fotmobThrottle();
             const response = await fetch(url, { headers: FOTMOB_HEADERS, signal: AbortSignal.timeout(10_000) });
-            if (!response.ok) throw new Error('FotMob returned HTTP ' + response.status + '.');
+            if (!response.ok) {
+              const body = await response.text().catch(() => '');
+              throw Object.assign(new Error('FotMob returned HTTP ' + response.status + (/TURNSTILE/i.test(body) ? ' (bot check)' : '') + '.'), { turnstile: /TURNSTILE/i.test(body) });
+            }
             const text = await response.text(), data = JSON.parse(text);
             if (urls.length > 1 && url !== urls[0]) fmLegacy.add(clean);
             const entry = { data, at: Date.now(), ttl };
             cache.set(key, entry);
             if (text.length < 400_000) store.setCover(key, entry).catch(() => {}); // very large pages (whole leagues) stay in memory only
             return data;
-          } catch (e) { lastError = e; }
+          } catch (e) { lastError = e; if (e.turnstile) break; } // the old route sits behind the same check, so there is no point trying it
         }
+        if (lastError && lastError.turnstile && !abs) { fmBlockedUntil = Date.now() + 15 * 60_000; console.error('FotMob is answering with a bot check (Cloudflare Turnstile). Its data routes are paused for 15 minutes.'); }
         throw lastError;
       })().finally(() => inflight.delete(key)));
     }
@@ -508,7 +515,9 @@ app.get('/api/fotmob/health', wrapN(async (_req, res) => {
   const results = [];
   for (const [label, url] of [['Search', 'https://apigw.fotmob.com/searchapi/suggest?term=arsenal&lang=en'], ['League table', FOTMOB_BASE + '/data/leagues?id=47&tab=table&type=league&timeZone=UTC'],
     ['Team page', FOTMOB_BASE + '/data/teams?id=8633&tab=overview&type=team&timeZone=UTC'], ['Player page', FOTMOB_BASE + '/data/playerData?id=1077894'], ['Matches', FOTMOB_BASE + '/data/matches?date=' + day + '&timezone=UTC'], ['Backup scores (ESPN)', ESPN + 'soccer/eng.1/scoreboard']]) results.push(await probe(label, url));
-  fmHealth = { at: Date.now(), data: { checkedAt: new Date().toISOString(), footballDataKeySet: !!FD_KEY, apiFootballKeySet: !!AF_KEY, results } };
+  const blocked = results.some((r) => /TURNSTILE/i.test(r.reply || ''));
+  fmHealth = { at: Date.now(), data: { checkedAt: new Date().toISOString(), footballDataKeySet: !!FD_KEY, apiFootballKeySet: !!AF_KEY,
+    ...(blocked ? { diagnosis: 'FotMob is blocking this server with a Cloudflare Turnstile bot check on its data routes (search is not blocked). Profiles, statistics, tables and matches from FotMob will not work from here; the site uses API-Football, ESPN and Wikipedia instead.' } : {}), results } };
   res.json(fmHealth.data);
 }));
 
@@ -609,6 +618,60 @@ function afGet(key, ttl, low) {
   if (!inflight.has(key)) inflight.set(key, afFetch(key, ttl, low).finally(() => inflight.delete(key)));
   return inflight.get(key);
 }
+
+// ---------- Player profile and season statistics from API-Football (licensed; needs API_FOOTBALL_KEY). Used when FotMob's player page cannot be reached. ----------
+const plain = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const afSeasonNow = () => { const d = new Date(); return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1; };
+async function afPlayer(name, team) {
+  const words = plain(name).split(/[^A-Za-z0-9]+/).filter((w) => w.length >= 3);
+  if (!words.length) return null;
+  const canons = words.map((w) => Shared.canon(w)), want = Shared.canon(name), given = plain(name).trim().charAt(0).toLowerCase();
+  const sortedWords = (t) => plain(t).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join('|'); // so "Son Heung-min" and "Heung-Min Son" are the same name
+  const score = (p) => {
+    const full = Shared.canon(`${p.firstname || ''} ${p.lastname || ''}`), short = Shared.canon(p.name), sn = Shared.canon(p.lastname || p.name);
+    if (full === want || short === want || sortedWords(`${p.firstname || ''} ${p.lastname || ''}`) === sortedWords(name)) return 4;
+    if (Shared.same(full, want)) return 3;
+    return sn && canons.some((w) => Shared.same(sn, w)) && String(p.firstname || p.name || '').trim().toLowerCase().startsWith(given) ? 2 : 0;
+  };
+  // The search matches surnames, so try the last word first (usual order), then the longest, then the first.
+  let candidates = [];
+  for (const q of [...new Set([words[words.length - 1], [...words].sort((a, b) => b.length - a.length)[0], words[0]])]) {
+    const rows = await afGet('/players/profiles?search=' + encodeURIComponent(q), 7 * 864e5, true);
+    candidates = rows.map((r) => r.player).filter(Boolean).map((p) => ({ p, score: score(p) })).filter((x) => x.score >= 2).sort((x, y) => y.score - x.score).slice(0, 3);
+    if (candidates.length) break;
+  }
+  const season = afSeasonNow(), played = (rows2) => rows2.length && (rows2[0].statistics || []).some((x) => x.games && x.games.appearences > 0);
+  let best = null;
+  for (const { p } of candidates) {
+    let found = await afGet(`/players?id=${p.id}&season=${season}`, 6 * 36e5, true), used = season;
+    if (!played(found)) { const prev = await afGet(`/players?id=${p.id}&season=${season - 1}`, 24 * 36e5, true).catch(() => []); if (played(prev)) { found = prev; used = season - 1; } }
+    const entry = { p: (found[0] && found[0].player) || p, stats: (found[0] && found[0].statistics) || [], season: used };
+    if (team && entry.stats.some((x) => x.team && Shared.same(Shared.canon(x.team.name), Shared.canon(team)))) { best = entry; break; } // the right club settles two players with the same name
+    if (!best) best = entry;
+    if (!team) break;
+  }
+  if (!best) return null;
+  const n = (v) => (v == null || v === '' ? null : Number(v)), first = best.stats[0] || {}, p = best.p;
+  return { source: 'API-Football', name: String(p.name || name).slice(0, 80), photo: safeImage(p.photo) || null, age: n(p.age), nationality: String(p.nationality || '').slice(0, 60), height: String(p.height || '').slice(0, 20), weight: String(p.weight || '').slice(0, 20),
+    position: String((first.games && first.games.position) || p.position || '').slice(0, 30), team: first.team ? { name: String(first.team.name || '').slice(0, 60), logo: safeImage(first.team.logo) || null } : null, season: best.season,
+    stats: best.stats.filter((x) => x.league && x.games).sort((a, b) => (b.games.minutes || 0) - (a.games.minutes || 0)).slice(0, 8).map((x) => ({
+      league: String(x.league.name || '').slice(0, 60), team: String((x.team && x.team.name) || '').slice(0, 40), apps: n(x.games.appearences), starts: n(x.games.lineups), minutes: n(x.games.minutes), rating: x.games.rating ? Number(x.games.rating) : null,
+      goals: n(x.goals && x.goals.total), assists: n(x.goals && x.goals.assists), shots: n(x.shots && x.shots.total), keyPasses: n(x.passes && x.passes.key), yellow: n(x.cards && x.cards.yellow), red: n(x.cards && x.cards.red) })) };
+}
+app.get('/api/player-stats', wrap(async (req, res) => {
+  if (!AF_KEY) return res.status(503).json({ error: 'not_configured' });
+  if (!pushRate(req)) return res.status(429).json({ error: 'slow_down' }); // lookups use your daily request allowance, so one visitor cannot flood them
+  const name = String(req.query.name || '').trim().replace(/\s+/g, ' ').slice(0, 80), team = String(req.query.team || '').trim().slice(0, 80);
+  if (name.length < 3) return res.status(400).json({ error: 'A name is required.' });
+  const key = 'ps:' + Shared.canon(name) + ':' + Shared.canon(team);
+  let hit = await store.getCover(key).catch(() => null);
+  if (!hit || Date.now() - (hit.at || 0) > (hit.data ? 6 * 36e5 : 3 * 36e5)) {
+    try { hit = { data: await afPlayer(name, team), at: Date.now() }; await store.setCover(key, hit).catch(() => {}); }
+    catch (e) { console.error('Player statistics:', e.message); if (!hit) return res.status(502).json({ error: 'unavailable' }); } // an older answer is better than none
+  }
+  if (!hit.data) return res.status(404).json({ error: 'No statistics found.' });
+  res.set('Cache-Control', 'public, max-age=900').json(hit.data);
+}));
 
 // ---------- PitchAPI: main source for match lists, lineups and ratings (API-Football below is the backup) ----------
 const PA_KEY = process.env.PITCHAPI_KEY;
@@ -1272,7 +1335,7 @@ const TITLE_PHOTO = [ // picks the picture from the title: for sports without a 
 function sportPhotoQuery(sport, title, category) {
   const byTitle = ['combat', 'motor', 'other'].includes(sport) && TITLE_PHOTO.find(([re]) => re.test(`${title} ${category || ''}`));
   if (byTitle) return byTitle[1];
-  return sport === 'combat' ? 'mixed martial arts cage fight' : sport === 'motor' ? 'motorsport race car' : SPORT_PHOTO[sport] || null; // null: use the stream's own DAMITV cover
+  return sport === 'combat' ? 'mixed martial arts cage fight' : sport === 'motor' ? 'motorsport race car' : SPORT_PHOTO[sport] || null; // null: use the stream's own poster
 }
 const hashOf = (t) => [...String(t)].reduce((x, c) => (x * 31 + c.charCodeAt(0)) >>> 0, 7);
 async function sportPhoto(query, seed) {
@@ -1316,7 +1379,7 @@ async function resolveCover(link, sportHint) {
 const coverMem = new Map(); // stream id -> { data, next }: the photo that is ready for it, so visitors never wait for Wikimedia
 const coverOf = (m) => m && m.data && m.data.image ? { image: m.data.image, kind: m.data.kind, credit: m.data.credit } : null;
 app.get('/api/cover/:id', wrap(async (req, res) => {
-  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadDamiStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
+  const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
   if (!link) return res.json({ image: null });
   const ready = coverMem.get(link.id);
   if (coverOf(ready) && Date.now() < ready.next) return res.set('Cache-Control', 'public, max-age=3600').json(ready.data);
@@ -1339,7 +1402,7 @@ async function warmCovers() {
   if (warming) return;
   warming = true;
   try {
-    const all = [...(await store.list().catch(() => [])), ...(await loadDamiStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
+    const all = [...(await store.list().catch(() => [])), ...(await loadStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
     for (const id of coverMem.keys()) if (!ids.has(id)) coverMem.delete(id);
     const rank = (l) => (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12);
     const todo = all.filter((l) => { const m = coverMem.get(l.id); return !m || Date.now() >= m.next; }).sort((x, y) => rank(x) - rank(y)).slice(0, 14);
@@ -1763,7 +1826,7 @@ function pushDiff(state, items, ok, now) {
     state.kinds[id] = it.kind; state.snap[id] = it; delete state.miss[id];
   }
   for (const id of Object.keys(state.kinds)) {
-    if (items.has(id) || (id.startsWith('damitv:') ? !ok.dami : !ok.saved)) continue;
+    if (items.has(id) || (id.startsWith('offside:') ? !ok.feed : !ok.saved)) continue;
     state.miss[id] = (state.miss[id] || 0) + 1;
     if (state.miss[id] < 2) continue;
     if (!first && state.kinds[id] === 'live' && state.snap[id]) events.push({ type: 'end', it: state.snap[id] });
@@ -1778,7 +1841,7 @@ async function loadPushState() {
   const st = await store.getCover('push:state').catch(() => null);
   if (!st) return;
   pushState.sent = Array.isArray(st.sent) ? st.sent : [];
-  if (st.kinds && Date.now() - (st.at || 0) < 30 * 60_000) { pushState.kinds = st.kinds; pushState.snap = st.snap || {}; pushState.ready = true; } // a long gap means we cannot tell what we missed, so start fresh
+  if (st.kinds && Date.now() - (st.at || 0) < 30 * 60_000) { pushState.kinds = st.kinds; pushState.snap = st.snap || {}; pushState.ready = true; for (const id of Object.keys(pushState.kinds)) if (id.startsWith('damitv:')) { delete pushState.kinds[id]; delete pushState.snap[id]; } } // a long gap means we cannot tell what we missed, so start fresh
 }
 async function savePushState() {
   const snap = Object.fromEntries(Object.entries(pushState.snap).filter(([id]) => pushState.kinds[id] === 'live'));
@@ -1811,14 +1874,14 @@ async function notifyTick() {
   if (notifying) return;
   notifying = true;
   try {
-    const items = new Map(), ok = { dami: false, saved: false }, now = Date.now();
+    const items = new Map(), ok = { feed: false, saved: false }, now = Date.now();
     const saved = await store.list().then((x) => { ok.saved = true; return x; }).catch(() => []);
     if (saved.length) {
       const sched = new Map((await scheduleData(saved).catch(() => [])).map((x) => [x.id, x]));
       for (const l of saved) { const st = Shared.savedState(l, sched.get(l.id), now); items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: (sched.get(l.id) || {}).league || '', kind: st.kind, start: st.start }); }
     }
-    const dami = await loadDamiStreams().then((x) => { ok.dami = true; return x; }).catch(() => []);
-    for (const l of dami) if (!l.alwaysLive) items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: l.league || '', kind: l.status === 'live' ? 'live' : 'up', start: l.starts ? Date.parse(l.starts) : 0 });
+    const feed = await loadStreams().then((x) => { ok.feed = true; return x; }).catch(() => []);
+    for (const l of feed) if (!l.alwaysLive) items.set(l.id, { id: l.id, title: l.title, category: l.category || '', league: l.league || '', kind: l.status === 'live' ? 'live' : 'up', start: l.starts ? Date.parse(l.starts) : 0 });
     const events = pushDiff(pushState, items, ok, now);
     for (const ev of events) await sendEvent(ev).catch((e) => console.error('Notify failed:', e.message));
     await savePushState();
