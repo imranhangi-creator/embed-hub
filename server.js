@@ -169,6 +169,7 @@ const SPORTS_LINK = /\b(football|soccer|basketball|tennis|rugby|cricket|baseball
 
 // ---------- Live schedule and streams: offside.st public API (free, no key). Its rules: call it from the server only, at most every 30 seconds, use the official iframe, never sandbox or cover it. ----------
 const OFFSIDE_URL = process.env.OFFSIDE_URL || 'https://offside.st/api/v1/public/matches';
+const OFFSIDE_TV_URL = process.env.OFFSIDE_TV_URL || 'https://offside.st/api/v1/tv'; // every Live TV channel on offside.st, sports or not
 const OFFSIDE_CACHE_MS = 30_000;
 const OFFSIDE_SPORTS = { football: ['Football', 'soccer'], basketball: ['Basketball', 'basketball'], 'american football': ['American Football', 'nfl'], boxing: ['Boxing', 'combat'], mma: ['MMA', 'combat'], motorsport: ['Motorsport', 'motor'] };
 const isoDate = (v) => { const d = new Date(v); return v && !isNaN(d) ? d.toISOString() : null; };
@@ -197,36 +198,75 @@ function cleanOffsideMatches(data) {
   }
   return out;
 }
-let offside = { at: 0, etag: null, streams: [], retryAfter: 0, error: '', restored: false };
+// 24/7 Live TV channels from offside.st (Sky Sports, TNT Sports, NBA TV and any other channel in its list).
+function cleanOffsideChannels(data, added) {
+  if (!data || !Array.isArray(data.channels)) throw new Error('offside.st returned an invalid TV channels response.');
+  const seen = new Set(), out = [];
+  for (const c of data.channels) {
+    if (!c || !c.slug || !c.name) continue;
+    const slug = String(c.slug).toLowerCase();
+    if (!/^[a-z0-9-]{1,80}$/.test(slug) || seen.has(slug)) continue;
+    const url = offsideUrl('https://offside.st/embed/live/live/' + slug + '/1'); // the same player URL that offside.st opens for the channel
+    if (!url) continue;
+    seen.add(slug);
+    const title = String(c.name).trim().slice(0, 160), network = String(c.network || '').trim().slice(0, 60) || 'Live TV';
+    if (!title) continue;
+    out.push({
+      id: 'offside:tv:' + slug, title, category: 'Live TV', league: network, url, sources: [{ name: 'Main', url }],
+      starts: added, added, status: 'live', poster: httpsUrl(c.poster), pageUrl: 'https://offside.st/tv/' + slug.replace(/^tv-/, ''),
+      viewers: 0, alwaysLive: true, feed: 'offside',
+    });
+  }
+  return out;
+}
+let offside = { at: 0, etag: null, tvEtag: null, streams: [], tvStreams: [], retryAfter: 0, error: '', tvError: '', restored: false };
 let offsideRequest = null;
+const offsideList = () => [...offside.streams, ...offside.tvStreams];
+async function offsideFetch(url, etag, streams, clean, added) { // one request with its own validator (ETag)
+  const headers = { Accept: 'application/json', 'User-Agent': `${SITE_NAME} (embed hub)`, ...(etag && streams.length ? { 'If-None-Match': etag } : {}) };
+  const r = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });
+  if (r.status === 304) return { notModified: true };
+  if (r.status === 429 || r.status === 503) return { wait: Math.min(Math.max(Number(r.headers.get('retry-after')) || 60, 10), 600) * 1000, status: r.status };
+  if (!r.ok) throw new Error('offside.st returned HTTP ' + r.status + '.');
+  return { streams: clean(await r.json(), added), etag: r.headers.get('etag') };
+}
 async function loadStreams() {
   if (!offside.restored) { // after a restart, start from the last good copy
     offside.restored = true;
     const saved = await store.getCover('offside:last').catch(() => null);
     if (saved && Array.isArray(saved.streams)) offside.streams = saved.streams.filter((x) => !x.ends || Date.parse(x.ends) > Date.now());
+    if (saved && Array.isArray(saved.tvStreams)) offside.tvStreams = saved.tvStreams.filter((x) => !x.ends || Date.parse(x.ends) > Date.now());
   }
   if (Date.now() - offside.at < OFFSIDE_CACHE_MS || Date.now() < offside.retryAfter) { // fresh enough, or offside.st told us to wait
-    if (!offside.streams.length && offside.error) throw new Error(offside.error);
-    return offside.streams;
+    if (!offside.streams.length && !offside.tvStreams.length && offside.error) throw new Error(offside.error);
+    return offsideList();
   }
   if (offsideRequest) return offsideRequest;
   offsideRequest = (async () => {
-    try {
-      const headers = { Accept: 'application/json', 'User-Agent': `${SITE_NAME} (embed hub)`, ...(offside.etag && offside.streams.length ? { 'If-None-Match': offside.etag } : {}) };
-      const r = await fetch(OFFSIDE_URL, { headers, signal: AbortSignal.timeout(10_000) });
-      if (r.status === 304) { offside.at = Date.now(); return offside.streams; } // nothing changed
-      if (r.status === 429 || r.status === 503) { offside.retryAfter = Date.now() + Math.min(Math.max(Number(r.headers.get('retry-after')) || 60, 10), 600) * 1000; throw new Error('offside.st asked us to wait a moment (HTTP ' + r.status + ').'); }
-      if (!r.ok) throw new Error('offside.st returned HTTP ' + r.status + '.');
-      const streams = cleanOffsideMatches(await r.json());
-      offside = { ...offside, at: Date.now(), etag: r.headers.get('etag'), streams, retryAfter: 0, error: '' };
-      store.setCover('offside:last', { streams, at: Date.now() }).catch(() => {});
-      return streams;
-    } catch (e) {
-      offside.at = Date.now(); // errors are remembered too: no new request for 30 seconds
-      offside.error = e.message;
-      if (offside.streams.length) return offside.streams; // keep showing the last good copy
-      throw e;
-    }
+    const added = new Date().toISOString();
+    const [matches, channels] = await Promise.allSettled([ // matches and channels are asked for together, once per 30 seconds
+      offsideFetch(OFFSIDE_URL, offside.etag, offside.streams, cleanOffsideMatches, added),
+      offsideFetch(OFFSIDE_TV_URL, offside.tvEtag, offside.tvStreams, cleanOffsideChannels, added),
+    ]);
+    offside.at = Date.now(); // errors are remembered too: no new request for 30 seconds
+    let wait = 0, error = '', tvError = '';
+    if (matches.status === 'fulfilled') {
+      const v = matches.value;
+      if (v.wait) { wait = Math.max(wait, v.wait); error = 'offside.st asked us to wait a moment (HTTP ' + v.status + ').'; }
+      else if (!v.notModified) { offside.streams = v.streams; offside.etag = v.etag; }
+    } else error = (matches.reason && matches.reason.message) || 'offside.st could not be reached.';
+    if (channels.status === 'fulfilled') {
+      const v = channels.value;
+      if (v.wait) { wait = Math.max(wait, v.wait); tvError = 'offside.st asked us to wait a moment (HTTP ' + v.status + ').'; }
+      else if (!v.notModified) { offside.tvStreams = v.streams; offside.tvEtag = v.etag; }
+    } else tvError = (channels.reason && channels.reason.message) || 'offside.st could not be reached.';
+    offside.retryAfter = wait ? Date.now() + wait : 0;
+    offside.error = error; offside.tvError = tvError;
+    if (error) console.error('offside.st matches:', error);
+    if (tvError) console.error('offside.st channels:', tvError);
+    if (!offside.streams.length && !offside.tvStreams.length && error) throw new Error(error); // nothing saved to show
+    store.setCover('offside:last', { streams: offside.streams, tvStreams: offside.tvStreams, at: Date.now() }).catch(() => {});
+    return offsideList(); // each list keeps its last good copy when only the other one fails
   })().finally(() => { offsideRequest = null; });
   return offsideRequest;
 }
@@ -238,7 +278,7 @@ app.post('/api/links', requireAdmin, wrap(async (req, res) => {
   const title = String(req.body.title || '').trim().slice(0, 120);
   const category = String(req.body.category || '').trim().slice(0, 40) || 'General';
   if (SPORTS_LINK.test(title + ' ' + category)) {
-    return res.status(400).json({ error: 'Sports and match streams are imported automatically from offside.st. Add only non-sports links here.' });
+    return res.status(400).json({ error: 'Matches and Live TV channels are imported automatically from offside.st. Add only other links here.' });
   }
   const url = extractUrl(req.body.embed);
   if (!title || !url) {
