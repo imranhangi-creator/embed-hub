@@ -36,6 +36,29 @@
   li small { color: var(--muted); }
   #panel { display: none; }
   pre { white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: .7rem; font-size: .8rem; }
+  .v-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-top: .9rem; }
+  .v-tile { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .7rem .75rem; min-width: 0; }
+  .v-tile b { display: block; font-size: 1.5rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .v-tile span { display: block; color: var(--muted); font-size: .78rem; line-height: 1.35; }
+  .v-tile span:first-child { font-weight: 600; text-transform: uppercase; letter-spacing: .05em; font-size: .68rem; }
+  .v-tile.live b::before { content: ""; display: inline-block; width: .55rem; height: .55rem; border-radius: 50%; background: #1a9c62; margin-right: .4rem; vertical-align: middle; }
+  .v-tile.live.off b::before { background: var(--line); }
+  .v-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .8rem; }
+  .vbtn { margin: 0; padding: .32rem .7rem; font-size: .82rem; background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; }
+  .vbtn:hover { border-color: var(--ink); }
+  .vbtn.danger { color: var(--bad); }
+  .v-box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .75rem .85rem; margin-top: .8rem; min-width: 0; }
+  .v-box h3 { margin: 0 0 .45rem; font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .v-item { display: flex; justify-content: space-between; gap: .8rem; align-items: baseline; padding: .4rem 0; border-top: 1px solid var(--line); font-size: .88rem; }
+  .v-item:first-child { border-top: 0; padding-top: 0; }
+  .v-item > div, .v-item > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v-item b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v-item small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v-item .v-n { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); font-size: .82rem; }
+  .v-empty { color: var(--muted); font-size: .88rem; margin: .15rem 0; }
+  .v-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: .8rem; align-items: start; }
+  .v-cols .v-box { margin-top: 0; }
+  @media (max-width: 560px) { .v-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .v-cols { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -49,6 +72,24 @@
   </form>
 
   <div id="panel">
+    <h2 style="margin-top:0">Who is using the site</h2>
+    <p class="hint">Anonymous visitor counts for the last 30 days. No names, emails or raw IP addresses are stored. Updates automatically every 30 seconds while this page is open.</p>
+    <div id="v-tiles" class="v-tiles"></div>
+    <div class="v-actions">
+      <button id="v-refresh" class="vbtn" type="button">Refresh now</button>
+      <button id="v-clear" class="vbtn danger" type="button">Clear visitor stats</button>
+      <span id="v-updated" class="hint" style="margin:0"></span>
+    </div>
+    <div class="v-box">
+      <h3>On the site right now</h3>
+      <div id="v-live"><p class="v-empty">Loading…</p></div>
+    </div>
+    <div class="v-box">
+      <h3>Recent visitors</h3>
+      <div id="v-recent"><p class="v-empty">Loading…</p></div>
+    </div>
+    <div id="v-breakdown" class="v-cols"></div>
+
     <form id="add">
       <h2>Add a non-sports link</h2>
       <p class="hint">Sports and match streams are imported automatically from offside.st. Add only non-sports content here.</p>
@@ -188,7 +229,7 @@
     try {
       await api('/api/auth', { method: 'POST' });
       document.getElementById('login').style.display = 'none';
-      loadWelcome(); refreshSponsors(); loadAdCode();
+      loadWelcome(); refreshSponsors(); loadAdCode(); loadVisitors();
       document.getElementById('panel').style.display = 'block';
       say('');
       refresh();
@@ -217,6 +258,87 @@
       refresh();
     } catch (err) { say(err.message, 'err'); }
   };
+
+  // ----- Who is using the site -----
+  const vEl = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const fmtNum = (n) => Number(n || 0).toLocaleString();
+  const fmtAgo = (t) => {
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 10) return 'just now';
+    if (s < 60) return s + 's ago';
+    const m = Math.round(s / 60); if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60); if (h < 48) return h + 'h ago';
+    return Math.round(h / 24) + 'd ago';
+  };
+  function vTile(cls, label, value, sub) {
+    const t = vEl('div', 'v-tile ' + cls);
+    t.append(vEl('span', '', label), vEl('b', '', fmtNum(value)), vEl('span', '', sub));
+    return t;
+  }
+  function vRow(title, sub, right) {
+    const row = vEl('div', 'v-item'), info = vEl('div');
+    info.append(vEl('b', '', title));
+    if (sub) info.append(vEl('small', '', sub));
+    row.append(info, vEl('span', 'v-n', right));
+    return row;
+  }
+  function vBox(title, rows) {
+    const b = vEl('div', 'v-box');
+    b.append(vEl('h3', '', title));
+    if (!rows || !rows.length) { b.append(vEl('p', 'v-empty', 'No data yet.')); return b; }
+    rows.forEach(([name, n]) => { const r = vEl('div', 'v-item'); r.append(vEl('span', '', name), vEl('span', 'v-n', fmtNum(n))); b.append(r); });
+    return b;
+  }
+  function renderVisitors(d) {
+    const live = d.live.count, plural = (n, w) => fmtNum(n) + ' ' + w + (n === 1 ? '' : 's');
+    document.getElementById('v-tiles').replaceChildren(
+      vTile('live' + (live ? '' : ' off'), 'Live now', live, live ? 'on the site right now' : 'nobody active'),
+      vTile('', 'Today', d.today.visitors, plural(d.today.views, 'page view')),
+      vTile('', 'Last 7 days', d.week.visitors, plural(d.week.views, 'page view')),
+      vTile('', 'Last 30 days', d.month.visitors, plural(d.month.views, 'page view')),
+    );
+    const liveBox = document.getElementById('v-live');
+    if (!d.live.visitors.length) liveBox.replaceChildren(vEl('p', 'v-empty', 'No one is on the site right now.'));
+    else liveBox.replaceChildren(...d.live.visitors.map((v) => vRow(
+      'Visitor #' + v.id + ' · ' + v.countryName,
+      [v.device, v.browser, v.os].filter(Boolean).join(' · ') + ' — viewing ' + v.pages.join(', '),
+      'active ' + fmtAgo(v.last),
+    )));
+
+    const recentBox = document.getElementById('v-recent');
+    if (!d.recent.length) recentBox.replaceChildren(vEl('p', 'v-empty', 'No visits recorded yet. Open the public pages on a phone or computer and they will appear here.'));
+    else recentBox.replaceChildren(...d.recent.slice(0, 30).map((e) => {
+      const src = !e.ref || e.ref === 'Direct' ? ' · direct' : e.ref === 'Internal' ? ' · internal link' : ' · from ' + e.ref;
+      return vRow('Visitor #' + e.visitor + ' · ' + e.countryName + ' · ' + e.pageName,
+        [e.device, e.browser, e.os].filter(Boolean).join(' · ') + src, fmtAgo(e.time));
+    }));
+
+    const b = d.breakdown;
+    document.getElementById('v-breakdown').replaceChildren(...[
+      ['Top pages', b.pages.map((x) => [x.name, x.views])],
+      ['Countries', b.countries.map((x) => [x.name, x.views])],
+      ['Devices', b.devices.map((x) => [x.name, x.views])],
+      ['Browsers', b.browsers.map((x) => [x.name, x.views])],
+      ['Where they came from', b.referrers.map((x) => [x.name, x.views])],
+    ].map(([t, rows]) => vBox(t, rows)));
+    const upd = document.getElementById('v-updated');
+    upd.textContent = 'Updated ' + new Date(d.now).toLocaleTimeString() + (d.since ? ' · collecting since ' + new Date(d.since).toLocaleDateString() : '');
+  }
+  let visitorsBusy = false;
+  async function loadVisitors() {
+    if (!key || visitorsBusy) return;
+    visitorsBusy = true;
+    try { renderVisitors(await api('/api/admin/visitors')); }
+    catch (e) { const u = document.getElementById('v-updated'); if (u) u.textContent = 'Could not load visitor stats: ' + e.message; }
+    finally { visitorsBusy = false; }
+  }
+  document.getElementById('v-refresh').onclick = loadVisitors;
+  document.getElementById('v-clear').onclick = async () => {
+    if (!confirm('Clear all visitor statistics? This cannot be undone.')) return;
+    try { await api('/api/admin/visitors/reset', { method: 'POST', body: '{}' }); say('Visitor stats cleared.', 'ok'); loadVisitors(); }
+    catch (e) { say(e.message, 'err'); }
+  };
+  setInterval(() => { if (key && !document.hidden && document.getElementById('panel').style.display !== 'none') loadVisitors(); }, 30000);
 
   // ----- Sponsors and ad code -----
   async function toDataUrl(file) {

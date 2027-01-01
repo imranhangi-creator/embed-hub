@@ -6,6 +6,7 @@ const { createStore } = require('./storage');
 const { createAdminGuard, securityHeaders } = require('./lib/security');
 const { createBudget } = require('./lib/budgets');
 const { registerBranding } = require('./lib/branding');
+const { createAnalytics } = require('./lib/analytics');
 const { registerAdminTools } = require('./routes/admin-tools');
 
 const PORT = process.env.PORT || 3000;
@@ -24,6 +25,7 @@ if (!ADMIN_PASSWORD) {
 
 // ---------- Storage: Postgres if DATABASE_URL is set, otherwise a local file ----------
 const store = createStore(DATABASE_URL);
+const analytics = createAnalytics({ store });
 
 // ---------- Helpers ----------
 // Accepts a plain link OR a pasted <iframe ...> snippet and returns a clean URL.
@@ -57,6 +59,7 @@ const wrapN = (fn) => (req, res, next) => fn(req, res, next).catch((e) => {
 const app = express();
 app.set('trust proxy', 1);
 app.use(securityHeaders);
+app.use(analytics.middleware); // counts visits to the public pages (anonymous stats for the admin page)
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
@@ -1546,6 +1549,10 @@ app.post('/api/admin/adcode', requireAdmin, wrap(async (req, res) => {
   res.json({ ok: true, saved: !!html });
 }));
 
+// ---------- Visitor statistics shown on the admin page (admin only) ----------
+app.get('/api/admin/visitors', requireAdmin, wrap(async (_req, res) => res.json(await analytics.summary())));
+app.post('/api/admin/visitors/reset', requireAdmin, wrap(async (_req, res) => { await analytics.reset(); res.json({ ok: true }); }));
+
 // ---------- Logo, tab icon and search-engine files ----------
 registerBranding(app, { publicDir: path.join(__dirname, 'public'), scoresOnly: SCORES_ONLY });
 
@@ -1727,6 +1734,15 @@ async function startNotifier() {
   setTimeout(notifyTick, 8000);
   setInterval(notifyTick, 60_000);
   console.log('Match notifications are on.');
+}
+
+// Save visitor statistics before a normal shutdown (for example when Render restarts the service).
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    const done = () => process.exit(0);
+    const timer = setTimeout(done, 2500); if (timer.unref) timer.unref();
+    analytics.flush().catch(() => {}).finally(done);
+  });
 }
 
 // ---------- Start ----------
