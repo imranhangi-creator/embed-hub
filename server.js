@@ -1308,6 +1308,7 @@ async function sportPhoto(query, seed) {
   return saved.list.length ? { ...saved.list[seed % saved.list.length], kind: 'sport', venue: '', team: '' } : null;
 }
 
+const coverKeyOf = (link) => { const target = coverTarget(link.title, link.category); return target ? target.key : 't:' + Shared.norm(link.title); };
 // Works out the photo for one stream, and every stream ends up with a real one: your own photo (admin page), else a football stadium or player, else a photo of the sport itself.
 async function resolveCover(link, sportHint) {
   const target = coverTarget(link.title, link.category), seed = hashOf(link.title);
@@ -1334,25 +1335,62 @@ async function resolveCover(link, sportHint) {
   return hit.image ? hit : null;
 }
 
-const coverMem = new Map(); // stream id -> { data, next }: the photo that is ready for it, so visitors never wait for Wikimedia
+const coverMem = new Map(); // stream id -> { data, next, at }: the photo that is ready for it, so visitors never wait for Wikimedia
 const coverOf = (m) => m && m.data && m.data.image ? { image: m.data.image, kind: m.data.kind, credit: m.data.credit } : null;
+const COVER_TTL = 6 * 36e5, COVER_MISS_TTL = 10 * 60_000, COVER_KEEP = 30 * 864e5, COVER_PREFIX = 'cm:';
+const coverEntry = (data) => ({ data, next: Date.now() + (data ? COVER_TTL : COVER_MISS_TTL), at: Date.now() });
+function saveCover(id, entry) {
+  coverMem.set(id, entry);
+  store.setCover(COVER_PREFIX + id, entry).catch(() => {}); // remembered in storage, so a restart or a free-host sleep keeps the same ready photo
+}
+function dropCover(id) {
+  coverMem.delete(id);
+  store.setCover(COVER_PREFIX + id, { data: null, next: 0, at: 0 }).catch(() => {});
+}
+let coverLoaded = null;
+function loadCoverMem() { // bring back the saved photos once per process, before any visitor asks
+  if (!coverLoaded) coverLoaded = (async () => {
+    const saved = await store.listCovers().catch(() => []), now = Date.now();
+    saved.forEach((row) => {
+      if (!row || typeof row.key !== 'string' || !row.key.startsWith(COVER_PREFIX)) return;
+      const id = row.key.slice(COVER_PREFIX.length), d = row.data, at = row.at || 0;
+      if (!d || !d.image || coverMem.has(id) || now - at > COVER_KEEP) return;
+      coverMem.set(id, { data: d, next: row.next || 0, at });
+    });
+  })();
+  return coverLoaded;
+}
+const coverRefreshing = new Set();
+async function refreshCover(link, sportHint) { // look for a newer photo in the background; the visitor keeps seeing the saved one meanwhile
+  if (coverRefreshing.has(link.id)) return;
+  coverRefreshing.add(link.id);
+  try { saveCover(link.id, coverEntry(await resolveCover(link, sportHint))); }
+  catch (e) { console.error(e.message); }
+  finally { coverRefreshing.delete(link.id); }
+}
 app.get('/api/cover/:id', wrap(async (req, res) => {
+  await loadCoverMem();
   const link = (await store.list()).find((l) => l.id === req.params.id) || (await loadStreams().catch(() => [])).find((l) => l.id === req.params.id); // only known streams can trigger a lookup
   if (!link) return res.json({ image: null });
-  const ready = coverMem.get(link.id);
-  if (coverOf(ready) && Date.now() < ready.next) return res.set('Cache-Control', 'public, max-age=3600').json(ready.data);
+  const ready = coverMem.get(link.id), sportHint = String(req.query.sport || '');
+  if (coverOf(ready)) {
+    if (Date.now() >= ready.next) refreshCover(link, sportHint);
+    return res.set('Cache-Control', 'public, max-age=3600').json(ready.data);
+  }
+  if (ready && Date.now() < ready.next) return res.json({ image: null }); // checked recently and there was no photo
   try {
-    const data = await resolveCover(link, String(req.query.sport || ''));
-    coverMem.set(link.id, { data, next: Date.now() + (data ? 6 * 36e5 : 10 * 60_000) });
+    const data = await resolveCover(link, sportHint);
+    saveCover(link.id, coverEntry(data));
     if (data && data.image) res.set('Cache-Control', 'public, max-age=3600');
     res.json(data && data.image ? data : { image: null });
   } catch (e) { console.error(e.message); res.json({ image: null }); }
 }));
 // Every photo that is ready, in one answer: the page uses it before it first draws, so cards do not fill in one by one.
 app.get('/api/covers', wrap(async (_req, res) => {
+  await loadCoverMem();
   const out = {};
   for (const [id, m] of coverMem) { const c = coverOf(m); if (c) out[id] = c; }
-  res.set('Cache-Control', 'public, max-age=20').json(out);
+  res.set('Cache-Control', 'public, max-age=30').json(out);
 }));
 // Looks up the photos for new streams in the background (live ones first), a few at a time, so they are ready before anyone asks.
 let warming = false;
@@ -1360,16 +1398,17 @@ async function warmCovers() {
   if (warming) return;
   warming = true;
   try {
+    await loadCoverMem();
     const all = [...(await store.list().catch(() => [])), ...(await loadStreams().catch(() => []))], ids = new Set(all.map((l) => l.id));
-    for (const id of coverMem.keys()) if (!ids.has(id)) coverMem.delete(id);
+    for (const id of coverMem.keys()) if (!ids.has(id)) dropCover(id);
     const rank = (l) => (l.poster ? 1 : 0) * 1e15 + (l.status === 'live' ? 0 : 1) * 1e13 + (l.starts ? Date.parse(l.starts) || 0 : 9e12); // streams that come with their own picture can wait
     const todo = all.filter((l) => { const m = coverMem.get(l.id); return !m || Date.now() >= m.next; }).sort((x, y) => rank(x) - rank(y)).slice(0, 14);
     let i = 0;
     await Promise.all([0, 1, 2].map(async () => {
       while (i < todo.length) {
         const l = todo[i++];
-        try { const data = await resolveCover(l); coverMem.set(l.id, { data, next: Date.now() + (data ? 6 * 36e5 : 10 * 60_000) }); }
-        catch (e) { coverMem.set(l.id, { data: null, next: Date.now() + 60_000 }); } // try again in a minute
+        try { saveCover(l.id, coverEntry(await resolveCover(l))); }
+        catch (e) { coverMem.set(l.id, { data: null, next: Date.now() + 60_000, at: Date.now() }); } // try again in a minute; a failure is not saved
       }
     }));
   } catch (e) { console.error('Photo warm-up:', e.message); } finally { warming = false; }
@@ -1393,8 +1432,12 @@ app.post('/api/admin/cover-check', requireAdmin, wrap(async (req, res) => {
 app.post('/api/admin/cover-override', requireAdmin, wrap(async (req, res) => {
   const title = String(req.body.title || '').trim().slice(0, 200);
   if (!title) return res.status(400).json({ error: 'Type the match title in the box first.' });
-  const target = coverTarget(title, String(req.body.category || '')), key = 'ov:' + (target ? target.key : 't:' + Shared.norm(title));
-  if (req.body.remove) { await store.setCover(key, { off: true, at: Date.now() }); return res.json({ message: 'Custom photo removed. This title goes back to the automatic photo.' }); }
+  const target = coverTarget(title, String(req.body.category || '')), baseKey = target ? target.key : 't:' + Shared.norm(title), key = 'ov:' + baseKey;
+  if (req.body.remove) {
+    await store.setCover(key, { off: true, at: Date.now() });
+    await dropCoversFor(baseKey);
+    return res.json({ message: 'Custom photo removed. This title goes back to the automatic photo.' });
+  }
   const raw = String(req.body.image || '').trim().slice(0, 600), file = raw.match(/commons\.wikimedia\.org\/wiki\/(File:[^?#\s]+)/i);
   let entry;
   if (file) {
@@ -1410,8 +1453,15 @@ app.post('/api/admin/cover-override', requireAdmin, wrap(async (req, res) => {
     entry = { image: u.href, credit: credit ? { author: credit, license: 'provided by the site owner', url: u.href } : null };
   }
   await store.setCover(key, { ...entry, venue: '', team: title.slice(0, 80), at: Date.now() });
-  res.json({ message: 'Saved. This title now uses your photo (visitors see it within a minute).' + (target ? '' : ' (Could not read teams from this title, so it is matched by its exact wording.)') });
+  await dropCoversFor(baseKey);
+  res.json({ message: 'Saved. This title now uses your photo.' + (target ? '' : ' (Could not read teams from this title, so it is matched by its exact wording.)') });
 }));
+
+// A custom photo changed: forget the ready photos of every stream that title covers, so the new one appears at once.
+async function dropCoversFor(baseKey) {
+  const all = [...(await store.list().catch(() => [])), ...(await loadStreams().catch(() => []))];
+  for (const l of all) if (coverKeyOf(l) === baseKey) dropCover(l.id);
+}
 
 // Everyone who took a photo that appears on the site (shown on /credits.html).
 app.get('/api/credits', wrap(async (_req, res) => {
@@ -1824,5 +1874,5 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
 
 // ---------- Start ----------
 store.init()
-  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); startCoverWarmer(); }))
+  .then(() => app.listen(PORT, () => { console.log(`${SITE_NAME} running on port ${PORT}. Storage: ${store.name}`); startNotifier(); loadCoverMem().catch(() => {}); startCoverWarmer(); }))
   .catch((e) => { console.error('Could not start. Check DATABASE_URL.', e.message); process.exit(1); });

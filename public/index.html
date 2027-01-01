@@ -370,7 +370,30 @@
     el('a', { className: 'bn', href: '/scores.html', innerHTML: svg('scores') + 'Scores' }));
 
   // Photos: stadium first, then a player (both from Wikimedia Commons, chosen by the server), then the stream's own poster, then a plain tile.
-  const covers = {}, asked = new Map(); let coverBusy = false;
+  const covers = {}, asked = new Map(), COVERS_KEY = 'eh-covers-v1', COVER_OK = /^https:\/\/[\w.-]+\/[^\s"\\<>]+$/;
+  let coverBusy = false, coverSaveTimer = 0;
+  // Keep each stream's photo in this browser, so a new visit shows the same picture at once instead of loading it again.
+  try {
+    const raw = JSON.parse(localStorage.getItem(COVERS_KEY) || '{}'), now = Date.now();
+    Object.entries(raw).forEach(([id, c]) => {
+      if (!c || !COVER_OK.test(c.image || '') || now - (c.at || 0) > 14 * 864e5) return;
+      covers[id] = { image: c.image, kind: c.kind || 'sport', credit: c.credit || null, _at: c.at || now };
+      asked.set(id, c.at || now); // already known in this browser: no need to ask the server for it again
+    });
+  } catch (e) {}
+  function saveCovers() { clearTimeout(coverSaveTimer); coverSaveTimer = setTimeout(writeCovers, 200); }
+  function writeCovers() {
+    try {
+      const keep = new Set(links.map((l) => l.id)), out = {};
+      Object.keys(covers).forEach((id) => {
+        const c = covers[id];
+        if (!c || !COVER_OK.test(c.image || '') || (keep.size && !keep.has(id))) return;
+        out[id] = { image: c.image, kind: c.kind, credit: c.credit, at: c._at || Date.now() };
+      });
+      localStorage.setItem(COVERS_KEY, JSON.stringify(out));
+    } catch (e) {}
+  }
+  addEventListener('pagehide', writeCovers);
   const sized = (u, w) => u.replace(/\/1920px-/, '/' + w + 'px-'); // Commons serves fixed thumbnail widths
   // Photos are real <img> tags: the browser loads them only when they are near the screen, decodes them off the main thread, and the next address is tried if one fails.
   const CARD_W = (window.devicePixelRatio || 1) >= 1.75 ? 960 : 500;
@@ -389,28 +412,49 @@
   }
   function paint(n) {
     const l = n._l, c = covers[l.id], hero = n.dataset.w === '1920', urls = photoUrls(l, c, n.dataset.w);
-    const old = n.querySelector('img');
-    if (old && old._urls === urls.join('|')) return; // already showing the best choice
+    const old = n.querySelector('img'), want = urls.join('|');
+    if (old && old._urls === want) return; // already showing the best choice
+    const shown = old && old.getAttribute('src');
+    if (old && shown && urls.includes(shown)) { old._urls = want; old._list = urls; return; } // same picture is already on screen: keep it, just remember the new fallbacks
     n.querySelectorAll('img').forEach((x) => x.remove());
     n.classList.remove('has', 'player');
     if (!urls.length) return;
-    const im = el('img', { alt: '', decoding: 'async', loading: hero ? 'eager' : 'lazy', referrerPolicy: 'no-referrer' }); im._urls = urls.join('|');
-    let i = 0;
-    const next = () => { if (i < urls.length) im.src = urls[i++]; else im.remove(); };
-    im.onerror = next;
-    im.onload = () => {
-      const mine = !!c && urls[i - 1] !== l.poster, last = i >= urls.length; // mine: a Wikimedia photo; otherwise the stream's own picture
-      if (!photoFits(im.naturalWidth, im.naturalHeight, !mine, hero, last)) return next();
-      n.classList.add('has'); n.classList.toggle('player', mine && c.kind === 'player');
-      n.title = mine && c.credit ? 'Photo: ' + c.credit.author + ' (' + c.credit.license + ')' : '';
-      if (n._done) n._done(mine ? c.credit : null);
+    const im = el('img', { alt: '', decoding: 'async', loading: hero ? 'eager' : 'lazy', referrerPolicy: 'no-referrer' }); im._urls = want; im._list = urls;
+    let i = 0, applied = '';
+    const next = () => {
+      const list = im._list || urls;
+      if (i >= list.length) { im.remove(); return; }
+      im.src = list[i++];
+      if (im.complete && im.naturalWidth) apply(); // already in the browser cache: show it straight away, without waiting for a fade-in
     };
+    function apply() {
+      const list = im._list || urls, src = list[i - 1];
+      if (!src || !im.naturalWidth || applied === src) return;
+      const cur = covers[l.id] || c, mine = !!cur && src !== l.poster, last = i >= list.length; // mine: a Wikimedia or chosen photo; otherwise the stream's own picture
+      if (!photoFits(im.naturalWidth, im.naturalHeight, !mine, hero, last)) return next();
+      applied = src;
+      n.classList.add('has'); n.classList.toggle('player', mine && cur.kind === 'player');
+      n.title = mine && cur.credit ? 'Photo: ' + cur.credit.author + ' (' + cur.credit.license + ')' : '';
+      if (n._done) n._done(mine ? cur.credit : null);
+    }
+    im.onerror = next;
+    im.onload = apply;
     n.append(im); next();
   }
   async function preloadCovers() {
     try {
       const r = await fetch('/api/covers'); if (!r.ok) return;
-      Object.entries(await r.json()).forEach(([id, c]) => { if (c && c.image && /^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(c.image)) { covers[id] = c; asked.set(id, Date.now()); } });
+      const fresh = await r.json(); let got = false;
+      Object.entries(fresh).forEach(([id, c]) => {
+        if (!c || !COVER_OK.test(c.image || '')) return;
+        got = true; asked.set(id, Date.now());
+        const old = covers[id];
+        if (old && old.image === c.image && old.kind === c.kind) { old._at = Date.now(); old.credit = c.credit || old.credit; return; }
+        covers[id] = { image: c.image, kind: c.kind, credit: c.credit, _at: Date.now() };
+        document.querySelectorAll('.ph[data-id="' + CSS.escape(id) + '"]').forEach(paint);
+        if (heroItems[heroIdx] && heroItems[heroIdx].l.id === id) renderHero();
+      });
+      if (got) saveCovers();
     } catch (e) {}
   }
   async function loadCovers() {
@@ -421,8 +465,9 @@
         const l = queue.shift(); asked.set(l.id, Date.now());
         try {
           const d = await (await fetch('/api/cover/' + encodeURIComponent(l.id) + '?sport=' + sportKey(l))).json();
-          if (!d.image || !/^https:\/\/[\w.-]+\/[^\s"\\<>]+$/.test(d.image)) continue;
-          covers[l.id] = d;
+          if (!d.image || !COVER_OK.test(d.image)) continue;
+          covers[l.id] = { image: d.image, kind: d.kind, credit: d.credit, _at: Date.now() };
+          saveCovers();
           document.querySelectorAll('.ph[data-id="' + CSS.escape(l.id) + '"]').forEach(paint);
           if (heroItems[heroIdx] && heroItems[heroIdx].l.id === l.id) renderHero();
         } catch (e) {}
