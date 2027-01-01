@@ -2,11 +2,12 @@
 (() => {
   'use strict';
   const D = document.documentElement;
-  const VERSION = '1.2', VERSION_DATE = 'January 2027';
+  const VERSION = '1.3', VERSION_DATE = 'January 2027';
   const KEY = 'eh-settings';
   const DEF = { theme: 'auto', accent: 'orange', size: 'normal', density: 'comfortable', splash: true, motion: false };
   const ACCENTS = [['orange', '#ff6b3d', 'Orange'], ['blue', '#4c8dff', 'Blue'], ['green', '#2fbf84', 'Green'], ['purple', '#9b7bf5', 'Purple'], ['pink', '#f5539b', 'Pink']];
   const WHATS_NEW = [
+    ['Cookie choice', 'You decide whether the site may use optional cookies for ads. Pick "Allow all cookies" or "Essential only" in the banner, or change it any time in Settings > Cookies.'],
     ['Settings and personalising', 'Pick light, dark or automatic mode, an accent colour, text size and compact cards. Your choices are remembered.'],
     ['New Year flash', 'A short New Year surprise greets you when you open the site in January. It shows once, then stops after the last day of January.'],
     ['Splash screen', 'A smooth welcome screen when you open the site.'],
@@ -81,6 +82,36 @@
           toggle('Splash screen', 'Show the welcome screen when you open the site.', S.splash, (v) => change({ splash: v })),
           toggle('Reduce motion', 'Turn off animations and other visual effects.', S.motion, (v) => change({ motion: v }))),
         (() => { const r = el('button', { type: 'button', className: 'sp-reset', textContent: 'Reset to defaults' }); r.onclick = () => { S = { ...DEF }; save(); apply(); renderPanel(); mini('Settings reset'); }; return r; })());
+    } else if (tab === 'cookies') {
+      const cur = window.EHCookies ? window.EHCookies.get() : null;
+      const status = cur === 'all'
+        ? 'Allowed. Optional cookies for ads and ad measurement are on.'
+        : cur === 'essential'
+          ? 'Essential only. Optional cookies for ads and ad measurement are off.'
+          : 'No choice yet. Optional cookies stay off until you choose.';
+      const pick = (v) => {
+        if (!window.EHCookies) return;
+        const prev = window.EHCookies.get();
+        window.EHCookies.set(v);
+        if (prev === 'all' && v !== 'all') { location.reload(); return; } // reload so scripts that were already loaded stop running
+        renderPanel();
+        mini(v === 'all' ? 'All cookies allowed' : 'Only essential cookies allowed');
+      };
+      const opt = (v, title, desc) => {
+        const b = el('button', { type: 'button', className: 'cbtn' }, el('b', { textContent: title }), el('small', { textContent: desc }));
+        b.setAttribute('aria-pressed', String(cur === v));
+        b.onclick = () => pick(v);
+        return b;
+      };
+      const policy = el('a', { className: 'sp-link', href: '/privacy.html#cookies', textContent: 'Read the cookie policy' }); policy.onclick = () => closePanel();
+      body.replaceChildren(
+        el('div', { className: 'sp-g' }, el('h3', { textContent: 'Cookies' }),
+          el('p', { className: 'sp-note', textContent: status }),
+          el('div', { className: 'cchoice' },
+            opt('all', 'Allow all cookies', 'Ads and ad measurement may use cookies.'),
+            opt('essential', 'Essential only', 'Only storage needed to run the site. No ad cookies.')),
+          el('p', { className: 'sp-note', textContent: 'Essential storage remembers your settings, splash screen and this choice. You can change it here at any time.' }),
+          policy));
     } else {
       const n = await getNotice();
       if (tab !== 'notices') return;
@@ -103,7 +134,7 @@
     overlay = el('div', { id: 'sp-ov' }); overlay.onclick = closePanel;
     panel = el('aside', { id: 'sp', tabIndex: -1 }); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Settings'); panel.setAttribute('aria-hidden', 'true');
     const x = el('button', { type: 'button', className: 'sp-x', textContent: '\u00d7' }); x.setAttribute('aria-label', 'Close settings'); x.onclick = closePanel;
-    const tabs = el('div', { className: 'sp-tabs' }, ...[['custom', 'Customize'], ['notices', 'Notices']].map(([k, label]) => { const b = el('button', { type: 'button', textContent: label }); b.dataset.t = k; b.onclick = () => { tab = k; renderPanel(); }; if (k === 'notices') b.append(el('i', { className: 'dot', id: 'eh-ndot', hidden: true })); return b; }));
+    const tabs = el('div', { className: 'sp-tabs' }, ...[['custom', 'Customize'], ['cookies', 'Cookies'], ['notices', 'Notices']].map(([k, label]) => { const b = el('button', { type: 'button', textContent: label }); b.dataset.t = k; b.onclick = () => { tab = k; renderPanel(); }; if (k === 'notices') b.append(el('i', { className: 'dot', id: 'eh-ndot', hidden: true })); return b; }));
     body = el('div', { className: 'sp-body' });
     panel.append(el('div', { className: 'sp-head' }, el('h2', { textContent: 'Settings' }), x), tabs, body);
     document.body.append(overlay, panel);

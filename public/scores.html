@@ -239,6 +239,7 @@
 </style>
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/app.css">
+<script src="/cookies.js"></script>
 <script src="/app.js" defer></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b0c10">
@@ -304,7 +305,7 @@
   <div id="ml"></div>
 </dialog>
 
-<footer><div class="wrap">Match information and statistics from FotMob via its unofficial API, with backup live scores from ESPN's public scoreboards. Match highlights from ScoreBat official sources. Live scores refresh every minute. <a href="/privacy.html">Privacy, about &amp; contact</a></div></footer>
+<footer><div class="wrap">Match information and statistics from FotMob via its unofficial API, with backup live scores from ESPN's public scoreboards. Match highlights from ScoreBat official sources. Live scores refresh every minute. <a href="/privacy.html">Privacy, about &amp; contact</a> · <a href="/privacy.html#cookies">Cookie settings</a></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -1100,8 +1101,14 @@
     fetch('/api/matches?date=' + date + '&country=' + encodeURIComponent(country)).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 60000);
 
   // Ads appear only on this page, and only once ADSENSE_CLIENT is set on the server.
+  // Optional ad cookies (AdSense, ad network code, Adscod) load only after the visitor picks "Allow all cookies" (see cookies.js).
+  function adsAllowed() { return !!(window.EHCookies && window.EHCookies.adsAllowed()); }
   function loadAds(client, slot) {
-    document.head.append(el('script', { async: true, crossOrigin: 'anonymous', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-' + client }));
+    if (!document.querySelector('script[data-eh-adsense]')) {
+      const s = el('script', { async: true, crossOrigin: 'anonymous', src: 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-' + client });
+      s.dataset.ehAdsense = '1';
+      document.head.append(s);
+    }
     if (!slot) return; // no slot ID: Google's automatic ads decide placement
     ['ad-top', 'ad-bottom'].forEach((id) => {
       const ins = el('ins', { className: 'adsbygoogle' });
@@ -1113,34 +1120,46 @@
     });
   }
 
-  // The two ad slots show, in this order of preference: a sponsor banner, then code from an ad network, then Google AdSense.
-  async function fillAds(c) {
-    const get = (u, d) => fetch(u).then((r) => (r.ok ? r.json() : d)).catch(() => d);
-    const [sp, code] = await Promise.all([get('/api/sponsors', []), get('/api/adcode', {})]);
-    const list = [...sp].sort(() => Math.random() - 0.5);
+  // The two ad slots show, in this order of preference: a sponsor banner (first-party, no cookies), then code from an ad network, then Google AdSense.
+  let adsCfg = null, sponsorsSorted = [], adCode = {};
+  function paintAds() {
+    if (!adsCfg) return;
+    const allowed = adsAllowed(), slots = ['ad-top', 'ad-bottom'];
     let used = 0;
-    ['ad-top', 'ad-bottom'].forEach((id, i) => {
+    slots.forEach((id, i) => {
       const box = $(id);
-      if (list[i]) {
-        const a = el('a', { className: 'sponsor', href: '/s/' + list[i].id, target: '_blank', rel: 'sponsored noopener noreferrer' }, el('img', { src: list[i].image, alt: 'Sponsored: ' + list[i].name, loading: 'lazy' }));
+      box.replaceChildren();
+      if (sponsorsSorted[i]) {
+        const a = el('a', { className: 'sponsor', href: '/s/' + sponsorsSorted[i].id, target: '_blank', rel: 'sponsored noopener noreferrer' }, el('img', { src: sponsorsSorted[i].image, alt: 'Sponsored: ' + sponsorsSorted[i].name, loading: 'lazy' }));
         box.append(el('small', { textContent: 'Sponsored' }), a); used++;
-      } else if (code && code.html) {
+      } else if (allowed && adCode && adCode.html) {
         const f = el('iframe', { title: 'Advertisement', loading: 'lazy' });
         f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox'); // no access to this page, its storage or its cookies
-        f.style.cssText = 'width:100%;border:0;height:' + (code.height || 100) + 'px';
-        f.srcdoc = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;display:flex;justify-content:center">' + code.html;
+        f.style.cssText = 'width:100%;border:0;height:' + (adCode.height || 100) + 'px';
+        f.srcdoc = '<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0;display:flex;justify-content:center">' + adCode.html;
         box.append(el('small', { textContent: 'Advertisement' }), f); used++;
       }
     });
-    if (!used && c.adsClient) loadAds(c.adsClient, c.adsSlot);
+    if (!used && allowed && adsCfg.adsClient) loadAds(adsCfg.adsClient, adsCfg.adsSlot);
+    $('ad-adscod').replaceChildren();
+    if (allowed) fillAdscod();
+  }
+  async function refreshAds() {
+    if (!adsCfg) return;
+    const get = (u, d) => fetch(u).then((r) => (r.ok ? r.json() : d)).catch(() => d);
+    const [sp, code] = await Promise.all([get('/api/sponsors', []), get('/api/adcode', {})]);
+    sponsorsSorted = [...sp].sort(() => Math.random() - 0.5);
+    adCode = code || {};
+    paintAds();
   }
 
   fetch('/api/config').then((r) => r.json()).then((c) => {
     $('site-name').textContent = c.siteName; $('logoL').textContent = c.siteName.trim().charAt(0).toUpperCase() || 'E';
     document.title = 'Scores & Fixtures \u00b7 ' + c.siteName;
     if (c.scoresOnly) document.querySelector('nav').hidden = true;
-    fillAds(c);
+    adsCfg = c; refreshAds();
   }).catch(() => {});
+  if (window.EHCookies) EHCookies.onChange(() => { if (adsCfg) refreshAds(); });
   // Adscod native ad. The server returns nothing unless ADSCOD_API_KEY is set, and the slot stays hidden until there is an ad to show.
   async function fillAdscod() {
     try {
@@ -1156,7 +1175,7 @@
     } catch (e) {}
   }
 
-  render(); loadMatches(); fillAdscod();
+  render(); loadMatches();
 </script>
 </body>
 </html>

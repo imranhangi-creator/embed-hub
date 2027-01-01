@@ -63,7 +63,7 @@ app.use(analytics.middleware); // counts visits to the public pages (anonymous s
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/api/notice', '/api/sponsors', '/api/adcode']);
+  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/cookies.js', '/api/notice', '/api/sponsors', '/api/adcode']);
   app.use((req, res, next) => {
     if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && req.path !== '/api/live' && req.path !== '/api/player-stats' && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
@@ -74,7 +74,7 @@ if (SCORES_ONLY) {
 const smallJson = express.json({ limit: '20kb' });
 app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/admin/sponsors' ? next() : smallJson(req, res, next)));
 app.use(express.static(path.join(__dirname, 'public'), {
-  setHeaders: (res, file) => { if (/[\\/]app\.(css|js)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=300'); },
+  setHeaders: (res, file) => { if (/[\\/](app\.(css|js)|cookies\.js)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=300'); },
 }));
 
 app.get('/tv', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'tv.html')));

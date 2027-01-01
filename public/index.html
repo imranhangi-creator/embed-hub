@@ -217,6 +217,7 @@
 </style>
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/app.css">
+<script src="/cookies.js"></script>
 <script src="/app.js" defer></script>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#0b0c10">
@@ -257,7 +258,7 @@
 
 <nav class="bnav" id="bnav" aria-label="Sections"></nav>
 
-<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a> · Live schedule and streams from <a href="https://offside.st/" target="_blank" rel="noopener">offside.st</a>.</span></div></footer>
+<footer><div class="wrap"><span id="foot"></span><span><a href="/scores.html">Scores</a> · <a href="/tv.html">TV mode</a> · Stadium and player photos from Wikimedia Commons. <a href="/credits.html">Photo credits</a> · <a href="/privacy.html">Privacy</a> · <a href="/privacy.html#cookies">Cookies</a> · Live schedule and streams from <a href="https://offside.st/" target="_blank" rel="noopener">offside.st</a>.</span></div></footer>
 
 <script src="/shared.js"></script>
 <script>
