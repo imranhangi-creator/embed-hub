@@ -1101,7 +1101,7 @@
     fetch('/api/matches?date=' + date + '&country=' + encodeURIComponent(country)).then((r) => r.ok ? r.json() : null).then((d) => { if (d && date === TODAY) { matches = d; renderChips(); renderMatches(); } }).catch(() => {}); } }, 60000);
 
   // Ads appear only on this page, and only once ADSENSE_CLIENT is set on the server.
-  // Optional ad cookies (AdSense, ad network code, Adscod) load only after the visitor picks "Allow all cookies" (see cookies.js).
+  // Optional ad cookies (AdSense and ad network code) load only after the visitor picks "Allow all cookies" (see cookies.js).
   function adsAllowed() { return !!(window.EHCookies && window.EHCookies.adsAllowed()); }
   function loadAds(client, slot) {
     if (!document.querySelector('script[data-eh-adsense]')) {
@@ -1142,7 +1142,7 @@
     });
     if (!used && allowed && adsCfg.adsClient) loadAds(adsCfg.adsClient, adsCfg.adsSlot);
     $('ad-adscod').replaceChildren();
-    if (allowed) fillAdscod();
+    fillAdscod(); // Adscod is a native text ad served by our own server: no third-party script or cookie on this site, so it shows for every visitor
   }
   async function refreshAds() {
     if (!adsCfg) return;

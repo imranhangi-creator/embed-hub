@@ -63,7 +63,7 @@ app.use(analytics.middleware); // counts visits to the public pages (anonymous s
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
-  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/cookies.js', '/api/notice', '/api/sponsors', '/api/adcode']);
+  const allowed = new Set(['/', '/scores.html', '/privacy.html', '/ads.txt', '/api/matches', '/api/config', '/api/highlights', '/robots.txt', '/sitemap.xml', '/logo.png', '/logo.svg', '/favicon.ico', '/apple-touch-icon.png', '/manifest.webmanifest', '/sw.js', '/shared.js', '/icon-192.png', '/icon-512.png', '/app.css', '/app.js', '/cookies.js', '/api/notice', '/api/sponsors', '/api/adcode', '/api/adscod']);
   app.use((req, res, next) => {
     if (!allowed.has(req.path) && !req.path.startsWith('/api/standings/') && !req.path.startsWith('/api/match/') && !req.path.startsWith('/api/fotmob/') && !req.path.startsWith('/api/profile') && !req.path.startsWith('/api/push/') && req.path !== '/api/live' && req.path !== '/api/player-stats' && !req.path.startsWith('/s/')) return res.status(404).send('Not found');
     if (req.path === '/') req.url = '/scores.html';
@@ -1548,6 +1548,83 @@ app.post('/api/admin/adcode', requireAdmin, wrap(async (req, res) => {
   await store.setCover('cfg:adcode', html ? { html, height, at: Date.now() } : { at: Date.now() });
   res.json({ ok: true, saved: !!html });
 }));
+
+// ---------- Adscod (optional native ad) ----------
+// Off unless ADSCOD_API_KEY is set. The key stays on the server; the browser only ever talks to /api/adscod.
+// Each visitor gets their own call and the ad is not cached, because every ad carries its own tracked click link.
+//   ADSCOD_API_KEY      your publisher key (required to switch this on)
+//   ADSCOD_BASE         default https://adscod.com
+//   ADSCOD_SERVE_PATH   default /api/v1/serve
+//   ADSCOD_AUTH_HEADER  default X-Adscod-Key (the bare key is sent in this header, as Adscod's docs ask)
+//   ADSCOD_PLACEMENT    optional placementId from your Adscod account (left out if not set)
+//   ADSCOD_CATEGORY     optional category, for example food-drink (left out if not set)
+//   ADSCOD_PARAMS       default source=publisher&placementId={placement}&country={country}&device={device}&category={category}
+const ADSCOD_KEY = (process.env.ADSCOD_API_KEY || '').trim();
+const ADSCOD_BASE = (process.env.ADSCOD_BASE || 'https://adscod.com').replace(/\/+$/, '');
+const ADSCOD_PATH = process.env.ADSCOD_SERVE_PATH || '/api/v1/serve';
+const ADSCOD_AUTH = (process.env.ADSCOD_AUTH_HEADER || 'X-Adscod-Key').trim();
+const ADSCOD_PARAMS = process.env.ADSCOD_PARAMS || 'source=publisher&placementId={placement}&country={country}&device={device}&category={category}';
+const ADSCOD_PLACEMENT = (process.env.ADSCOD_PLACEMENT || '').trim();
+const ADSCOD_CATEGORY = (process.env.ADSCOD_CATEGORY || '').trim();
+const ADSCOD_HOST = (() => { try { return new URL(ADSCOD_BASE).hostname; } catch (e) { return 'adscod.com'; } })();
+const adscodGate = { until: 0, calls: [], warned: 0 };
+
+// Only ever hand the browser a plain https link on Adscod's own domain (never javascript: or somebody else's site).
+function adscodLink(raw) {
+  try {
+    let u = String(raw || '').trim();
+    if (!u) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+    const x = new URL(u);
+    const okHost = x.hostname === ADSCOD_HOST || x.hostname.endsWith('.' + ADSCOD_HOST) || x.hostname === 'adscod.com' || x.hostname.endsWith('.adscod.com');
+    const local = /^(localhost|127\.0\.0\.1)$/.test(x.hostname) && /^(localhost|127\.0\.0\.1)$/.test(ADSCOD_HOST);
+    if (!(okHost || local)) return '';
+    if (x.protocol !== 'https:' && !(local && x.protocol === 'http:')) return '';
+    return x.href;
+  } catch (e) { return ''; }
+}
+const adscodText = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+function adscodWarn(msg) { // one log line every 10 minutes at most, so a bad key is easy to spot without flooding the logs
+  if (Date.now() - adscodGate.warned < 10 * 60000) return;
+  adscodGate.warned = Date.now();
+  console.error('Adscod: ' + msg);
+}
+
+app.get('/api/adscod', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!ADSCOD_KEY) return res.status(204).end();
+  const now = Date.now();
+  if (now < adscodGate.until) return res.status(204).end();                 // pause after a failure
+  adscodGate.calls = adscodGate.calls.filter((t) => now - t < 60000);
+  if (adscodGate.calls.length >= 600) return res.status(204).end();         // safety cap on calls per minute
+  adscodGate.calls.push(now);
+  try {
+    const country = String(req.get('cf-ipcountry') || req.get('x-vercel-ip-country') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+    const ua = String(req.get('user-agent') || '');
+    const device = /ipad|tablet|android(?!.*mobile)/i.test(ua) ? 'TABLET' : /mobi|iphone|ipod|android/i.test(ua) ? 'MOBILE' : 'DESKTOP';
+    const fill = { placement: ADSCOD_PLACEMENT, country, device, category: ADSCOD_CATEGORY };
+    const qs = ADSCOD_PARAMS.replace(/\{(placement|country|device|category)\}/g, (_m, k) => encodeURIComponent(fill[k]))
+      .split('&').filter((p) => p && !/=$/.test(p)).join('&');            // leave out any value we do not have
+    const headers = { Accept: 'application/json' };
+    headers[ADSCOD_AUTH] = /^authorization$/i.test(ADSCOD_AUTH) ? 'Bearer ' + ADSCOD_KEY : ADSCOD_KEY;
+    const host = req.get('host') || '';
+    if (host && !/^(localhost|127\.)/.test(host)) headers.Referer = 'https://' + host + '/';   // the page the ad is for, as a browser would send it
+    const r = await fetch(ADSCOD_BASE + ADSCOD_PATH + (qs ? '?' + qs : ''), { headers, signal: AbortSignal.timeout(3000) });
+    if (r.status === 401 || r.status === 403) { adscodGate.until = now + 5 * 60000; adscodWarn('the API refused the key (HTTP ' + r.status + '). Check ADSCOD_API_KEY; it is sent in the ' + ADSCOD_AUTH + ' header.'); return res.status(204).end(); }
+    if (r.status === 429) { adscodGate.until = now + 60000; adscodWarn('rate limited by Adscod (HTTP 429). Pausing for a minute; contact Adscod support if this keeps happening.'); return res.status(204).end(); }
+    if (!r.ok) { if (r.status !== 204 && r.status !== 404) { adscodGate.until = now + 60000; adscodWarn('unexpected HTTP ' + r.status + ' from the serve endpoint.'); } return res.status(204).end(); }
+    const j = await r.json().catch(() => null);
+    const ad = Array.isArray(j) ? j[0] : j && (j.ad || j.data || (Array.isArray(j.ads) && j.ads[0]) || j);
+    const url = ad && adscodLink(ad.clickUrl || ad.click_url || ad.url);
+    const title = ad && adscodText(ad.title, 120);
+    if (!url || !title) return res.status(204).end();                       // no usable ad: show nothing
+    res.json({ title, brand: adscodText(ad.brandName || ad.brand, 60), price: adscodText(ad.adPrice || ad.price, 24), cta: adscodText(ad.ctaLabel || ad.cta, 24) || 'Learn more', url });
+  } catch (e) {
+    adscodGate.until = Date.now() + 60000;
+    adscodWarn('could not reach the serve endpoint (' + (e && e.name === 'TimeoutError' ? 'timed out' : e.message) + ').');
+    res.status(204).end();
+  }
+});
 
 // ---------- Visitor statistics shown on the admin page (admin only) ----------
 app.get('/api/admin/visitors', requireAdmin, wrap(async (_req, res) => res.json(await analytics.summary())));
