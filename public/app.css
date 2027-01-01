@@ -1,0 +1,215 @@
+/* Shared by every public page. app.js sets data-theme / data-accent / data-size / data-density / data-motion on <html>. */
+
+/* ---------- Themes ---------- */
+html[data-theme="dark"] { --bg:#090a12; --surface:#141728; --surface2:#1b1f35; --line:rgba(255,255,255,.1); --text:#f2f3f8; --muted:#a0a5bd; --live:#ff4d4d; color-scheme:dark;
+  --accent:#ff6b3d; --accent2:#ffc24d; --accent-ink:#1a0d06; --glow:rgba(255,107,61,.35); --glow2:rgba(99,102,241,.28); }
+html[data-theme="light"] { --bg:#faf7f2; --surface:#ffffff; --surface2:#f3eee6; --line:rgba(28,23,18,.12); --text:#1c1712; --muted:#685f53; --live:#d11f1f; color-scheme:light;
+  --accent:#c93a08; --accent2:#e08a00; --accent-ink:#ffffff; --glow:rgba(228,71,15,.22); --glow2:rgba(99,102,241,.16); }
+
+/* ---------- Accent colours ---------- */
+html[data-theme="dark"][data-accent="blue"]   { --accent:#6b9bff; --accent2:#7fd7ff; --accent-ink:#08101f; --glow:rgba(107,155,255,.35); }
+html[data-theme="light"][data-accent="blue"]  { --accent:#2457e6; --accent2:#0b8fd6; --accent-ink:#fff; --glow:rgba(36,87,230,.22); }
+html[data-theme="dark"][data-accent="green"]  { --accent:#3ddc97; --accent2:#b6f3d3; --accent-ink:#04150d; --glow:rgba(61,220,151,.3); }
+html[data-theme="light"][data-accent="green"] { --accent:#12805c; --accent2:#2aa876; --accent-ink:#fff; --glow:rgba(18,128,92,.22); }
+html[data-theme="dark"][data-accent="purple"] { --accent:#a78bfa; --accent2:#f0abfc; --accent-ink:#120a24; --glow:rgba(167,139,250,.35); }
+html[data-theme="light"][data-accent="purple"]{ --accent:#6d3fd8; --accent2:#b04fd6; --accent-ink:#fff; --glow:rgba(109,63,216,.22); }
+html[data-theme="dark"][data-accent="pink"]   { --accent:#ff6fae; --accent2:#ffb3d1; --accent-ink:#240713; --glow:rgba(255,111,174,.33); }
+html[data-theme="light"][data-accent="pink"]  { --accent:#c4166a; --accent2:#e0509a; --accent-ink:#fff; --glow:rgba(196,22,106,.2); }
+
+/* ---------- Text size, density, reduced motion ---------- */
+html[data-size="small"] { font-size:93.75%; } html[data-size="large"] { font-size:112.5%; }
+html[data-density="compact"] .cards { grid-template-columns:repeat(auto-fill, minmax(215px, 1fr)); gap:.9rem; }
+html[data-density="compact"] .card .body { padding:.7rem .85rem .85rem; } html[data-density="compact"] .thumb .ini { font-size:4rem; }
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+
+/* ---------- Header buttons ---------- */
+.top .wrap { flex-wrap:wrap; gap:.5rem 1rem; }
+.tright { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }
+.toolbar { display:flex; gap:.45rem; }
+.toolbar.floating { position:fixed; top:.8rem; right:.8rem; z-index:60; }
+.tbtn { position:relative; width:38px; height:38px; display:grid; place-items:center; padding:0; cursor:pointer; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:11px; transition:border-color .15s, box-shadow .15s, transform .15s; }
+.tbtn:hover { border-color:var(--accent); transform:translateY(-1px); } .tbtn svg { width:20px; height:20px; }
+.tbtn[aria-pressed="true"] { border-color:var(--accent2); box-shadow:0 0 0 3px var(--glow); }
+.tbtn .dot { position:absolute; top:5px; right:5px; width:10px; height:10px; border-radius:50%; background:#e53935; border:2px solid var(--surface); }
+.tbtn:focus-visible, .sp-x:focus-visible, #sp button:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }
+
+/* ---------- Splash screen ---------- */
+html.splashing { overflow:hidden; }
+html.splashing body > :not(#splash):not(script) { visibility:hidden; }
+#splash { position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:.9rem; text-align:center;
+  background:radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 72%), var(--bg); transition:opacity .55s ease, visibility .55s; }
+#splash.out { opacity:0; visibility:hidden; }
+.sp-logo { width:88px; height:88px; border-radius:26px; overflow:hidden; background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 24px 60px -12px var(--glow); animation:spPop .9s cubic-bezier(.2,.9,.3,1.25) both; }
+.sp-logo img { display:block; width:100%; height:100%; object-fit:contain; }
+.sp-name { font-family:'Sora','Inter',system-ui,sans-serif; font-size:1.7rem; font-weight:800; letter-spacing:-.025em; min-height:2.2rem; animation:spUp .7s .25s ease both; }
+.sp-sub { margin:0; color:var(--muted); font-size:.92rem; animation:spUp .7s .4s ease both; }
+.sp-bar { width:170px; height:3px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:.4rem; }
+.sp-bar i { display:block; height:100%; width:40%; border-radius:3px; background:linear-gradient(90deg, var(--accent), var(--accent2)); animation:spBar 1.2s ease-in-out infinite; }
+@keyframes spPop { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes spUp { from { transform:translateY(10px); opacity:0; } to { transform:none; opacity:1; } }
+@keyframes spBar { 0% { transform:translateX(-110%); } 100% { transform:translateX(280%); } }
+
+/* ---------- New Year flash (January 1-31 only, shown once per visitor per year) ---------- */
+#ny-flash { position:fixed; inset:0; z-index:205; display:grid; place-items:center; overflow:hidden; cursor:pointer; color:#fff; text-align:center;
+  background:radial-gradient(70% 58% at 50% 42%, #2a2f6e 0%, #141737 42%, #07081a 100%); animation:nyIn .3s ease both; }
+#ny-flash.out { animation:nyOut .65s ease forwards; }
+#ny-flash::before { content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:radial-gradient(circle at 50% 45%, #fff 0%, rgba(255,224,150,.85) 28%, transparent 70%); animation:nyFlash 1s ease-out both; }
+.ny-fx { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; }
+.ny-card { position:relative; z-index:3; display:grid; justify-items:center; gap:.35rem; padding:1.5rem; animation:nyRise .8s cubic-bezier(.2,.9,.3,1.2) both; }
+.ny-kicker { font:700 clamp(.85rem, 2.6vw, 1.05rem) 'Inter', system-ui, sans-serif; letter-spacing:.34em; text-transform:uppercase; color:#ffd88a; text-shadow:0 2px 18px rgba(255,200,90,.55); }
+.ny-year { font:800 clamp(4.2rem, 17vw, 10rem)/.95 'Sora','Inter',sans-serif; letter-spacing:-.04em; background:linear-gradient(180deg, #fff8dd 0%, #ffd35c 42%, #ff9d3d 72%, #ff6b6b 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 10px 34px rgba(255,170,60,.45)); animation:nyGlow 2.2s ease-in-out infinite alternate; }
+.ny-sub { font:500 clamp(.95rem, 2.8vw, 1.15rem) 'Inter',system-ui,sans-serif; color:#e9e7ff; opacity:.92; }
+.ny-hint { margin-top:1rem; font:600 .72rem 'Inter',system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.55); animation:nyHint 1.6s ease-in-out infinite; }
+@keyframes nyIn { from { opacity:0; } to { opacity:1; } }
+@keyframes nyOut { to { opacity:0; visibility:hidden; } }
+@keyframes nyFlash { 0% { opacity:0; } 12% { opacity:.95; } 100% { opacity:0; } }
+@keyframes nyRise { 0% { opacity:0; transform:translateY(22px) scale(.86); } 100% { opacity:1; transform:none; } }
+@keyframes nyGlow { from { filter:drop-shadow(0 10px 26px rgba(255,170,60,.35)); } to { filter:drop-shadow(0 12px 46px rgba(255,190,80,.75)); } }
+@keyframes nyHint { 0%,100% { opacity:.35; } 50% { opacity:.8; } }
+html[data-motion="reduce"] #ny-flash::before { display:none; }
+
+/* ---------- Settings drawer ---------- */
+#sp-ov { position:fixed; inset:0; z-index:150; background:rgba(5,6,12,.55); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .2s; }
+#sp-ov.open { opacity:1; pointer-events:auto; }
+#sp { position:fixed; top:0; right:0; bottom:0; z-index:151; width:min(410px, 100vw); display:flex; flex-direction:column; color:var(--text); background:var(--surface);
+  border-left:1px solid var(--line); box-shadow:-24px 0 70px rgba(0,0,0,.4); transform:translateX(104%); transition:transform .26s ease; font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; }
+#sp.open { transform:none; } #sp:focus { outline:none; }
+.sp-head { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.2rem .4rem; }
+.sp-head h2 { margin:0; font-family:'Sora','Inter',sans-serif; font-size:1.25rem; letter-spacing:-.01em; }
+.sp-x { width:34px; height:34px; cursor:pointer; font-size:1.3rem; line-height:1; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; }
+.sp-tabs { display:flex; gap:.4rem; padding:.5rem 1.2rem .8rem; border-bottom:1px solid var(--line); }
+.sp-tabs button { position:relative; flex:1; font:inherit; font-weight:600; font-size:.9rem; cursor:pointer; padding:.5rem; color:var(--muted); background:var(--surface2); border:1px solid transparent; border-radius:10px; }
+.sp-tabs button[aria-pressed="true"] { color:var(--accent-ink); background:var(--accent); }
+.sp-tabs .dot { display:inline-block; width:8px; height:8px; margin-left:.4rem; border-radius:50%; background:#e53935; vertical-align:middle; }
+.sp-body { flex:1; overflow:auto; padding:.4rem 1.2rem 2rem; }
+.sp-g { margin-top:1.3rem; } .sp-g h3 { margin:0 0 .6rem; font-size:.74rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.sp-note { margin:.5rem 0 0; font-size:.8rem; color:var(--muted); }
+.seg { display:flex; padding:.2rem; gap:.2rem; background:var(--surface2); border:1px solid var(--line); border-radius:11px; }
+.seg button { flex:1; font:inherit; font-size:.86rem; font-weight:500; cursor:pointer; padding:.42rem .4rem; color:var(--muted); background:transparent; border:0; border-radius:8px; }
+.seg button[aria-pressed="true"] { color:var(--text); background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.25); font-weight:600; }
+.swatches { display:flex; gap:.6rem; flex-wrap:wrap; }
+.swatches button { width:34px; height:34px; cursor:pointer; border-radius:50%; border:2px solid transparent; background:var(--c); box-shadow:inset 0 0 0 2px var(--surface); }
+.swatches button[aria-pressed="true"] { border-color:var(--text); }
+.swatches button:disabled { opacity:.4; cursor:not-allowed; }
+.trow { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.65rem 0; border-top:1px solid var(--line); } .trow:first-of-type { border-top:0; }
+.trow b { display:block; font-weight:600; font-size:.92rem; } .trow small { display:block; color:var(--muted); font-size:.8rem; line-height:1.3; }
+.switch { position:relative; flex:none; width:44px; height:26px; cursor:pointer; padding:0; border:0; border-radius:999px; background:var(--surface2); box-shadow:inset 0 0 0 1px var(--line); transition:background .15s; }
+.switch::after { content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--muted); transition:transform .18s, background .18s; }
+.switch[aria-checked="true"] { background:var(--accent); } .switch[aria-checked="true"]::after { transform:translateX(18px); background:var(--accent-ink); } .switch:disabled { opacity:.4; cursor:not-allowed; }
+.sp-reset { margin-top:1.5rem; width:100%; font:inherit; font-weight:600; cursor:pointer; padding:.6rem; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; } .sp-reset:hover { border-color:var(--accent); }
+.nc { margin-top:1.1rem; padding:1rem 1.05rem; background:var(--surface2); border:1px solid var(--line); border-radius:14px; }
+.nc .tagline { display:inline-block; margin-bottom:.45rem; font-size:.68rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent-ink); background:var(--accent); border-radius:6px; padding:.12rem .5rem; }
+.nc h3 { margin:0 0 .35rem; font-family:'Sora','Inter',sans-serif; font-size:1.05rem; letter-spacing:-.01em; text-transform:none; color:var(--text); }
+.nc p { margin:0; color:var(--muted); font-size:.92rem; line-height:1.55; white-space:pre-wrap; }
+.nc ul { margin:.55rem 0 0; padding:0; list-style:none; } .nc li { position:relative; padding:.3rem 0 .3rem 1.4rem; font-size:.9rem; line-height:1.4; }
+.nc li::before { content:""; position:absolute; left:.15rem; top:.62rem; width:7px; height:7px; border-radius:50%; background:var(--accent2); }
+.nc li b { font-weight:600; } .nc li span { color:var(--muted); }
+.nc .meta { margin-top:.7rem; color:var(--muted); font-size:.78rem; }
+
+/* ---------- Welcome popup and small messages ---------- */
+.sp-toast { position:fixed; left:1rem; bottom:1rem; z-index:140; width:min(360px, calc(100vw - 2rem)); padding:1rem 1.1rem; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:16px;
+  box-shadow:0 24px 60px -10px rgba(0,0,0,.5); animation:spUp .45s ease both; font-family:'Inter',system-ui,sans-serif; }
+.sp-toast h4 { margin:0 0 .3rem; font-family:'Sora','Inter',sans-serif; font-size:1rem; } .sp-toast p { margin:0; color:var(--muted); font-size:.9rem; line-height:1.5; white-space:pre-wrap; }
+.sp-toast .acts { display:flex; gap:.5rem; margin-top:.8rem; }
+.sp-toast button { font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; padding:.42rem .85rem; border-radius:9px; border:1px solid var(--line); color:var(--text); background:transparent; }
+.sp-toast button.pri { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }
+.sp-mini { position:fixed; left:50%; bottom:1.2rem; z-index:160; transform:translateX(-50%); padding:.55rem 1rem; font:600 .88rem 'Inter',system-ui,sans-serif; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:0 16px 40px -8px rgba(0,0,0,.5); animation:spUp .3s ease both; }
+
+@media (max-width:560px) { .tright { gap:.6rem; } .toolbar.floating { top:.5rem; right:.5rem; } }
+
+/* ======================================================================
+   Phones, tablets and smart TVs
+   - Touch devices get bigger tap targets, safe-area padding and no sticky hover.
+   - Smart TVs (detected automatically, or switched on in Settings) get large text,
+     overscan-safe margins and a big focus highlight so the remote's arrow keys are easy to follow.
+   ====================================================================== */
+html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+body { min-height:100vh; min-height:100dvh; overflow-x:clip; }
+
+/* Older TV browsers: explicit edges for absolutely placed media, a 16:9 fallback and a plain header colour. */
+.frame iframe, .hlf iframe, .spot .art, .thumb .art, .hc .th img, .pnote { top:0; right:0; bottom:0; left:0; }
+@supports not (aspect-ratio:1 / 1) {
+  .frame::before, .hlf::before, .thumb::before, .hc .th::before { content:""; display:block; padding-top:56.25%; }
+  .spot::before { content:""; display:block; padding-top:68.75%; }
+}
+@supports not (background:color-mix(in srgb, red, blue)) { .top { background:var(--bg); } }
+
+/* Notches and rounded corners (landscape phones) */
+@supports (padding:max(0px)) {
+  .wrap { padding-left:max(1.25rem, env(safe-area-inset-left)); padding-right:max(1.25rem, env(safe-area-inset-right)); }
+  footer { padding-bottom:env(safe-area-inset-bottom); }
+  .sp-toast { left:max(1rem, env(safe-area-inset-left)); bottom:max(1rem, env(safe-area-inset-bottom)); }
+  #sp { padding-right:env(safe-area-inset-right); }
+}
+
+/* Touch: bigger targets, no double-tap delay, no 'stuck' hover after a tap, no zoom when typing */
+@media (hover:none) {
+  .card:hover, .hc:hover, .spot:hover, .tbtn:hover { transform:none; }
+  .card:hover .thumb .art, .card:hover .play, .spot:hover .bigplay { transform:none; }
+}
+@media (pointer:coarse) {
+  a, button, select, summary, [role="button"] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+  .tab, .chip, .ib, .btn, .btn2, .seg button, .sp-tabs button, .sp-toast button, .sp-reset { min-height:44px; }
+  .ib { min-width:44px; } .tbtn, .sp-x { width:44px; height:44px; }
+  .nav a, nav a { padding-top:.55rem; padding-bottom:.55rem; }
+  input, select, textarea { font-size:16px; }
+}
+
+/* Phones */
+@media (max-width:600px) {
+  .chips { flex-wrap:nowrap; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; padding-bottom:.4rem; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex:none; scroll-snap-align:start; }
+  dialog { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0; border:0; border-radius:0; }
+  dialog .dh { position:sticky; top:0; z-index:2; background:var(--surface); }
+  .hero { gap:1.4rem; }
+  .big .team { flex-direction:column; justify-content:flex-start; text-align:center; gap:.3rem; font-size:.95rem; } .big .team.h { flex-direction:column-reverse; }
+  .big .team span { white-space:normal; overflow:visible; text-overflow:clip; }
+}
+
+/* ---------- TV mode ---------- */
+html.tv { font-size:125%; }
+@media (min-width:1500px) { html.tv { font-size:150%; } }
+html.tv[data-size="small"] { font-size:112.5%; } html.tv[data-size="large"] { font-size:150%; }
+@media (min-width:1500px) { html.tv[data-size="small"] { font-size:130%; } html.tv[data-size="large"] { font-size:175%; } }
+
+html.tv .wrap { max-width:none; padding-left:5vw; padding-right:5vw; }
+html.tv.pg-scores .wrap { max-width:64rem; padding-left:1.25rem; padding-right:1.25rem; }
+html.tv body > main:not(.wrap) { max-width:56rem; }
+html.tv .toolbar.floating { top:3vh; right:4vw; }
+html.tv:not(.pg-scores) .hero { padding-top:1.6rem; padding-bottom:.6rem; } html.tv:not(.pg-scores) h1 { font-size:3.2rem; }
+
+/* Easier on weak TV graphics chips: no blur, no entrance animations */
+html.tv .top { background:var(--bg); -webkit-backdrop-filter:none; backdrop-filter:none; }
+html.tv #sp-ov { -webkit-backdrop-filter:none; backdrop-filter:none; }
+html.tv .card { animation:none; }
+
+/* Bigger controls */
+html.tv .tbtn { width:2.7rem; height:2.7rem; border-radius:.75rem; } html.tv .tbtn svg { width:1.35rem; height:1.35rem; }
+html.tv .logo { width:2.5rem; height:2.5rem; }
+html.tv .nav a, html.tv nav a { padding:.45rem .6rem; border-radius:.5rem; }
+html.tv .tab, html.tv .chip, html.tv .ib, html.tv .btn, html.tv .btn2, html.tv .seg button, html.tv .sp-tabs button, html.tv .sp-toast button, html.tv .sp-reset { min-height:2.7rem; }
+html.tv .tab { padding-left:1.4rem; padding-right:1.4rem; } html.tv .chip { padding:.45rem 1.25rem; } html.tv .ib { min-width:2.7rem; } html.tv .btn { padding:.5rem 1.1rem; }
+html.tv .sp-x { width:2.7rem; height:2.7rem; } html.tv .switch { width:3.4rem; height:2rem; } html.tv .switch::after { width:1.5rem; height:1.5rem; top:.25rem; left:.25rem; } html.tv .switch[aria-checked="true"]::after { transform:translateX(1.4rem); }
+html.tv .swatches button { width:2.4rem; height:2.4rem; }
+html.tv #sp { width:min(34rem, 100vw); } html.tv .sp-toast { width:min(28rem, calc(100vw - 2rem)); left:4vw; bottom:4vh; }
+html.tv .cards { grid-template-columns:repeat(auto-fill, minmax(20rem, 1fr)); gap:1.6rem; }
+html.tv[data-density="compact"] .cards { grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); }
+html.tv .hg { grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); }
+html.tv .play { width:2.8rem; height:2.8rem; } html.tv .hc .pl2 { width:2.6rem; height:2.6rem; }
+html.tv .bigplay { width:4.8rem; height:4.8rem; margin:-2.4rem 0 0 -2.4rem; }
+html.tv .row { grid-template-columns:5.4rem 1fr auto 1fr; padding:.95rem 1.2rem; min-height:3.6rem; }
+html.tv .team img { width:1.7rem; height:1.7rem; } html.tv .sc { min-width:4.6rem; }
+html.tv dialog { width:min(56rem, 94vw); } html.tv .big .team img { width:2.6rem; height:2.6rem; }
+html.tv .ev3 { grid-template-columns:1fr 3.4rem 1fr; } html.tv .sr { grid-template-columns:4rem 1fr 4rem; } html.tv .av { width:1.8rem; height:1.8rem; }
+
+/* The remote's current position: a thick ring plus a glow. Written with :focus (not :focus-visible) because older TV browsers ignore :focus-visible. */
+html.tv a:focus, html.tv button:focus, html.tv input:focus, html.tv select:focus, html.tv textarea:focus, html.tv [tabindex]:focus {
+  outline:.2rem solid var(--accent2); outline-offset:.22rem; box-shadow:0 0 0 .5rem var(--glow); }
+html.tv .card:focus, html.tv .hc:focus, html.tv .spot:focus { outline:none; transform:scale(1.04); position:relative; z-index:3; border-color:var(--accent2);
+  box-shadow:0 0 0 .25rem var(--accent2), 0 1.6rem 2.8rem -1rem var(--glow); }
+html.tv .card:focus .thumb .art { transform:scale(1.08); }
+html.tv .row:focus { outline:.22rem solid var(--accent2); outline-offset:-.22rem; box-shadow:none; background:var(--surface2); }
+html.tv .chip:focus, html.tv .tab:focus { transform:scale(1.06); }
+html.tv #sp:focus { outline:none; box-shadow:none; }

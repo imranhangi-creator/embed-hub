@@ -2,6 +2,11 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { createStore } = require('./storage');
+const { createAdminGuard, securityHeaders } = require('./lib/security');
+const { createBudget } = require('./lib/budgets');
+const { registerBranding } = require('./lib/branding');
+const { registerAdminTools } = require('./routes/admin-tools');
 
 const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
@@ -18,90 +23,7 @@ if (!ADMIN_PASSWORD) {
 }
 
 // ---------- Storage: Postgres if DATABASE_URL is set, otherwise a local file ----------
-let store;
-
-if (DATABASE_URL) {
-  const { Pool } = require('pg');
-  const local = /localhost|127\.0\.0\.1/.test(DATABASE_URL);
-  const pool = new Pool({
-    connectionString: DATABASE_URL,
-    ssl: local ? false : { rejectUnauthorized: false },
-  });
-  pool.on('error', (e) => console.error('Database connection dropped (it will reconnect):', e.message));
-  store = {
-    name: 'Postgres database',
-    init: async () => {
-      await pool.query(
-        `CREATE TABLE IF NOT EXISTS links (
-           id TEXT PRIMARY KEY,
-           title TEXT NOT NULL,
-           category TEXT NOT NULL,
-           url TEXT NOT NULL,
-           added TIMESTAMPTZ NOT NULL DEFAULT now()
-         )`);
-      await pool.query('CREATE TABLE IF NOT EXISTS covers (key TEXT PRIMARY KEY, data TEXT NOT NULL)');
-      await pool.query('ALTER TABLE links ADD COLUMN IF NOT EXISTS backup_url TEXT');
-      await pool.query('ALTER TABLE links ADD COLUMN IF NOT EXISTS starts_at TIMESTAMPTZ');
-    },
-    getCover: async (k) => {
-      const r = await pool.query('SELECT data FROM covers WHERE key = $1', [k]);
-      return r.rows[0] ? JSON.parse(r.rows[0].data) : null;
-    },
-    listCovers: async () => (await pool.query("SELECT key, data FROM covers WHERE key NOT LIKE 'af:%' AND key NOT LIKE 'pa:%' AND key NOT LIKE 'fd:%' AND key NOT LIKE 'fm:%'")).rows.map((r) => ({ key: r.key, ...JSON.parse(r.data) })),
-    setCover: (k, v) => pool.query(
-      'INSERT INTO covers (key, data) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET data = $2', [k, JSON.stringify(v)]),
-    list: async () => (await pool.query(
-      'SELECT id, title, category, url, backup_url AS backup, starts_at AS starts, added FROM links ORDER BY added DESC')).rows,
-    add: (l) => pool.query(
-      'INSERT INTO links (id, title, category, url, backup_url, starts_at, added) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [l.id, l.title, l.category, l.url, l.backup || null, l.starts || null, l.added]),
-    remove: async (id) => (await pool.query('DELETE FROM links WHERE id = $1', [id])).rowCount > 0,
-    setBackup: async (id, url) => (await pool.query('UPDATE links SET backup_url = $2 WHERE id = $1', [id, url])).rowCount > 0,
-    setStarts: async (id, iso) => (await pool.query('UPDATE links SET starts_at = $2 WHERE id = $1', [id, iso])).rowCount > 0,
-  };
-} else {
-  const FILE = path.join(__dirname, 'data', 'links.json');
-  const read = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return []; } };
-  const write = (links) => fs.writeFileSync(FILE, JSON.stringify(links, null, 2));
-  store = {
-    name: 'local file data/links.json (links are lost on free hosts; set DATABASE_URL)',
-    init: async () => fs.mkdirSync(path.dirname(FILE), { recursive: true }),
-    getCover: async (k) => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'covers.json'), 'utf8'))[k] || null; } catch { return null; } },
-    listCovers: async () => {
-      try { const all = JSON.parse(fs.readFileSync(path.join(path.dirname(FILE), 'covers.json'), 'utf8')); return Object.keys(all).filter((k) => !/^(af|pa|fd|fm):/.test(k)).map((k) => ({ key: k, ...all[k] })); } catch { return []; }
-    },
-    setCover: async (k, v) => {
-      const f = path.join(path.dirname(FILE), 'covers.json');
-      let all = {}; try { all = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
-      all[k] = v; fs.writeFileSync(f, JSON.stringify(all));
-    },
-    list: async () => read(),
-    add: async (l) => write([l, ...read()]),
-    remove: async (id) => {
-      const links = read();
-      const next = links.filter((l) => l.id !== id);
-      if (next.length === links.length) return false;
-      write(next);
-      return true;
-    },
-    setBackup: async (id, url) => {
-      const links = read();
-      const l = links.find((x) => x.id === id);
-      if (!l) return false;
-      if (url) l.backup = url; else delete l.backup;
-      write(links);
-      return true;
-    },
-    setStarts: async (id, iso) => {
-      const links = read();
-      const l = links.find((x) => x.id === id);
-      if (!l) return false;
-      if (iso) l.starts = iso; else delete l.starts;
-      write(links);
-      return true;
-    },
-  };
-}
+const store = createStore(DATABASE_URL);
 
 // ---------- Helpers ----------
 // Accepts a plain link OR a pasted <iframe ...> snippet and returns a clean URL.
@@ -120,12 +42,7 @@ function extractUrl(input) {
 
 const parseStart = (v) => { const d = new Date(String(v)); return isNaN(d) || d.getFullYear() < 2000 || d.getFullYear() > 2100 ? null : d.toISOString(); };
 
-function requireAdmin(req, res, next) {
-  const given = Buffer.from(req.get('x-admin-key') || '');
-  const real = Buffer.from(ADMIN_PASSWORD);
-  if (given.length === real.length && crypto.timingSafeEqual(given, real)) return next();
-  res.status(401).json({ error: 'Wrong admin password.' });
-}
+const requireAdmin = createAdminGuard(ADMIN_PASSWORD);
 
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => {
   console.error(e);
@@ -138,6 +55,8 @@ const wrapN = (fn) => (req, res, next) => fn(req, res, next).catch((e) => {
 
 // ---------- Routes ----------
 const app = express();
+app.set('trust proxy', 1);
+app.use(securityHeaders);
 
 // In scores-only mode the link hub, admin panel and link API do not exist at all.
 if (SCORES_ONLY) {
@@ -151,7 +70,9 @@ if (SCORES_ONLY) {
 
 const smallJson = express.json({ limit: '20kb' });
 app.use((req, res, next) => (req.method === 'POST' && req.path === '/api/admin/sponsors' ? next() : smallJson(req, res, next)));
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, file) => { if (/[\\/]app\.(css|js)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=300'); },
+}));
 
 app.get('/tv', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'tv.html')));
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
@@ -615,19 +536,14 @@ const DONE = ['FT', 'AET', 'PEN', 'AWD', 'WO'];
 
 const cache = new Map();
 const inflight = new Map();
-let budget = { day: '', used: 0 };
 const todayStr = () => new Date().toISOString().slice(0, 10);
-function spend() {
-  if (budget.day !== todayStr()) budget = { day: todayStr(), used: 0 };
-  if (budget.used >= DAILY_LIMIT) return false;
-  budget.used++;
-  return true;
-}
+const afBudget = createBudget({ store, key: 'af:budget', limit: DAILY_LIMIT });
+const spend = () => afBudget.trySpend();
 
 // Three layers protect the daily request limit: a memory cache, a copy saved in your database (so it survives the free server
 // sleeping), and a reserve so stadium-photo lookups can never use up the requests that scores and lineups need.
 const RESERVE = 30;
-const usedToday = () => (budget.day === todayStr() ? budget.used : 0);
+const usedToday = () => afBudget.used();
 async function afFetch(key, ttl, low) {
   const mem = cache.get(key);
   if (mem && Date.now() - mem.at < mem.ttl) return mem.data;
@@ -635,12 +551,12 @@ async function afFetch(key, ttl, low) {
   if (saved && Date.now() - saved.at < saved.ttl) { cache.set(key, saved); return saved.data; }
   const stale = mem || saved;
   try {
-    if (low && usedToday() >= DAILY_LIMIT - RESERVE) throw new Error('Request budget is reserved for scores and lineups');
-    if (!spend()) throw new Error('Daily request budget used up');
+    if (low && (await usedToday()) >= DAILY_LIMIT - RESERVE) throw new Error('Request budget is reserved for scores and lineups');
+    if (!(await spend())) throw new Error('Daily request budget used up');
     const r = await fetch(AF_BASE + key, { headers: { 'x-apisports-key': AF_KEY } });
     if (!r.ok) throw new Error('Data provider returned ' + r.status);
     const lim = Number(r.headers.get('x-ratelimit-requests-limit')), rem = Number(r.headers.get('x-ratelimit-requests-remaining'));
-    if (lim && rem >= 0) budget.used = Math.max(budget.used, lim - rem);
+    if (lim && rem >= 0) await afBudget.recordUsed(lim - rem);
     const body = await r.json();
     const errs = body.errors && (Array.isArray(body.errors) ? body.errors : Object.values(body.errors));
     if (errs && errs.length) throw new Error('Data provider said: ' + errs.join('; '));
@@ -717,7 +633,7 @@ app.get('/api/player-stats', wrap(async (req, res) => {
 const PA_KEY = process.env.PITCHAPI_KEY;
 const PA_BASE = process.env.PITCHAPI_URL || 'https://api.pitchapi.dev/v1';
 const PA_DAILY_LIMIT = Number(process.env.PITCHAPI_DAILY_LIMIT) || 12000; // the free plan allows 15,000 a day
-const pbudget = { day: '', used: 0 };
+const paBudget = createBudget({ store, key: 'pa:budget', limit: PA_DAILY_LIMIT });
 
 async function paFetch(path, ttl) {
   const key = 'pa:' + path;
@@ -727,8 +643,7 @@ async function paFetch(path, ttl) {
   if (saved && Date.now() - saved.at < saved.ttl) { cache.set(key, saved); return saved.data; }
   const stale = mem || saved;
   try {
-    if (pbudget.day !== todayStr()) { pbudget.day = todayStr(); pbudget.used = 0; }
-    if (pbudget.used++ >= PA_DAILY_LIMIT) throw new Error('PitchAPI daily budget used up');
+    if (!(await paBudget.trySpend())) throw new Error('PitchAPI daily budget used up');
     const r = await fetch(PA_BASE + path, { headers: { 'X-API-KEY': PA_KEY } });
     const body = await r.json().catch(() => ({}));
     if (!r.ok || body.error) throw new Error('PitchAPI said: ' + ((body.error && (body.error.code || body.error.message)) || r.status));
@@ -1575,13 +1490,6 @@ app.post('/api/admin/notice', requireAdmin, wrap(async (req, res) => {
   res.json({ ok: true, custom: !!text });
 }));
 
-// <app-assets> (generated: the shared styles and script used by every public page)
-const APP_CSS = "/* Shared by every public page. app.js sets data-theme / data-accent / data-size / data-density / data-motion and the \"xmas\" class on <html>. */\n\n/* ---------- Themes ---------- */\nhtml[data-theme=\"dark\"] { --bg:#090a12; --surface:#141728; --surface2:#1b1f35; --line:rgba(255,255,255,.1); --text:#f2f3f8; --muted:#a0a5bd; --live:#ff4d4d; color-scheme:dark;\n  --accent:#ff6b3d; --accent2:#ffc24d; --accent-ink:#1a0d06; --glow:rgba(255,107,61,.35); --glow2:rgba(99,102,241,.28); }\nhtml[data-theme=\"light\"] { --bg:#faf7f2; --surface:#ffffff; --surface2:#f3eee6; --line:rgba(28,23,18,.12); --text:#1c1712; --muted:#685f53; --live:#d11f1f; color-scheme:light;\n  --accent:#c93a08; --accent2:#e08a00; --accent-ink:#ffffff; --glow:rgba(228,71,15,.22); --glow2:rgba(99,102,241,.16); }\n\n/* ---------- Accent colours ---------- */\nhtml[data-theme=\"dark\"][data-accent=\"blue\"]   { --accent:#6b9bff; --accent2:#7fd7ff; --accent-ink:#08101f; --glow:rgba(107,155,255,.35); }\nhtml[data-theme=\"light\"][data-accent=\"blue\"]  { --accent:#2457e6; --accent2:#0b8fd6; --accent-ink:#fff; --glow:rgba(36,87,230,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"green\"]  { --accent:#3ddc97; --accent2:#b6f3d3; --accent-ink:#04150d; --glow:rgba(61,220,151,.3); }\nhtml[data-theme=\"light\"][data-accent=\"green\"] { --accent:#12805c; --accent2:#2aa876; --accent-ink:#fff; --glow:rgba(18,128,92,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"purple\"] { --accent:#a78bfa; --accent2:#f0abfc; --accent-ink:#120a24; --glow:rgba(167,139,250,.35); }\nhtml[data-theme=\"light\"][data-accent=\"purple\"]{ --accent:#6d3fd8; --accent2:#b04fd6; --accent-ink:#fff; --glow:rgba(109,63,216,.22); }\nhtml[data-theme=\"dark\"][data-accent=\"pink\"]   { --accent:#ff6fae; --accent2:#ffb3d1; --accent-ink:#240713; --glow:rgba(255,111,174,.33); }\nhtml[data-theme=\"light\"][data-accent=\"pink\"]  { --accent:#c4166a; --accent2:#e0509a; --accent-ink:#fff; --glow:rgba(196,22,106,.2); }\n\n/* ---------- Christmas theme (overrides the accent choice while it is on) ---------- */\nhtml.xmas[data-theme=\"dark\"]  { --bg:#06130e; --surface:#0f2219; --surface2:#16302a; --line:rgba(255,255,255,.12); --accent:#ff5a67; --accent2:#f6d36b; --accent-ink:#2a0509; --glow:rgba(255,90,103,.32); --glow2:rgba(32,170,110,.3); }\nhtml.xmas[data-theme=\"light\"] { --bg:#fbf6ee; --surface:#ffffff; --surface2:#f4ece0; --line:rgba(40,28,20,.13); --accent:#c8102e; --accent2:#1f7a4d; --accent-ink:#fff; --glow:rgba(200,16,46,.2); --glow2:rgba(31,122,77,.2); }\nhtml.xmas body::after { opacity:.22; }\nhtml.xmas .top { border-bottom-color:color-mix(in srgb, var(--accent2) 45%, transparent); }\nhtml.xmas .brand::before { content:\"\"; position:absolute; left:-6px; top:-17px; width:29px; height:24px; z-index:3; pointer-events:none; transform:rotate(-14deg);\n  background:url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 28'%3E%3Cpath d='M3 24C5 10 14 3 27 4c-4 3-4 8-3 11 1 3 3 5 3 9z' fill='%23d7263d'/%3E%3Cpath d='M1 22h28a2.5 2.5 0 0 1 0 5H1a2.5 2.5 0 0 1 0-5z' fill='%23fff'/%3E%3Ccircle cx='28' cy='5' r='3.4' fill='%23fff'/%3E%3C/svg%3E\") center / contain no-repeat; }\nhtml.xmas .brand { position:relative; }\nhtml.xmas .top .wrap { padding-top:1.4rem; padding-bottom:.8rem; }\nhtml.xmas .card:hover, html.xmas .hc:hover { box-shadow:0 22px 44px -18px var(--glow), 0 0 0 1px color-mix(in srgb, var(--accent2) 50%, transparent); }\nhtml.xmas footer { border-top-color:color-mix(in srgb, var(--accent2) 40%, transparent); }\nhtml.xmas footer .wrap::before, html.xmas footer > div::before { content:\"Happy holidays\"; color:var(--accent2); font-weight:600; margin-right:.6rem; }\n.xlights { position:fixed; top:0; left:0; right:0; height:20px; z-index:90; display:flex; justify-content:space-between; padding:0 6px; pointer-events:none; overflow:hidden; }\n.xlights::before { content:\"\"; position:absolute; left:0; right:0; top:2px; height:2px; background:rgba(0,0,0,.45); }\n.xlights i { position:relative; margin-top:4px; width:7px; height:11px; border-radius:50% 50% 50% 50% / 35% 35% 65% 65%; background:var(--c); box-shadow:0 0 9px 2px var(--c); animation:twinkle 2.4s ease-in-out infinite; animation-delay:var(--d); }\n.xlights i::before { content:\"\"; position:absolute; left:2px; top:-4px; width:3px; height:4px; background:rgba(0,0,0,.55); border-radius:1px; }\n.xlights i.c0 { --c:#ff4d5e; } .xlights i.c1 { --c:#ffd35c; } .xlights i.c2 { --c:#3ddc97; } .xlights i.c3 { --c:#6bb6ff; }\n@keyframes twinkle { 0%,100% { opacity:1; } 50% { opacity:.35; } }\n#snow { position:fixed; inset:0; width:100%; height:100%; z-index:70; pointer-events:none; }\n\n/* ---------- Text size, density, reduced motion ---------- */\nhtml[data-size=\"small\"] { font-size:93.75%; } html[data-size=\"large\"] { font-size:112.5%; }\nhtml[data-density=\"compact\"] .cards { grid-template-columns:repeat(auto-fill, minmax(215px, 1fr)); gap:.9rem; }\nhtml[data-density=\"compact\"] .card .body { padding:.7rem .85rem .85rem; } html[data-density=\"compact\"] .thumb .ini { font-size:4rem; }\nhtml[data-motion=\"reduce\"] *, html[data-motion=\"reduce\"] *::before, html[data-motion=\"reduce\"] *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }\n\n/* ---------- Header buttons ---------- */\n.top .wrap { flex-wrap:wrap; gap:.5rem 1rem; }\n.tright { display:flex; align-items:center; gap:1rem; flex-wrap:wrap; }\n.toolbar { display:flex; gap:.45rem; }\n.toolbar.floating { position:fixed; top:.8rem; right:.8rem; z-index:60; }\n.tbtn { position:relative; width:38px; height:38px; display:grid; place-items:center; padding:0; cursor:pointer; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:11px; transition:border-color .15s, box-shadow .15s, transform .15s; }\n.tbtn:hover { border-color:var(--accent); transform:translateY(-1px); } .tbtn svg { width:20px; height:20px; }\n.tbtn[aria-pressed=\"true\"] { border-color:var(--accent2); box-shadow:0 0 0 3px var(--glow); }\n.tbtn .dot { position:absolute; top:5px; right:5px; width:10px; height:10px; border-radius:50%; background:#e53935; border:2px solid var(--surface); }\n.tbtn:focus-visible, .sp-x:focus-visible, #sp button:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; }\n\n/* ---------- Splash screen ---------- */\nhtml.splashing { overflow:hidden; }\nhtml.splashing body > :not(#splash):not(script):not(.xlights):not(#snow) { visibility:hidden; }\n#splash { position:fixed; inset:0; z-index:200; display:grid; place-content:center; justify-items:center; gap:.9rem; text-align:center;\n  background:radial-gradient(60% 50% at 50% 38%, var(--glow), transparent 72%), var(--bg); transition:opacity .55s ease, visibility .55s; }\n#splash.out { opacity:0; visibility:hidden; }\n.sp-logo { width:88px; height:88px; border-radius:26px; overflow:hidden; background:linear-gradient(135deg, var(--accent), var(--accent2)); box-shadow:0 24px 60px -12px var(--glow); animation:spPop .9s cubic-bezier(.2,.9,.3,1.25) both; }\n.sp-logo img { display:block; width:100%; height:100%; object-fit:contain; }\n.sp-name { font-family:'Sora','Inter',system-ui,sans-serif; font-size:1.7rem; font-weight:800; letter-spacing:-.025em; min-height:2.2rem; animation:spUp .7s .25s ease both; }\n.sp-sub { margin:0; color:var(--muted); font-size:.92rem; animation:spUp .7s .4s ease both; }\n.sp-bar { width:170px; height:3px; border-radius:3px; background:var(--line); overflow:hidden; margin-top:.4rem; }\n.sp-bar i { display:block; height:100%; width:40%; border-radius:3px; background:linear-gradient(90deg, var(--accent), var(--accent2)); animation:spBar 1.2s ease-in-out infinite; }\n@keyframes spPop { from { transform:scale(.6); opacity:0; } to { transform:none; opacity:1; } }\n@keyframes spUp { from { transform:translateY(10px); opacity:0; } to { transform:none; opacity:1; } }\n@keyframes spBar { 0% { transform:translateX(-110%); } 100% { transform:translateX(280%); } }\nhtml.xmas .sp-sub::after { content:\" \\00B7  Happy holidays\"; color:var(--accent2); }\n\n/* ---------- Settings drawer ---------- */\n#sp-ov { position:fixed; inset:0; z-index:150; background:rgba(5,6,12,.55); backdrop-filter:blur(3px); opacity:0; pointer-events:none; transition:opacity .2s; }\n#sp-ov.open { opacity:1; pointer-events:auto; }\n#sp { position:fixed; top:0; right:0; bottom:0; z-index:151; width:min(410px, 100vw); display:flex; flex-direction:column; color:var(--text); background:var(--surface);\n  border-left:1px solid var(--line); box-shadow:-24px 0 70px rgba(0,0,0,.4); transform:translateX(104%); transition:transform .26s ease; font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; }\n#sp.open { transform:none; } #sp:focus { outline:none; }\n.sp-head { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.2rem .4rem; }\n.sp-head h2 { margin:0; font-family:'Sora','Inter',sans-serif; font-size:1.25rem; letter-spacing:-.01em; }\n.sp-x { width:34px; height:34px; cursor:pointer; font-size:1.3rem; line-height:1; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; }\n.sp-tabs { display:flex; gap:.4rem; padding:.5rem 1.2rem .8rem; border-bottom:1px solid var(--line); }\n.sp-tabs button { position:relative; flex:1; font:inherit; font-weight:600; font-size:.9rem; cursor:pointer; padding:.5rem; color:var(--muted); background:var(--surface2); border:1px solid transparent; border-radius:10px; }\n.sp-tabs button[aria-pressed=\"true\"] { color:var(--accent-ink); background:var(--accent); }\n.sp-tabs .dot { display:inline-block; width:8px; height:8px; margin-left:.4rem; border-radius:50%; background:#e53935; vertical-align:middle; }\n.sp-body { flex:1; overflow:auto; padding:.4rem 1.2rem 2rem; }\n.sp-g { margin-top:1.3rem; } .sp-g h3 { margin:0 0 .6rem; font-size:.74rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }\n.sp-note { margin:.5rem 0 0; font-size:.8rem; color:var(--muted); }\n.seg { display:flex; padding:.2rem; gap:.2rem; background:var(--surface2); border:1px solid var(--line); border-radius:11px; }\n.seg button { flex:1; font:inherit; font-size:.86rem; font-weight:500; cursor:pointer; padding:.42rem .4rem; color:var(--muted); background:transparent; border:0; border-radius:8px; }\n.seg button[aria-pressed=\"true\"] { color:var(--text); background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.25); font-weight:600; }\n.swatches { display:flex; gap:.6rem; flex-wrap:wrap; }\n.swatches button { width:34px; height:34px; cursor:pointer; border-radius:50%; border:2px solid transparent; background:var(--c); box-shadow:inset 0 0 0 2px var(--surface); }\n.swatches button[aria-pressed=\"true\"] { border-color:var(--text); }\n.swatches button:disabled { opacity:.4; cursor:not-allowed; }\n.trow { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.65rem 0; border-top:1px solid var(--line); } .trow:first-of-type { border-top:0; }\n.trow b { display:block; font-weight:600; font-size:.92rem; } .trow small { display:block; color:var(--muted); font-size:.8rem; line-height:1.3; }\n.switch { position:relative; flex:none; width:44px; height:26px; cursor:pointer; padding:0; border:0; border-radius:999px; background:var(--surface2); box-shadow:inset 0 0 0 1px var(--line); transition:background .15s; }\n.switch::after { content:\"\"; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:var(--muted); transition:transform .18s, background .18s; }\n.switch[aria-checked=\"true\"] { background:var(--accent); } .switch[aria-checked=\"true\"]::after { transform:translateX(18px); background:var(--accent-ink); } .switch:disabled { opacity:.4; cursor:not-allowed; }\n.sp-reset { margin-top:1.5rem; width:100%; font:inherit; font-weight:600; cursor:pointer; padding:.6rem; color:var(--text); background:transparent; border:1px solid var(--line); border-radius:10px; } .sp-reset:hover { border-color:var(--accent); }\n.nc { margin-top:1.1rem; padding:1rem 1.05rem; background:var(--surface2); border:1px solid var(--line); border-radius:14px; }\n.nc .tagline { display:inline-block; margin-bottom:.45rem; font-size:.68rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--accent-ink); background:var(--accent); border-radius:6px; padding:.12rem .5rem; }\n.nc h3 { margin:0 0 .35rem; font-family:'Sora','Inter',sans-serif; font-size:1.05rem; letter-spacing:-.01em; text-transform:none; color:var(--text); }\n.nc p { margin:0; color:var(--muted); font-size:.92rem; line-height:1.55; white-space:pre-wrap; }\n.nc ul { margin:.55rem 0 0; padding:0; list-style:none; } .nc li { position:relative; padding:.3rem 0 .3rem 1.4rem; font-size:.9rem; line-height:1.4; }\n.nc li::before { content:\"\"; position:absolute; left:.15rem; top:.62rem; width:7px; height:7px; border-radius:50%; background:var(--accent2); }\n.nc li b { font-weight:600; } .nc li span { color:var(--muted); }\n.nc .meta { margin-top:.7rem; color:var(--muted); font-size:.78rem; }\n\n/* ---------- Welcome popup and small messages ---------- */\n.sp-toast { position:fixed; left:1rem; bottom:1rem; z-index:140; width:min(360px, calc(100vw - 2rem)); padding:1rem 1.1rem; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:16px;\n  box-shadow:0 24px 60px -10px rgba(0,0,0,.5); animation:spUp .45s ease both; font-family:'Inter',system-ui,sans-serif; }\n.sp-toast h4 { margin:0 0 .3rem; font-family:'Sora','Inter',sans-serif; font-size:1rem; } .sp-toast p { margin:0; color:var(--muted); font-size:.9rem; line-height:1.5; white-space:pre-wrap; }\n.sp-toast .acts { display:flex; gap:.5rem; margin-top:.8rem; }\n.sp-toast button { font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; padding:.42rem .85rem; border-radius:9px; border:1px solid var(--line); color:var(--text); background:transparent; }\n.sp-toast button.pri { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }\n.sp-mini { position:fixed; left:50%; bottom:1.2rem; z-index:160; transform:translateX(-50%); padding:.55rem 1rem; font:600 .88rem 'Inter',system-ui,sans-serif; color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:999px; box-shadow:0 16px 40px -8px rgba(0,0,0,.5); animation:spUp .3s ease both; }\n\n@media (max-width:560px) { .tright { gap:.6rem; } .toolbar.floating { top:.5rem; right:.5rem; } }\n\n/* ======================================================================\n   Phones, tablets and smart TVs\n   - Touch devices get bigger tap targets, safe-area padding and no sticky hover.\n   - Smart TVs (detected automatically, or switched on in Settings) get large text,\n     overscan-safe margins and a big focus highlight so the remote's arrow keys are easy to follow.\n   ====================================================================== */\nhtml { -webkit-text-size-adjust:100%; text-size-adjust:100%; }\nbody { min-height:100vh; min-height:100dvh; overflow-x:clip; }\n\n/* Older TV browsers: explicit edges for absolutely placed media, a 16:9 fallback and a plain header colour. */\n.frame iframe, .hlf iframe, .spot .art, .thumb .art, .hc .th img, .pnote { top:0; right:0; bottom:0; left:0; }\n@supports not (aspect-ratio:1 / 1) {\n  .frame::before, .hlf::before, .thumb::before, .hc .th::before { content:\"\"; display:block; padding-top:56.25%; }\n  .spot::before { content:\"\"; display:block; padding-top:68.75%; }\n}\n@supports not (background:color-mix(in srgb, red, blue)) { .top { background:var(--bg); } }\n\n/* Notches and rounded corners (landscape phones) */\n@supports (padding:max(0px)) {\n  .wrap { padding-left:max(1.25rem, env(safe-area-inset-left)); padding-right:max(1.25rem, env(safe-area-inset-right)); }\n  footer { padding-bottom:env(safe-area-inset-bottom); }\n  .sp-toast { left:max(1rem, env(safe-area-inset-left)); bottom:max(1rem, env(safe-area-inset-bottom)); }\n  #sp { padding-right:env(safe-area-inset-right); }\n}\n\n/* Touch: bigger targets, no double-tap delay, no 'stuck' hover after a tap, no zoom when typing */\n@media (hover:none) {\n  .card:hover, .hc:hover, .spot:hover, .tbtn:hover { transform:none; }\n  .card:hover .thumb .art, .card:hover .play, .spot:hover .bigplay { transform:none; }\n}\n@media (pointer:coarse) {\n  a, button, select, summary, [role=\"button\"] { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }\n  .tab, .chip, .ib, .btn, .btn2, .seg button, .sp-tabs button, .sp-toast button, .sp-reset { min-height:44px; }\n  .ib { min-width:44px; } .tbtn, .sp-x { width:44px; height:44px; }\n  .nav a, nav a { padding-top:.55rem; padding-bottom:.55rem; }\n  input, select, textarea { font-size:16px; }\n}\n\n/* Phones */\n@media (max-width:600px) {\n  .chips { flex-wrap:nowrap; max-width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; scrollbar-width:none; padding-bottom:.4rem; }\n  .chips::-webkit-scrollbar { display:none; }\n  .chip { flex:none; scroll-snap-align:start; }\n  dialog { width:100vw; max-width:100vw; height:100vh; height:100dvh; max-height:100vh; max-height:100dvh; margin:0; border:0; border-radius:0; }\n  dialog .dh { position:sticky; top:0; z-index:2; background:var(--surface); }\n  .hero { gap:1.4rem; }\n  .big .team { flex-direction:column; justify-content:flex-start; text-align:center; gap:.3rem; font-size:.95rem; } .big .team.h { flex-direction:column-reverse; }\n  .big .team span { white-space:normal; overflow:visible; text-overflow:clip; }\n}\n\n/* ---------- TV mode ---------- */\nhtml.tv { font-size:125%; }\n@media (min-width:1500px) { html.tv { font-size:150%; } }\nhtml.tv[data-size=\"small\"] { font-size:112.5%; } html.tv[data-size=\"large\"] { font-size:150%; }\n@media (min-width:1500px) { html.tv[data-size=\"small\"] { font-size:130%; } html.tv[data-size=\"large\"] { font-size:175%; } }\n\nhtml.tv .wrap { max-width:none; padding-left:5vw; padding-right:5vw; }\nhtml.tv.pg-scores .wrap { max-width:64rem; padding-left:1.25rem; padding-right:1.25rem; }\nhtml.tv body > main:not(.wrap) { max-width:56rem; }\nhtml.tv .toolbar.floating { top:3vh; right:4vw; }\nhtml.tv:not(.pg-scores) .hero { padding-top:1.6rem; padding-bottom:.6rem; } html.tv:not(.pg-scores) h1 { font-size:3.2rem; }\n\n/* Easier on weak TV graphics chips: no blur, no entrance animations */\nhtml.tv .top { background:var(--bg); -webkit-backdrop-filter:none; backdrop-filter:none; }\nhtml.tv #sp-ov { -webkit-backdrop-filter:none; backdrop-filter:none; }\nhtml.tv .card { animation:none; }\n\n/* Bigger controls */\nhtml.tv .tbtn { width:2.7rem; height:2.7rem; border-radius:.75rem; } html.tv .tbtn svg { width:1.35rem; height:1.35rem; }\nhtml.tv .logo { width:2.5rem; height:2.5rem; }\nhtml.tv .nav a, html.tv nav a { padding:.45rem .6rem; border-radius:.5rem; }\nhtml.tv .tab, html.tv .chip, html.tv .ib, html.tv .btn, html.tv .btn2, html.tv .seg button, html.tv .sp-tabs button, html.tv .sp-toast button, html.tv .sp-reset { min-height:2.7rem; }\nhtml.tv .tab { padding-left:1.4rem; padding-right:1.4rem; } html.tv .chip { padding:.45rem 1.25rem; } html.tv .ib { min-width:2.7rem; } html.tv .btn { padding:.5rem 1.1rem; }\nhtml.tv .sp-x { width:2.7rem; height:2.7rem; } html.tv .switch { width:3.4rem; height:2rem; } html.tv .switch::after { width:1.5rem; height:1.5rem; top:.25rem; left:.25rem; } html.tv .switch[aria-checked=\"true\"]::after { transform:translateX(1.4rem); }\nhtml.tv .swatches button { width:2.4rem; height:2.4rem; }\nhtml.tv #sp { width:min(34rem, 100vw); } html.tv .sp-toast { width:min(28rem, calc(100vw - 2rem)); left:4vw; bottom:4vh; }\nhtml.tv .cards { grid-template-columns:repeat(auto-fill, minmax(20rem, 1fr)); gap:1.6rem; }\nhtml.tv[data-density=\"compact\"] .cards { grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); }\nhtml.tv .hg { grid-template-columns:repeat(auto-fill, minmax(18rem, 1fr)); }\nhtml.tv .play { width:2.8rem; height:2.8rem; } html.tv .hc .pl2 { width:2.6rem; height:2.6rem; }\nhtml.tv .bigplay { width:4.8rem; height:4.8rem; margin:-2.4rem 0 0 -2.4rem; }\nhtml.tv .row { grid-template-columns:5.4rem 1fr auto 1fr; padding:.95rem 1.2rem; min-height:3.6rem; }\nhtml.tv .team img { width:1.7rem; height:1.7rem; } html.tv .sc { min-width:4.6rem; }\nhtml.tv dialog { width:min(56rem, 94vw); } html.tv .big .team img { width:2.6rem; height:2.6rem; }\nhtml.tv .ev3 { grid-template-columns:1fr 3.4rem 1fr; } html.tv .sr { grid-template-columns:4rem 1fr 4rem; } html.tv .av { width:1.8rem; height:1.8rem; }\n\n/* The remote's current position: a thick ring plus a glow. Written with :focus (not :focus-visible) because older TV browsers ignore :focus-visible. */\nhtml.tv a:focus, html.tv button:focus, html.tv input:focus, html.tv select:focus, html.tv textarea:focus, html.tv [tabindex]:focus {\n  outline:.2rem solid var(--accent2); outline-offset:.22rem; box-shadow:0 0 0 .5rem var(--glow); }\nhtml.tv .card:focus, html.tv .hc:focus, html.tv .spot:focus { outline:none; transform:scale(1.04); position:relative; z-index:3; border-color:var(--accent2);\n  box-shadow:0 0 0 .25rem var(--accent2), 0 1.6rem 2.8rem -1rem var(--glow); }\nhtml.tv .card:focus .thumb .art { transform:scale(1.08); }\nhtml.tv .row:focus { outline:.22rem solid var(--accent2); outline-offset:-.22rem; box-shadow:none; background:var(--surface2); }\nhtml.tv .chip:focus, html.tv .tab:focus { transform:scale(1.06); }\nhtml.tv #sp:focus { outline:none; box-shadow:none; }\n";
-const APP_JS = "/* Shared by every public page: splash screen, settings, notices and the Christmas theme. Preferences are saved in the visitor's own browser. */\n(() => {\n  'use strict';\n  const D = document.documentElement;\n  const VERSION = '1.1', VERSION_DATE = 'December 2026';\n  const KEY = 'eh-settings';\n  const DEF = { theme: 'auto', accent: 'orange', size: 'normal', density: 'comfortable', splash: true, motion: false, xmas: false, snow: true, tv: 'auto' };\n  const ACCENTS = [['orange', '#ff6b3d', 'Orange'], ['blue', '#4c8dff', 'Blue'], ['green', '#2fbf84', 'Green'], ['purple', '#9b7bf5', 'Purple'], ['pink', '#f5539b', 'Pink']];\n  const WHATS_NEW = [\n    ['Settings and personalising', 'Pick light, dark or automatic mode, an accent colour, text size and compact cards. Your choices are remembered.'],\n    ['Christmas theme', 'Tap the tree for festive colours, twinkling lights and gentle snowfall on every page.'],\n    ['Splash screen', 'A smooth welcome screen when you open the site.'],\n    ['Kickoff times and live status', 'Every match shows when it starts, with LIVE and ENDED tags, plus a heads-up if the stream has not opened yet.'],\n    ['Matches by competition', 'Premier League, La Liga, NBA, UFC and more, grouped for every sport.'],\n    ['Full match centre', 'A timeline of goals and cards, lineups on a formation pitch, match stats and a shot map.'],\n    ['Highlights', 'A Highlights page, and a Highlights tab on every finished match.'],\n    ['Badges and photos', 'Team badges, player photos, and real stadium and arena photos with the photographer credited, including MMA arenas.'],\n    ['Backup links', 'If a stream is slow, switch to its backup in one tap.'],\n    ['Logo and tab icon', 'The site now has its own logo and browser tab icon.'],\n    ['Steadier scores', 'Match data is saved, so pages load faster and keep working when a data service is busy.'],\n  ];\n\n  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };\n  const reduceOS = () => matchMedia('(prefers-reduced-motion: reduce)').matches;\n  const sysDark = () => matchMedia('(prefers-color-scheme: dark)').matches;\n  const load = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEF }; } };\n  const store = (k, v) => { try { v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch {} };\n  const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };\n  let S = load();\n  const save = () => store(KEY, JSON.stringify(S));\n  // TV mode: Auto (smart TVs and game consoles are recognised by their browser name), On or Off. Adding ?tv=1, ?tv=0 or ?tv=auto to the address also sets it.\n  const TV_UA = /smart-?tv|tizen|web0s|webos|netcast|hbbtv|viera|bravia|aquos|vidaa|hisense|philipstv|nettv|crkey|googletv|android tv|chromecast|appletv|xbox|playstation|tv safari|tv build/i;\n  try { const q = new URLSearchParams(location.search).get('tv'); if (q === '1' || q === '0' || q === 'auto') { S = { ...S, tv: q === '1' ? 'on' : q === '0' ? 'off' : 'auto' }; save(); } } catch {}\n  const tvOn = () => S.tv === 'on' || (S.tv !== 'off' && (TV_UA.test(navigator.userAgent || '') || /\\bAFT[A-Z0-9]{1,5}\\b/.test(navigator.userAgent || '')));\n  D.classList.toggle('tv', tvOn());\n\n  const GEAR = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>';\n  const TREE = '<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 1.2l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2L8.8 3.6 11 3.3z\" fill=\"#ffd35c\"/><path d=\"M12 4.6l4.8 6H7.2z\" fill=\"#2fa866\"/><path d=\"M12 8l6 7.2H6z\" fill=\"#25965a\"/><path d=\"M12 11.6l7.2 7.6H4.8z\" fill=\"#1f8450\"/><rect x=\"10.6\" y=\"19.2\" width=\"2.8\" height=\"3.2\" rx=\".5\" fill=\"#8a5a33\"/><circle cx=\"10\" cy=\"13.4\" r=\".95\" fill=\"#ff5a67\"/><circle cx=\"14.3\" cy=\"16.3\" r=\".95\" fill=\"#ffd35c\"/><circle cx=\"9\" cy=\"17.6\" r=\".95\" fill=\"#6bb6ff\"/><circle cx=\"13.6\" cy=\"9.8\" r=\".85\" fill=\"#ffd35c\"/><circle cx=\"15.7\" cy=\"17.7\" r=\".8\" fill=\"#ff5a67\"/></svg>';\n\n  // ---------- applying settings ----------\n  function apply() {\n    D.dataset.theme = S.theme === 'auto' ? (sysDark() ? 'dark' : 'light') : S.theme;\n    D.dataset.accent = S.accent; D.dataset.size = S.size; D.dataset.density = S.density; D.dataset.motion = S.motion ? 'reduce' : 'normal';\n    D.classList.toggle('xmas', !!S.xmas); D.classList.toggle('tv', tvOn());\n    lights(); snow();\n    const t = document.getElementById('eh-tree'); if (t) t.setAttribute('aria-pressed', String(!!S.xmas));\n  }\n  matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'auto') apply(); });\n\n  let lightsEl = null, resizeTimer = 0;\n  function lights() {\n    if (lightsEl) { lightsEl.remove(); lightsEl = null; }\n    if (!S.xmas) return;\n    const n = Math.max(14, Math.round(innerWidth / 34));\n    lightsEl = el('div', { className: 'xlights', 'aria-hidden': 'true' });\n    for (let i = 0; i < n; i++) { const b = el('i', { className: 'c' + (i % 4) }); b.style.setProperty('--d', ((i * 0.37) % 2.4).toFixed(2) + 's'); lightsEl.append(b); }\n    document.body.append(lightsEl);\n  }\n  let snowEl = null, raf = 0, onResize = null, onScroll = null;\n  function snow() {\n    if (raf) cancelAnimationFrame(raf); raf = 0;\n    if (onResize) removeEventListener('resize', onResize); onResize = null;\n    if (onScroll) removeEventListener('scroll', onScroll, { capture: true }); onScroll = null;\n    if (snowEl) { snowEl.remove(); snowEl = null; }\n    if (!S.xmas || !S.snow || S.motion || reduceOS()) return;\n    const c = el('canvas', { id: 'snow' }); c.setAttribute('aria-hidden', 'true');\n    let ctx = null; try { ctx = c.getContext('2d'); } catch { ctx = null; }\n    if (!ctx) return;\n    document.body.append(c); snowEl = c;\n    let w = 0, h = 0, flakes = [];\n    const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; flakes = Array.from({ length: Math.min(60, Math.round(w / 20)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.3, v: 0.4 + Math.random(), a: Math.random() * 6.28 })); };\n    size(); onResize = size; addEventListener('resize', onResize);\n    // About 30 frames a second, drawn as one shape, and resting while the page is scrolled so scrolling stays smooth.\n    let busyUntil = 0, last = 0;\n    onScroll = () => { busyUntil = performance.now() + 180; };\n    addEventListener('scroll', onScroll, { capture: true, passive: true });\n    const tick = (t) => {\n      raf = requestAnimationFrame(tick);\n      if (document.hidden || t - last < 33 || t < busyUntil) return;\n      last = t;\n      ctx.clearRect(0, 0, w, h); ctx.fillStyle = D.dataset.theme === 'light' ? 'rgba(92,128,182,.8)' : 'rgba(255,255,255,.85)'; ctx.beginPath();\n      flakes.forEach((f) => { f.y += f.v * 2; f.a += 0.02; f.x += Math.sin(f.a) * 0.8; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } ctx.moveTo(f.x + f.r, f.y); ctx.arc(f.x, f.y, f.r, 0, 6.283); });\n      ctx.fill();\n    };\n    raf = requestAnimationFrame(tick);\n  }\n  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (S.xmas) lights(); }, 250); });\n\n  // ---------- small messages ----------\n  let miniT = 0;\n  function mini(text) {\n    document.querySelectorAll('.sp-mini').forEach((n) => n.remove());\n    const m = el('div', { className: 'sp-mini', textContent: text, role: 'status' }); document.body.append(m);\n    clearTimeout(miniT); miniT = setTimeout(() => m.remove(), 2200);\n  }\n  const hash = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return String(h); };\n  let noticeP = null;\n  const getNotice = () => (noticeP = noticeP || fetch('/api/notice').then((r) => (r.ok ? r.json() : null)).catch(() => null));\n  const noticeKey = (n) => VERSION + ':' + hash(n && n.welcome ? n.welcome.title + '|' + n.welcome.text : '');\n\n  // ---------- the settings drawer ----------\n  let panel, overlay, body, tab = 'custom', lastFocus = null;\n  const seg = (opts, cur, set) => el('div', { className: 'seg' }, ...opts.map(([v, label]) => { const b = el('button', { type: 'button', textContent: label }); b.setAttribute('aria-pressed', String(cur === v)); b.onclick = () => { set(v); }; return b; }));\n  const toggle = (title, desc, on, set, disabled) => {\n    const sw = el('button', { type: 'button', className: 'switch', disabled: !!disabled }); sw.setAttribute('role', 'switch'); sw.setAttribute('aria-checked', String(!!on)); sw.setAttribute('aria-label', title); sw.onclick = () => set(!on);\n    return el('div', { className: 'trow' }, el('div', {}, el('b', { textContent: title }), el('small', { textContent: desc })), sw);\n  };\n  const change = (patch) => { S = { ...S, ...patch }; save(); apply(); renderPanel(); };\n\n  async function renderPanel() {\n    if (!panel) return;\n    panel.querySelectorAll('.sp-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === tab)));\n    if (tab === 'custom') {\n      const sw = el('div', { className: 'swatches' }, ...ACCENTS.map(([v, c, name]) => { const b = el('button', { type: 'button', title: name, disabled: !!S.xmas }); b.style.setProperty('--c', c); b.setAttribute('aria-label', name + ' accent'); b.setAttribute('aria-pressed', String(S.accent === v)); b.onclick = () => change({ accent: v }); return b; }));\n      body.replaceChildren(\n        el('div', { className: 'sp-g' }, el('h3', { textContent: 'Appearance' }),\n          seg([['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], S.theme, (v) => change({ theme: v })),\n          el('p', { className: 'sp-note', textContent: 'Auto follows your device.' }),\n          el('div', { style: 'height:.9rem' }), sw, ...(S.xmas ? [el('p', { className: 'sp-note', textContent: 'Accent colours come back when the Christmas theme is off.' })] : []),\n          el('div', { style: 'height:.9rem' }), seg([['small', 'Small text'], ['normal', 'Normal'], ['large', 'Large']], S.size, (v) => change({ size: v })),\n          el('div', { style: 'height:.6rem' }), seg([['comfortable', 'Comfortable cards'], ['compact', 'Compact cards']], S.density, (v) => change({ density: v })),\n          el('div', { style: 'height:.6rem' }), seg([['auto', 'TV: Auto'], ['on', 'TV: On'], ['off', 'TV: Off']], S.tv, (v) => change({ tv: v })),\n          el('p', { className: 'sp-note', textContent: 'TV mode makes text and buttons bigger and lets a TV remote\\u2019s arrow keys move around the page. Auto turns it on for smart TVs.' })),\n        el('div', { className: 'sp-g' }, el('h3', { textContent: 'Festive' }),\n          toggle('Christmas theme', 'Festive colours and twinkling lights on every page.', S.xmas, (v) => change({ xmas: v })),\n          toggle('Snowfall', 'Gentle falling snow while the Christmas theme is on.', S.snow, (v) => change({ snow: v }), !S.xmas)),\n        el('div', { className: 'sp-g' }, el('h3', { textContent: 'Experience' }),\n          toggle('Splash screen', 'Show the welcome screen when you open the site.', S.splash, (v) => change({ splash: v })),\n          toggle('Reduce motion', 'Turn off animations and snow.', S.motion, (v) => change({ motion: v }))),\n        (() => { const r = el('button', { type: 'button', className: 'sp-reset', textContent: 'Reset to defaults' }); r.onclick = () => { S = { ...DEF }; save(); apply(); renderPanel(); mini('Settings reset'); }; return r; })());\n    } else {\n      const n = await getNotice();\n      if (tab !== 'notices') return;\n      store(KEY + '-notices', noticeKey(n)); updateDot(n);\n      const w = n && n.welcome ? n.welcome : { title: 'Welcome', text: '' };\n      body.replaceChildren(\n        el('div', { className: 'nc' }, el('span', { className: 'tagline', textContent: 'Welcome' }), el('h3', { textContent: w.title }), el('p', { textContent: w.text })),\n        el('div', { className: 'nc' }, el('span', { className: 'tagline', textContent: 'Update ' + VERSION }), el('h3', { textContent: \"What's new in Update \" + VERSION }),\n          el('ul', {}, ...WHATS_NEW.map(([t, d]) => el('li', {}, el('b', { textContent: t }), ' ', el('span', { textContent: d })))),\n          el('div', { className: 'meta', textContent: 'Update ' + VERSION + ' \\u00b7 ' + VERSION_DATE })));\n    }\n  }\n  function openPanel(which) {\n    if (!panel) build();\n    if (which) tab = which;\n    lastFocus = document.activeElement; overlay.classList.add('open'); panel.classList.add('open'); panel.setAttribute('aria-hidden', 'false'); renderPanel(); setTimeout(() => panel.focus(), 30);\n  }\n  function closePanel() { if (!panel) return; overlay.classList.remove('open'); panel.classList.remove('open'); panel.setAttribute('aria-hidden', 'true'); if (lastFocus && lastFocus.focus) lastFocus.focus(); }\n  function build() {\n    overlay = el('div', { id: 'sp-ov' }); overlay.onclick = closePanel;\n    panel = el('aside', { id: 'sp', tabIndex: -1 }); panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-label', 'Settings'); panel.setAttribute('aria-hidden', 'true');\n    const x = el('button', { type: 'button', className: 'sp-x', textContent: '\\u00d7' }); x.setAttribute('aria-label', 'Close settings'); x.onclick = closePanel;\n    const tabs = el('div', { className: 'sp-tabs' }, ...[['custom', 'Customize'], ['notices', 'Notices']].map(([k, label]) => { const b = el('button', { type: 'button', textContent: label }); b.dataset.t = k; b.onclick = () => { tab = k; renderPanel(); }; if (k === 'notices') b.append(el('i', { className: 'dot', id: 'eh-ndot', hidden: true })); return b; }));\n    body = el('div', { className: 'sp-body' });\n    panel.append(el('div', { className: 'sp-head' }, el('h2', { textContent: 'Settings' }), x), tabs, body);\n    document.body.append(overlay, panel);\n    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('open')) closePanel(); });\n  }\n  function updateDot(n) {\n    const unseen = read(KEY + '-notices') !== noticeKey(n);\n    const d1 = document.getElementById('eh-gear-dot'); if (d1) d1.hidden = !unseen;\n    const d2 = document.getElementById('eh-ndot'); if (d2) d2.hidden = !unseen;\n  }\n\n  // ---------- header buttons ----------\n  function toolbar() {\n    const gear = el('button', { type: 'button', className: 'tbtn', id: 'eh-gear', innerHTML: GEAR, title: 'Settings' }); gear.setAttribute('aria-label', 'Open settings');\n    gear.append(el('i', { className: 'dot', id: 'eh-gear-dot', hidden: true })); gear.onclick = () => openPanel('custom');\n    const tree = el('button', { type: 'button', className: 'tbtn', id: 'eh-tree', innerHTML: TREE, title: 'Christmas theme' }); tree.setAttribute('aria-label', 'Toggle Christmas theme'); tree.setAttribute('aria-pressed', String(!!S.xmas));\n    tree.onclick = () => { S = { ...S, xmas: !S.xmas }; save(); apply(); mini(S.xmas ? 'Christmas theme on' : 'Christmas theme off'); if (panel && panel.classList.contains('open')) renderPanel(); };\n    const bar = el('div', { className: 'toolbar' }, tree, gear);\n    const wrap = document.querySelector('.top .wrap');\n    if (wrap) {\n      const right = el('div', { className: 'tright' });\n      [...wrap.children].slice(1).forEach((n) => right.append(n));\n      right.append(bar); wrap.append(right);\n    } else { bar.classList.add('floating'); document.body.append(bar); }\n  }\n\n  // ---------- welcome popup (shown once per message) ----------\n  async function welcome() {\n    const n = await getNotice(); if (!n || !n.welcome || !n.welcome.text) return;\n    updateDot(n);\n    const key = noticeKey(n); if (read('eh-welcome-seen') === key) return;\n    const done = () => { store('eh-welcome-seen', key); t.remove(); };\n    const more = el('button', { type: 'button', className: 'pri', textContent: \"See what's new\" }); more.onclick = () => { done(); openPanel('notices'); };\n    const ok = el('button', { type: 'button', textContent: 'Got it' }); ok.onclick = done;\n    const t = el('div', { className: 'sp-toast', role: 'dialog' }, el('h4', { textContent: n.welcome.title }), el('p', { textContent: n.welcome.text }), el('div', { className: 'acts' }, more, ok));\n    t.setAttribute('aria-label', 'Welcome'); document.body.append(t);\n  }\n\n  // ---------- splash screen ----------\n  function splash() {\n    if (!D.classList.contains('splashing')) { setTimeout(welcome, 1200); return; }\n    const logo = el('img', { src: '/logo.png', alt: '' }); logo.onerror = () => { if (!logo.dataset.t) { logo.dataset.t = 1; logo.src = '/logo.svg'; } else logo.remove(); };\n    const name = el('div', { className: 'sp-name' }), sp = el('div', { id: 'splash' }, el('div', { className: 'sp-logo' }, logo), name, el('p', { className: 'sp-sub', textContent: 'Loading live scores' }), el('div', { className: 'sp-bar' }, el('i')));\n    sp.setAttribute('role', 'status'); document.body.append(sp);\n    fetch('/api/config').then((r) => r.json()).then((c) => { name.textContent = c.siteName || ''; }).catch(() => {});\n    const t0 = Date.now(); let finished = false;\n    const finish = () => {\n      if (finished) return; finished = true;\n      setTimeout(() => { D.classList.remove('splashing'); sp.classList.add('out'); store('eh-splash-seen', '1'); try { sessionStorage.setItem('eh-splash', '1'); } catch {} setTimeout(() => sp.remove(), 700); setTimeout(welcome, 500); }, Math.max(0, 900 - (Date.now() - t0)));\n    };\n    if (window.__appReady) finish(); else { document.addEventListener('app:ready', finish, { once: true }); setTimeout(finish, 3500); }\n  }\n\n  // ---------- TV and remote-control support ----------\n  // On a smart TV (found from the browser's name, or switched on in Settings) the arrow keys move between buttons and cards,\n  // OK/Enter opens the highlighted item, and Back closes whatever is open. Phones and computers are not affected.\n  const ARROW = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }, ARROW_CODE = { 37: 'left', 38: 'up', 39: 'right', 40: 'down' };\n  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=\"hidden\"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex=\"-1\"])';\n  const isBack = (e) => e.key === 'GoBack' || e.key === 'BrowserBack' || e.key === 'XF86Back' || e.keyCode === 461 || e.keyCode === 10009;\n  const seen = (n) => { const r = n.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; const s = getComputedStyle(n); return s.visibility !== 'hidden' && s.display !== 'none'; };\n  const span = (a1, a2, b1, b2) => Math.max(0, Math.max(a1, b1) - Math.min(a2, b2));\n  function step(dir) {\n    const scope = panel && panel.classList.contains('open') ? panel : (document.querySelector('dialog[open]') || document);\n    const a = document.activeElement, cur = a && a !== document.body && a !== D && (scope === document || scope.contains(a)) ? a : null;\n    const list = [].filter.call(scope.querySelectorAll(FOCUSABLE), (n) => n !== cur && !n.closest('[hidden],[inert]') && seen(n));\n    if (!list.length) return false;\n    let best = null;\n    if (!cur) best = list[0];\n    else {\n      const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2; let bs = Infinity;\n      list.forEach((n) => {\n        const r = n.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; let main, side, off;\n        if (dir === 'right') { if (x <= cx + 1) return; main = Math.max(0, r.left - c.right); side = span(c.top, c.bottom, r.top, r.bottom); off = Math.abs(y - cy); }\n        else if (dir === 'left') { if (x >= cx - 1) return; main = Math.max(0, c.left - r.right); side = span(c.top, c.bottom, r.top, r.bottom); off = Math.abs(y - cy); }\n        else if (dir === 'down') { if (y <= cy + 1) return; main = Math.max(0, r.top - c.bottom); side = span(c.left, c.right, r.left, r.right); off = Math.abs(x - cx); }\n        else { if (y >= cy - 1) return; main = Math.max(0, c.top - r.bottom); side = span(c.left, c.right, r.left, r.right); off = Math.abs(x - cx); }\n        const score = main + side * 3 + off * 0.25;\n        if (score < bs) { bs = score; best = n; }\n      });\n    }\n    if (!best) return false;\n    try { best.focus({ preventScroll: true }); } catch { best.focus(); }\n    const r = best.getBoundingClientRect();\n    if (r.top < innerHeight * 0.18 || r.bottom > innerHeight * 0.85) {\n      const dy = r.top + r.height / 2 - innerHeight / 2;\n      try { scrollBy({ top: dy, behavior: S.motion || reduceOS() ? 'auto' : 'smooth' }); } catch { scrollBy(0, dy); }\n    }\n    return true;\n  }\n  document.addEventListener('keydown', (e) => {\n    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;\n    if (isBack(e)) {\n      const dlg = document.querySelector('dialog[open]'), pc = document.querySelector('.player.open #p-close');\n      if (panel && panel.classList.contains('open')) { closePanel(); e.preventDefault(); }\n      else if (dlg) { dlg.close(); e.preventDefault(); }\n      else if (pc && !document.fullscreenElement) { pc.click(); e.preventDefault(); }\n      return;\n    }\n    const dir = ARROW[e.key] || ARROW_CODE[e.keyCode];\n    if (!dir || !D.classList.contains('tv')) return;\n    const tag = document.activeElement && document.activeElement.tagName;\n    if (tag === 'SELECT' || ((tag === 'INPUT' || tag === 'TEXTAREA') && (dir === 'left' || dir === 'right'))) return;\n    if (step(dir)) e.preventDefault();\n  });\n  // After picking a match on a TV, put the highlight on the player's Fullscreen button so one press of OK goes full screen.\n  document.addEventListener('click', (e) => {\n    if (!D.classList.contains('tv') || !e.target.closest || !e.target.closest('.card,.spot')) return;\n    setTimeout(() => { const f = document.getElementById('p-full'); if (f && document.querySelector('.player.open')) { try { f.focus({ preventScroll: true }); } catch { f.focus(); } } }, 400);\n  });\n\n  function init() { D.classList.toggle('pg-scores', !!document.getElementById('dn')); apply(); toolbar(); getNotice().then(updateDot); splash(); }\n  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();\n  window.EH = { open: openPanel, version: VERSION };\n})();\n";
-app.get('/app.css', (_req, res) => res.type('text/css').set('Cache-Control', 'public, max-age=300').send(APP_CSS));
-app.get('/app.js', (_req, res) => res.type('application/javascript').set('Cache-Control', 'public, max-age=300').send(APP_JS));
-// </app-assets>
-
 // ---------- Sponsor banners (a business pays you directly, for example by mobile money) and ad-network code ----------
 const kvGet = async (key, fallback) => (await store.getCover(key).catch(() => null)) || fallback;
 const sponsorList = async () => (await kvGet('cfg:sponsors', { items: [] })).items || [];
@@ -1638,125 +1546,11 @@ app.post('/api/admin/adcode', requireAdmin, wrap(async (req, res) => {
   res.json({ ok: true, saved: !!html });
 }));
 
-// ---------- Logo and tab icon ----------
-// If you put your own logo.png (or logo.svg) in the public folder, the static files above serve it and everything below stays out of the way.
-// Otherwise a default logo is drawn here: your orange-to-amber gradient square with a white play button. No image library needed.
-const zlib = require('zlib');
-const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
-const crc32 = (buf) => { let c = 0xffffffff; for (const b of buf) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-const pngChunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]); };
-function defaultLogoPng(size) {
-  const SS = 3, radius = 0.22, tri = [[0.375, 0.281], [0.375, 0.719], [0.734, 0.5]];
-  const inTri = (x, y) => {
-    const [a, b, c] = tri, d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
-    const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d;
-    return l1 >= 0 && l2 >= 0 && 1 - l1 - l2 >= 0;
-  };
-  const inRound = (x, y) => { const dx = Math.max(Math.abs(x - 0.5) - (0.5 - radius), 0), dy = Math.max(Math.abs(y - 0.5) - (0.5 - radius), 0); return dx * dx + dy * dy <= radius * radius; };
-  const raw = Buffer.alloc(size * (size * 4 + 1));
-  for (let py = 0; py < size; py++) {
-    raw[py * (size * 4 + 1)] = 0;
-    for (let px = 0; px < size; px++) {
-      let r = 0, g = 0, b = 0, a = 0;
-      for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
-        const x = (px + (sx + 0.5) / SS) / size, y = (py + (sy + 0.5) / SS) / size;
-        if (!inRound(x, y)) continue;
-        a++;
-        if (inTri(x, y)) { r += 255; g += 255; b += 255; } else { const t = (x + y) / 2; r += 255; g += 107 + (194 - 107) * t; b += 61 + (77 - 61) * t; }
-      }
-      const o = py * (size * 4 + 1) + 1 + px * 4, n = SS * SS;
-      raw[o] = a ? Math.round(r / a) : 0; raw[o + 1] = a ? Math.round(g / a) : 0; raw[o + 2] = a ? Math.round(b / a) : 0; raw[o + 3] = Math.round((a / n) * 255);
-    }
-  }
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', ihdr), pngChunk('IDAT', zlib.deflateSync(raw)), pngChunk('IEND', Buffer.alloc(0))]);
-}
-const DEFAULT_LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b3d"/><stop offset="1" stop-color="#ffc24d"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="url(#g)"/><path d="M24 18v28l23-14z" fill="#fff"/></svg>';
-const hasCustom = (f) => fs.existsSync(path.join(__dirname, 'public', f));
-let logoPngCache = null;
-app.get('/logo.svg', (_req, res) => { if (hasCustom('logo.png')) return res.status(404).end(); res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(DEFAULT_LOGO_SVG); });
-app.get('/logo.png', (_req, res) => { if (hasCustom('logo.svg')) return res.status(404).end(); logoPngCache = logoPngCache || defaultLogoPng(192); res.type('image/png').set('Cache-Control', 'public, max-age=86400').send(logoPngCache); });
-app.get(['/favicon.ico', '/apple-touch-icon.png'], (_req, res) => res.redirect(302, hasCustom('logo.png') || !hasCustom('logo.svg') ? '/logo.png' : '/logo.svg'));
+// ---------- Logo, tab icon and search-engine files ----------
+registerBranding(app, { publicDir: path.join(__dirname, 'public'), scoresOnly: SCORES_ONLY });
 
-// ---------- Search engine files (built from whatever address the visitor used, so they work with your own domain) ----------
-const siteBase = (req) => {
-  const host = req.get('host') || 'localhost';
-  return (/^(localhost|127\.0\.0\.1)/.test(host) ? 'http://' : 'https://') + host;
-};
-app.get('/robots.txt', (req, res) => {
-  res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /admin.html\n\nSitemap: ${siteBase(req)}/sitemap.xml\n`);
-});
-app.get('/sitemap.xml', (req, res) => {
-  const pages = SCORES_ONLY ? ['/', '/privacy.html'] : ['/', '/scores.html', '/privacy.html'];
-  const day = new Date().toISOString().slice(0, 10);
-  const urls = pages.map((p) => `  <url><loc>${siteBase(req)}${p}</loc><lastmod>${day}</lastmod></url>`).join('\n');
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-});
-
-// ---------- Admin API tester for the RapidAPI football listing ----------
-// Runs an endpoint from the server (so the key stays secret) and returns a SHORT sample of the reply: only the first two items of
-// every list, with long text cut, so you can copy it and send it to whoever is writing the page code.
-const RAPID_KEY = process.env.RAPIDAPI_KEY;
-const RAPID_HOST = process.env.RAPIDAPI_HOST || 'free-api-live-football-data.p.rapidapi.com';
-const RAPID_BASE = process.env.RAPIDAPI_URL || `https://${RAPID_HOST}`;
-function trimJson(v, depth = 0) {
-  if (Array.isArray(v)) return v.slice(0, 2).map((x) => trimJson(x, depth + 1)).concat(v.length > 2 ? [`... ${v.length - 2} more like these`] : []);
-  if (v && typeof v === 'object') {
-    if (depth > 7) return '{...}';
-    const o = {};
-    Object.keys(v).slice(0, 40).forEach((k) => { o[k] = trimJson(v[k], depth + 1); });
-    return o;
-  }
-  return typeof v === 'string' && v.length > 80 ? v.slice(0, 80) + '...' : v;
-}
-app.post('/api/admin/rapid-sample', requireAdmin, wrap(async (req, res) => {
-  if (!RAPID_KEY) return res.status(503).json({ error: "Add RAPIDAPI_KEY in Render's Environment first." });
-  const path = String(req.body.path || '').trim().replace(/^\/+/, '');
-  const query = String(req.body.query || '').trim().replace(/^\?/, '');
-  if (!/^football-[a-z0-9-]+$/.test(path) || !/^[\w=&.,%+-]*$/.test(query)) {
-    return res.status(400).json({ error: 'Endpoint names look like football-get-all-leagues, and parameters like eventid=123.' });
-  }
-  try {
-    const url = `/${path}${query ? '?' + query : ''}`;
-    const r = await fetch(RAPID_BASE + url, { headers: { 'x-rapidapi-host': RAPID_HOST, 'x-rapidapi-key': RAPID_KEY } });
-    const text = await r.text();
-    let sample;
-    try { sample = JSON.stringify(trimJson(JSON.parse(text)), null, 1); } catch { sample = text.slice(0, 1500); }
-    if (sample.length > 6000) sample = sample.slice(0, 6000) + '\n... (cut here)';
-    res.json({ status: r.status, url, sample, remaining: r.headers.get('x-ratelimit-requests-remaining') });
-  } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach the API.' }); }
-}));
-
-// ---------- Admin sampler for PitchAPI: finds a recent match, then tries each match endpoint and returns short samples ----------
-app.post('/api/admin/pitch-samples', requireAdmin, wrap(async (_req, res) => {
-  if (!PA_KEY) return res.status(503).json({ error: "Add PITCHAPI_KEY in Render's Environment first." });
-  const call = async (path) => {
-    const r = await fetch(PA_BASE + path, { headers: { 'X-API-KEY': PA_KEY } });
-    const text = await r.text();
-    let json = null, sample;
-    try { json = JSON.parse(text); sample = JSON.stringify(trimJson(json), null, 1); } catch { sample = text.slice(0, 1500); }
-    if (sample.length > 6000) sample = sample.slice(0, 6000) + '\n... (cut here)';
-    return { url: path, status: r.status, sample, json };
-  };
-  try {
-    const blocks = [];
-    let matchId = null;
-    for (const back of [0, 1, 2]) { // today, then yesterday, then the day before: we want a match that has finished
-      const d = new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
-      const b = await call(`/date/${d}?status=all`);
-      blocks.push({ url: b.url, status: b.status, sample: b.sample });
-      const list = b.json && b.json.data && Array.isArray(b.json.data.matches) ? b.json.data.matches : [];
-      const done = list.find((m) => m.id && m.score_home != null && /finish|full|ended|^ft$|played/i.test(String(m.status || ''))) || list.find((m) => m.id && m.score_home != null);
-      if (done) { matchId = done.id; break; }
-    }
-    if (!matchId) return res.json({ blocks: [...blocks, { url: '(no match found)', status: 0, sample: 'No finished match found in the last 3 days, so the other endpoints were skipped. Try again later.' }] });
-    for (const p of ['', '/lineups', '/players', '/events', '/shots', '/momentum', '/stats']) {
-      const b = await call(`/matches/${encodeURIComponent(matchId)}${p}`);
-      blocks.push({ url: b.url, status: b.status, sample: b.sample });
-    }
-    res.json({ blocks });
-  } catch (e) { console.error(e.message); res.status(502).json({ error: 'Could not reach PitchAPI.' }); }
-}));
+// ---------- Admin API testers (RapidAPI and PitchAPI samplers) ----------
+registerAdminTools(app, { requireAdmin, wrap, pitch: { key: PA_KEY, base: PA_BASE } });
 
 // ---------- Installable app and match notifications (Web Push) ----------
 // A visitor picks favourite teams once. This server watches every stream and sends a notification when one of their matches starts or finishes.

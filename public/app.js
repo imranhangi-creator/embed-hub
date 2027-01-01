@@ -1,14 +1,14 @@
-/* Shared by every public page: splash screen, settings, notices and the Christmas theme. Preferences are saved in the visitor's own browser. */
+/* Shared by every public page: splash screen, New Year flash, settings and notices. Preferences are saved in the visitor's own browser. */
 (() => {
   'use strict';
   const D = document.documentElement;
-  const VERSION = '1.1', VERSION_DATE = 'December 2026';
+  const VERSION = '1.2', VERSION_DATE = 'January 2027';
   const KEY = 'eh-settings';
-  const DEF = { theme: 'auto', accent: 'orange', size: 'normal', density: 'comfortable', splash: true, motion: false, xmas: false, snow: true };
+  const DEF = { theme: 'auto', accent: 'orange', size: 'normal', density: 'comfortable', splash: true, motion: false };
   const ACCENTS = [['orange', '#ff6b3d', 'Orange'], ['blue', '#4c8dff', 'Blue'], ['green', '#2fbf84', 'Green'], ['purple', '#9b7bf5', 'Purple'], ['pink', '#f5539b', 'Pink']];
   const WHATS_NEW = [
     ['Settings and personalising', 'Pick light, dark or automatic mode, an accent colour, text size and compact cards. Your choices are remembered.'],
-    ['Christmas theme', 'Tap the tree for festive colours, twinkling lights and gentle snowfall on every page.'],
+    ['New Year flash', 'A short New Year surprise greets you when you open the site in January. It shows once, then stops after the last day of January.'],
     ['Splash screen', 'A smooth welcome screen when you open the site.'],
     ['Kickoff times and live status', 'Every match shows when it starts, with LIVE and ENDED tags, plus a heads-up if the stream has not opened yet.'],
     ['Matches by competition', 'Premier League, La Liga, NBA, UFC and more, grouped for every sport.'],
@@ -23,57 +23,26 @@
   const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); kids.forEach((k) => n.append(k)); return n; };
   const reduceOS = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sysDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
-  const load = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEF }; } };
+  const load = () => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || '{}') || {};
+      const out = { ...DEF };
+      Object.keys(DEF).forEach((k) => { if (k in raw) out[k] = raw[k]; }); // drops retired keys such as the old Christmas theme
+      return out;
+    } catch { return { ...DEF }; }
+  };
   const store = (k, v) => { try { v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch {} };
   const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   let S = load();
   const save = () => store(KEY, JSON.stringify(S));
 
   const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-  const TREE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.2l1 2.1 2.2.3-1.6 1.6.4 2.2-2-1.1-2 1.1.4-2.2L8.8 3.6 11 3.3z" fill="#ffd35c"/><path d="M12 4.6l4.8 6H7.2z" fill="#2fa866"/><path d="M12 8l6 7.2H6z" fill="#25965a"/><path d="M12 11.6l7.2 7.6H4.8z" fill="#1f8450"/><rect x="10.6" y="19.2" width="2.8" height="3.2" rx=".5" fill="#8a5a33"/><circle cx="10" cy="13.4" r=".95" fill="#ff5a67"/><circle cx="14.3" cy="16.3" r=".95" fill="#ffd35c"/><circle cx="9" cy="17.6" r=".95" fill="#6bb6ff"/><circle cx="13.6" cy="9.8" r=".85" fill="#ffd35c"/><circle cx="15.7" cy="17.7" r=".8" fill="#ff5a67"/></svg>';
-
   // ---------- applying settings ----------
   function apply() {
     D.dataset.theme = S.theme === 'auto' ? (sysDark() ? 'dark' : 'light') : S.theme;
     D.dataset.accent = S.accent; D.dataset.size = S.size; D.dataset.density = S.density; D.dataset.motion = S.motion ? 'reduce' : 'normal';
-    D.classList.toggle('xmas', !!S.xmas);
-    lights(); snow();
-    const t = document.getElementById('eh-tree'); if (t) t.setAttribute('aria-pressed', String(!!S.xmas));
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'auto') apply(); });
-
-  let lightsEl = null, resizeTimer = 0;
-  function lights() {
-    if (lightsEl) { lightsEl.remove(); lightsEl = null; }
-    if (!S.xmas) return;
-    const n = Math.max(14, Math.round(innerWidth / 34));
-    lightsEl = el('div', { className: 'xlights', 'aria-hidden': 'true' });
-    for (let i = 0; i < n; i++) { const b = el('i', { className: 'c' + (i % 4) }); b.style.setProperty('--d', ((i * 0.37) % 2.4).toFixed(2) + 's'); lightsEl.append(b); }
-    document.body.append(lightsEl);
-  }
-  let snowEl = null, raf = 0, onResize = null;
-  function snow() {
-    if (raf) cancelAnimationFrame(raf); raf = 0;
-    if (onResize) removeEventListener('resize', onResize); onResize = null;
-    if (snowEl) { snowEl.remove(); snowEl = null; }
-    if (!S.xmas || !S.snow || S.motion || reduceOS()) return;
-    const c = el('canvas', { id: 'snow' }); c.setAttribute('aria-hidden', 'true');
-    let ctx = null; try { ctx = c.getContext('2d'); } catch { ctx = null; }
-    if (!ctx) return;
-    document.body.append(c); snowEl = c;
-    let w = 0, h = 0, flakes = [];
-    const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; flakes = Array.from({ length: Math.min(90, Math.round(w / 16)) }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 2.3, v: 0.4 + Math.random(), a: Math.random() * 6.28 })); };
-    size(); onResize = size; addEventListener('resize', onResize);
-    const tick = () => {
-      if (!document.hidden) {
-        ctx.clearRect(0, 0, w, h); ctx.fillStyle = 'rgba(255,255,255,.85)';
-        flakes.forEach((f) => { f.y += f.v; f.a += 0.01; f.x += Math.sin(f.a) * 0.4; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); });
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    tick();
-  }
-  addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (S.xmas) lights(); }, 250); });
 
   // ---------- small messages ----------
   let miniT = 0;
@@ -100,20 +69,17 @@
     if (!panel) return;
     panel.querySelectorAll('.sp-tabs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === tab)));
     if (tab === 'custom') {
-      const sw = el('div', { className: 'swatches' }, ...ACCENTS.map(([v, c, name]) => { const b = el('button', { type: 'button', title: name, disabled: !!S.xmas }); b.style.setProperty('--c', c); b.setAttribute('aria-label', name + ' accent'); b.setAttribute('aria-pressed', String(S.accent === v)); b.onclick = () => change({ accent: v }); return b; }));
+      const sw = el('div', { className: 'swatches' }, ...ACCENTS.map(([v, c, name]) => { const b = el('button', { type: 'button', title: name }); b.style.setProperty('--c', c); b.setAttribute('aria-label', name + ' accent'); b.setAttribute('aria-pressed', String(S.accent === v)); b.onclick = () => change({ accent: v }); return b; }));
       body.replaceChildren(
         el('div', { className: 'sp-g' }, el('h3', { textContent: 'Appearance' }),
           seg([['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], S.theme, (v) => change({ theme: v })),
           el('p', { className: 'sp-note', textContent: 'Auto follows your device.' }),
-          el('div', { style: 'height:.9rem' }), sw, ...(S.xmas ? [el('p', { className: 'sp-note', textContent: 'Accent colours come back when the Christmas theme is off.' })] : []),
+          el('div', { style: 'height:.9rem' }), sw,
           el('div', { style: 'height:.9rem' }), seg([['small', 'Small text'], ['normal', 'Normal'], ['large', 'Large']], S.size, (v) => change({ size: v })),
           el('div', { style: 'height:.6rem' }), seg([['comfortable', 'Comfortable cards'], ['compact', 'Compact cards']], S.density, (v) => change({ density: v }))),
-        el('div', { className: 'sp-g' }, el('h3', { textContent: 'Festive' }),
-          toggle('Christmas theme', 'Festive colours and twinkling lights on every page.', S.xmas, (v) => change({ xmas: v })),
-          toggle('Snowfall', 'Gentle falling snow while the Christmas theme is on.', S.snow, (v) => change({ snow: v }), !S.xmas)),
         el('div', { className: 'sp-g' }, el('h3', { textContent: 'Experience' }),
           toggle('Splash screen', 'Show the welcome screen when you open the site.', S.splash, (v) => change({ splash: v })),
-          toggle('Reduce motion', 'Turn off animations and snow.', S.motion, (v) => change({ motion: v }))),
+          toggle('Reduce motion', 'Turn off animations and other visual effects.', S.motion, (v) => change({ motion: v }))),
         (() => { const r = el('button', { type: 'button', className: 'sp-reset', textContent: 'Reset to defaults' }); r.onclick = () => { S = { ...DEF }; save(); apply(); renderPanel(); mini('Settings reset'); }; return r; })());
     } else {
       const n = await getNotice();
@@ -153,9 +119,7 @@
   function toolbar() {
     const gear = el('button', { type: 'button', className: 'tbtn', id: 'eh-gear', innerHTML: GEAR, title: 'Settings' }); gear.setAttribute('aria-label', 'Open settings');
     gear.append(el('i', { className: 'dot', id: 'eh-gear-dot', hidden: true })); gear.onclick = () => openPanel('custom');
-    const tree = el('button', { type: 'button', className: 'tbtn', id: 'eh-tree', innerHTML: TREE, title: 'Christmas theme' }); tree.setAttribute('aria-label', 'Toggle Christmas theme'); tree.setAttribute('aria-pressed', String(!!S.xmas));
-    tree.onclick = () => { S = { ...S, xmas: !S.xmas }; save(); apply(); mini(S.xmas ? 'Christmas theme on' : 'Christmas theme off'); if (panel && panel.classList.contains('open')) renderPanel(); };
-    const bar = el('div', { className: 'toolbar' }, tree, gear);
+    const bar = el('div', { className: 'toolbar' }, gear);
     const wrap = document.querySelector('.top .wrap');
     if (wrap) {
       const right = el('div', { className: 'tright' });
@@ -176,9 +140,99 @@
     t.setAttribute('aria-label', 'Welcome'); document.body.append(t);
   }
 
+  // ---------- New Year flash (January 1-31 only, once per visitor per year) ----------
+  const NY_KEY = 'eh-newyear-seen';
+  function newYearYear(now = new Date()) {
+    if (now.getMonth() !== 0) return 0; // January only, so it stops after the last day of January
+    const year = now.getFullYear();
+    return read(NY_KEY) === String(year) ? 0 : year;
+  }
+  function newYear() {
+    return new Promise((resolve) => {
+      const year = newYearYear();
+      if (!year) { resolve(false); return; }
+      store(NY_KEY, String(year));
+      const calm = !!S.motion || reduceOS();
+      const over = el('div', { id: 'ny-flash' });
+      over.setAttribute('role', 'status'); over.setAttribute('aria-label', 'Happy New Year ' + year);
+      over.append(el('div', { className: 'ny-card' },
+        el('span', { className: 'ny-kicker', textContent: 'Happy New Year' }),
+        el('strong', { className: 'ny-year', textContent: String(year) }),
+        el('span', { className: 'ny-sub', textContent: 'Wishing you a winning year ahead' }),
+        el('span', { className: 'ny-hint', textContent: 'Tap to continue' })));
+      document.body.append(over);
+
+      let raf = 0, done = false, offFx = () => {};
+      const timers = [];
+      const later = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+      const finish = () => {
+        if (done) return; done = true;
+        if (raf) cancelAnimationFrame(raf);
+        offFx(); removeEventListener('keydown', onKey);
+        timers.forEach(clearTimeout);
+        over.classList.add('out');
+        setTimeout(() => { over.remove(); resolve(true); }, calm ? 60 : 650);
+      };
+      const onKey = (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); };
+      over.addEventListener('click', finish);
+      addEventListener('keydown', onKey);
+
+      if (!calm) {
+        const c = el('canvas', { className: 'ny-fx' }); c.setAttribute('aria-hidden', 'true'); over.prepend(c);
+        const ctx = c.getContext && c.getContext('2d');
+        if (ctx) {
+          let w = 0, h = 0;
+          const size = () => { w = c.width = innerWidth; h = c.height = innerHeight; };
+          size(); addEventListener('resize', size);
+          const COLORS = ['#ffd35c', '#ff8f6b', '#ff5a67', '#6bb6ff', '#b48cff', '#5be0b0', '#ffffff'];
+          const pick = () => COLORS[(Math.random() * COLORS.length) | 0];
+          const bits = Array.from({ length: Math.min(130, Math.max(50, Math.round(innerWidth / 11))) }, () => ({
+            x: Math.random(), y: Math.random() * -1.1, w: 5 + Math.random() * 6, h: 8 + Math.random() * 8,
+            c: pick(), vy: 0.0014 + Math.random() * 0.0026, vx: (Math.random() - .5) * 0.0008, a: Math.random() * 6.28, va: (Math.random() - .5) * 0.09,
+          }));
+          const sparks = [], t0 = performance.now();
+          const burst = () => {
+            const cx = w * (0.14 + Math.random() * 0.72), cy = h * (0.12 + Math.random() * 0.42), col = pick(), scale = Math.min(w, h) / 700 + 0.55;
+            const n = 44 + ((Math.random() * 22) | 0);
+            for (let i = 0; i < n; i++) {
+              const ang = Math.random() * 6.283, sp = (0.5 + Math.random() * 2.7) * scale;
+              sparks.push({ x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life: 1, decay: 0.007 + Math.random() * 0.011, c: Math.random() < .72 ? col : pick(), r: 1.1 + Math.random() * 1.7 });
+            }
+          };
+          burst(); later(burst, 320); later(burst, 660); later(burst, 1020);
+          let next = t0 + 1350, last = t0;
+          const tick = (now) => {
+            if (done) return;
+            const dt = Math.min(34, Math.max(0, now - last)); last = now;
+            ctx.clearRect(0, 0, w, h);
+            for (const p of bits) {
+              p.y += p.vy * dt; p.x += p.vx * dt * .4; p.a += p.va * dt * .06;
+              if (p.y > 1.1) { p.y = -.08; p.x = Math.random(); }
+              const s = Math.abs(Math.sin(p.a));
+              ctx.save(); ctx.globalAlpha = .9; ctx.translate(p.x * w, p.y * h); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -(p.h * s) / 2, p.w, Math.max(1, p.h * s)); ctx.restore();
+            }
+            for (let i = sparks.length - 1; i >= 0; i--) {
+              const p = sparks[i];
+              p.vx *= 0.992; p.vy = p.vy * 0.992 + 0.034 * dt / 16; p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.life -= p.decay * dt / 16;
+              if (p.life <= 0) { sparks.splice(i, 1); continue; }
+              ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c;
+              ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (0.45 + p.life * 0.55), 0, 6.283); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            if (now > next && now - t0 < 2300) { burst(); next = now + 380 + Math.random() * 340; }
+            raf = requestAnimationFrame(tick);
+          };
+          raf = requestAnimationFrame(tick);
+          offFx = () => { removeEventListener('resize', size); };
+        }
+      }
+      later(finish, calm ? 2600 : 3800);
+    });
+  }
+
   // ---------- splash screen ----------
   function splash() {
-    if (!D.classList.contains('splashing')) { setTimeout(welcome, 1200); return; }
+    if (!D.classList.contains('splashing')) { newYear().then((shown) => setTimeout(welcome, shown ? 450 : 1200)); return; }
     const logo = el('img', { src: '/logo.png', alt: '' }); logo.onerror = () => { if (!logo.dataset.t) { logo.dataset.t = 1; logo.src = '/logo.svg'; } else logo.remove(); };
     const name = el('div', { className: 'sp-name' }), sp = el('div', { id: 'splash' }, el('div', { className: 'sp-logo' }, logo), name, el('p', { className: 'sp-sub', textContent: 'Loading live scores' }), el('div', { className: 'sp-bar' }, el('i')));
     sp.setAttribute('role', 'status'); document.body.append(sp);
@@ -186,7 +240,11 @@
     const t0 = Date.now(); let finished = false;
     const finish = () => {
       if (finished) return; finished = true;
-      setTimeout(() => { D.classList.remove('splashing'); sp.classList.add('out'); store('eh-splash-seen', '1'); try { sessionStorage.setItem('eh-splash', '1'); } catch {} setTimeout(() => sp.remove(), 700); setTimeout(welcome, 500); }, Math.max(0, 900 - (Date.now() - t0)));
+      setTimeout(() => {
+        D.classList.remove('splashing'); sp.classList.add('out'); store('eh-splash-seen', '1'); try { sessionStorage.setItem('eh-splash', '1'); } catch {}
+        setTimeout(() => sp.remove(), 700);
+        setTimeout(() => { newYear().then((shown) => setTimeout(welcome, shown ? 450 : 0)); }, 620);
+      }, Math.max(0, 900 - (Date.now() - t0)));
     };
     if (window.__appReady) finish(); else { document.addEventListener('app:ready', finish, { once: true }); setTimeout(finish, 3500); }
   }
