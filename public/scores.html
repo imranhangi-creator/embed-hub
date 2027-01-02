@@ -103,7 +103,7 @@
   .big .team { font-size:1.05rem; font-weight:600; } .big .team img { width:38px; height:38px; }
   .big .sc { font-size:1.6rem; min-width:96px; }
   .st { text-align:center; color:var(--muted); font-size:.85rem; padding-bottom:.8rem; }
-  .cols { display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; padding:.6rem 1.2rem 1.4rem; }
+  .cols { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.4rem; padding:.6rem 1.2rem 1.4rem; } .cols > div { min-width:0; }
   .cols h3 { margin:0; font-family:'Sora',sans-serif; font-size:1rem; display:flex; align-items:center; gap:.5rem; }
   .cols h3 img { width:22px; height:22px; object-fit:contain; } .cols small { color:var(--muted); display:block; margin:.15rem 0 .5rem; }
   .cols h4 { margin:1rem 0 .2rem; font-size:.72rem; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
@@ -131,12 +131,22 @@
   .sr { display:grid; grid-template-columns:64px 1fr 64px; align-items:center; gap:.5rem; padding:.3rem 0; font-size:.88rem; } .sr b { font-family:'Sora',sans-serif; } .sr b:last-of-type { text-align:right; }
   .sr .ti { text-align:center; color:var(--muted); } .bar { grid-column:1 / -1; display:flex; height:5px; border-radius:3px; overflow:hidden; background:var(--surface2); gap:2px; }
   .bar span { display:block; height:100%; } .bar .hm { background:var(--accent); } .bar .aw { background:#4c8dff; }
-  .pw { max-width:330px; margin:0 auto 1.2rem; padding:0 1.2rem; } .pw svg { width:100%; height:auto; display:block; border-radius:10px; } .pw .tn { text-align:center; font-weight:600; font-size:.9rem; margin:.4rem 0; }
+  .pw { max-width:360px; margin:0 auto 1.2rem; padding:0 .8rem; } .pw svg { width:100%; height:auto; display:block; border-radius:16px; box-shadow:0 12px 28px rgba(0,0,0,.18); } .pw .tn { display:flex; align-items:center; justify-content:center; gap:.45rem; text-align:center; font-weight:600; font-size:.9rem; margin:.45rem 0; } .pw .dot { width:.66rem; height:.66rem; border-radius:50%; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.25); flex:none; } .pw .dot.home { background:var(--accent); } .pw .dot.away { background:#4c8dff; } .pw .mk { filter:drop-shadow(0 1px 1.6px rgba(0,0,0,.4)); }
   .sm { max-width:640px; margin:0 auto; padding:0 1.2rem; } .sm svg { width:100%; height:auto; display:block; border-radius:10px; }
   .sum { display:grid; grid-template-columns:1fr auto 1fr; gap:.6rem; padding:.8rem 1.2rem 0; text-align:center; font-size:.85rem; } .sum b { display:block; font-family:'Sora',sans-serif; font-size:1.05rem; }
   .leg { display:flex; gap:1rem; flex-wrap:wrap; justify-content:center; color:var(--muted); font-size:.78rem; padding:.6rem 1.2rem 1.4rem; }
   .btn2 { margin-top:.9rem; font:inherit; font-weight:600; cursor:pointer; color:var(--accent-ink); background:var(--accent); border:0; border-radius:10px; padding:.5rem 1.1rem; }
   .feature-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1rem; }
+  .tf-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:.9rem; }
+  .tf-card { display:grid; gap:.55rem; align-content:start; min-width:0; padding:1rem 1.05rem; background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:0 12px 30px rgba(0,0,0,.08); }
+  .tf-top { display:flex; align-items:center; gap:.7rem; min-width:0; }
+  .tf-top img, .tf-av { width:42px; height:42px; flex:none; border-radius:50%; object-fit:cover; background:var(--surface2); }
+  .tf-av { display:grid; place-items:center; font-weight:700; color:var(--muted); }
+  .tf-who { min-width:0; } .tf-who b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .tf-who small { display:block; margin-top:.12rem; color:var(--muted); font-size:.76rem; }
+  .tf-move { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; font-size:.88rem; } .tf-club { display:inline-flex; align-items:center; gap:.35rem; min-width:0; } .tf-club img { width:20px; height:20px; object-fit:contain; flex:none; } .tf-arrow { color:var(--muted); }
+  .tf-meta { display:flex; align-items:center; justify-content:space-between; gap:.5rem; flex-wrap:wrap; color:var(--muted); font-size:.76rem; } .tf-fee { color:var(--text); font-weight:700; font-size:.8rem; background:color-mix(in srgb,var(--accent) 13%,transparent); border-radius:999px; padding:.16rem .55rem; }
+  .tf-profile { justify-self:start; font:inherit; font-size:.76rem; font-weight:600; cursor:pointer; color:var(--accent); background:transparent; border:1px solid var(--line); border-radius:8px; padding:.28rem .6rem; } .tf-profile:hover { border-color:var(--accent); }
+  .tf-more { display:flex; justify-content:center; margin-top:1rem; } .btn2[disabled] { opacity:.6; cursor:default; }
   .feature-card { min-width:0; padding:1rem 1.1rem; background:var(--surface); border:1px solid var(--line); border-radius:16px; }
   .feature-card h3 { margin:0 0 .55rem; font:700 1rem 'Sora',sans-serif; }
   .feature-card p { margin:.25rem 0; color:var(--muted); font-size:.9rem; overflow-wrap:anywhere; }
@@ -194,7 +204,7 @@
   @media (max-width:900px) { .tabs { grid-template-columns:repeat(4,minmax(0,1fr)); } }
   @media (max-width:700px) { .scorehero { align-items:flex-start; flex-direction:column; gap:.8rem; padding:1.5rem; min-height:0; } .scorehero::after { width:12rem; height:12rem; right:-4rem; bottom:-6rem; } .tabs { grid-template-columns:repeat(2,minmax(0,1fr)); } .tab { padding:.65rem .4rem; font-size:.88rem; } .country-select { margin-left:0; } }
   @media (max-width:600px) { .wrap { padding:0 1rem; } .scorehero { margin-top:1.2rem; border-radius:18px; } .row { grid-template-columns:46px minmax(0,1fr) auto minmax(0,1fr); padding:.75rem .55rem; gap:.35rem; } .team { font-size:.82rem; gap:.35rem; } .team img { width:20px; height:20px; }
-    .sc { min-width:48px; } .cols { grid-template-columns:1fr; } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
+    .sc { min-width:48px; } .cols { grid-template-columns:minmax(0,1fr); } .big .team img { width:30px; height:30px; } .big .sc { min-width:70px; }
     th:nth-child(n+5),td:nth-child(n+5):not(:last-child) { display:none; } .dn .lab { min-width:8rem; } }
   @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; } }
 
@@ -226,16 +236,19 @@
   .nb b { display: -webkit-box; overflow: hidden; font-size: .92rem; line-height: 1.3; -webkit-line-clamp: 3; -webkit-box-orient: vertical; } .nb small { color: var(--muted); font-size: .74rem; }
   .totw-pitch { position: relative; display: grid; align-content: space-around; gap: 1.2rem; min-height: 540px; padding: 1.4rem .6rem; background: repeating-linear-gradient(180deg, #1f7a46 0 56px, #1c6e40 56px 112px); border: 1px solid var(--line); border-radius: 22px; }
   .totw-pitch::before { content: ""; position: absolute; inset: 10px; border: 2px solid rgba(255,255,255,.3); border-radius: 14px; pointer-events: none; }
+  .totw-pitch.has-layout { display: block; min-height: 580px; padding: 0; overflow: hidden; }
+  .totw-pitch.has-layout .tp { position: absolute; width: 88px; transform: translate(-50%, -50%); z-index: 1; }
   .tl-row { position: relative; display: flex; justify-content: space-around; gap: .4rem; }
   .tp { display: grid; justify-items: center; gap: .15rem; width: 86px; padding: 0; color: #fff; text-align: center; font: inherit; background: none; border: 0; cursor: pointer; }
   .tpi { position: relative; display: block; width: 56px; height: 56px; }
   .tpi img, .tpi .av0 { display: grid; place-items: center; width: 56px; height: 56px; object-fit: cover; font-weight: 700; background: #0e3a22; border: 2px solid #fff; border-radius: 50%; }
+  .tpi.potw img, .tpi.potw .av0 { border-color: #ffd54a; box-shadow: 0 0 0 3px rgba(255,213,74,.28); }
   .tpi .rt { position: absolute; right: -10px; bottom: -4px; }
-  .tp b { font-size: .75rem; line-height: 1.1; text-shadow: 0 1px 3px rgba(0,0,0,.6); } .tp small { font-size: .64rem; opacity: .85; }
+  .tp b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; line-height: 1.1; text-shadow: 0 1px 3px rgba(0,0,0,.6); } .tp small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .64rem; opacity: .85; }
 .wp { display: grid; gap: .8rem; } .wp p { margin: 0; color: var(--text); } .wp-head { display: flex; align-items: center; gap: .9rem; } .wp-head img { width: 64px; height: 64px; object-fit: contain; background: var(--surface2); border-radius: 50%; } .wp-head p { color: var(--muted); }
   .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .7rem 1rem; } .facts p { font-weight: 600; } .facts span { display: block; color: var(--muted); font-size: .72rem; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; } .wp small { color: var(--muted); }
   @media (max-width: 900px) { .tn { grid-template-columns: 1fr; } }
-  @media (max-width: 600px) { .tabs { display: flex; width: 100%; overflow-x: auto; } .tab { flex: 1; } .top .wrap { min-height: 58px; } .pnav a { padding: .4rem .8rem; } .tp { width: 66px; } .tpi, .tpi img, .tpi .av0 { width: 46px; height: 46px; } }
+  @media (max-width: 600px) { .tabs { display: flex; width: 100%; overflow-x: auto; } .tab { flex: 1; } .top .wrap { min-height: 58px; } .pnav a { padding: .4rem .8rem; } .tp { width: 66px; } .tpi, .tpi img, .tpi .av0 { width: 46px; height: 46px; } .totw-pitch.has-layout { min-height: 530px; } .totw-pitch.has-layout .tp { width: 74px; } .tp b { font-size: .68rem; } .tp small { font-size: .58rem; } .pw { padding: 0 .2rem; } }
 </style>
 <script>(function(){try{var d=document.documentElement,s=JSON.parse(localStorage.getItem('eh-settings')||'{}'),t=s.theme||'auto';d.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;d.dataset.accent=s.accent||'orange';d.dataset.size=s.size||'normal';d.dataset.density=s.density||'comfortable';d.dataset.motion=s.motion?'reduce':'normal';if(s.splash!==false&&!sessionStorage.getItem('eh-splash')){d.classList.add('splashing');setTimeout(function(){d.classList.remove('splashing')},5000)}}catch(e){}})()</script>
 <link rel="stylesheet" href="/app.css">
@@ -305,7 +318,7 @@
   <div id="ml"></div>
 </dialog>
 
-<footer><div class="wrap">Match information and statistics from FotMob via its unofficial API, with backup live scores from ESPN's public scoreboards. Match highlights from ScoreBat official sources. Live scores refresh every minute. <a href="/privacy.html">Privacy, about &amp; contact</a> · <a href="/privacy.html#cookies">Cookie settings</a></div></footer>
+<footer><div class="wrap">Match information and live scores from FotMob, with backup scores from ESPN's public scoreboards. Match highlights from YouTube. Live scores refresh every minute. <a href="/privacy.html">Privacy, about &amp; contact</a> · <a href="/privacy.html#cookies">Cookie settings</a></div></footer>
 
 <script>
   const $ = (id) => document.getElementById(id);
@@ -413,30 +426,40 @@
   }
   const toks = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').split(/\s+/)
     .filter((w) => w.length >= 3 && !['the', 'fc', 'afc', 'cf', 'sc'].includes(w));
-  function sameTeam(a, b) {
-    const x = toks(a), y = toks(b);
-    if (!x.length || !y.length) return false;
-    const [sm, lg] = x.length <= y.length ? [x, y] : [y, x];
-    return sm.every((w) => lg.some((v) => v.slice(0, 4) === w.slice(0, 4) || v.startsWith(w) || w.startsWith(v)));
+  const HL_GENERIC = new Set(['manchester', 'madrid', 'milan', 'paris', 'munich', 'turin', 'rome', 'glasgow', 'lisbon', 'moscow', 'prague', 'vienna', 'athens', 'istanbul', 'amsterdam', 'rotterdam', 'brussels', 'copenhagen', 'stockholm', 'oslo', 'helsinki', 'warsaw', 'bucharest', 'sofia', 'belgrade', 'zagreb', 'budapest', 'dublin', 'edinburgh', 'belfast', 'cardiff', 'real', 'atletico', 'athletic', 'club']);
+  const HL_ALIASES = [['manchester united', ['man utd', 'man united', 'utd']], ['manchester city', ['man city']], ['tottenham', ['spurs']], ['wolverhampton', ['wolves']], ['brighton', ['brighton']],
+    ['real madrid', ['madrid']], ['atletico madrid', ['atletico', 'atleti']], ['paris saint germain', ['psg']], ['nottingham forest', ['forest']], ['west ham', ['west ham']]];
+  function teamInTitle(title, team) {
+    const tt = toks(title), nt = toks(team);
+    if (!tt.length || !nt.length) return false;
+    const phrase = ' ' + nt.join(' ') + ' ', titlePhrase = ' ' + tt.join(' ') + ' ';
+    for (const [canon, aliases] of HL_ALIASES) if (phrase.includes(' ' + canon + ' ') && aliases.some((a) => titlePhrase.includes(' ' + a + ' '))) return true;
+    const wanted = nt.length > 1 ? nt.filter((w) => !HL_GENERIC.has(w)) : nt;
+    return (wanted.length ? wanted : nt).some((w) => tt.some((v) => v === w || (w.length >= 4 && v.length >= 4 && v.slice(0, 4) === w.slice(0, 4))));
   }
   function findHighlight(m) {
     return hlData.find((h) => {
-      if (h.date && Math.abs(new Date(h.date) - new Date(m.utcDate)) > 2.5 * 864e5) return false;
-      const parts = h.title.split(/\s[-\u2013]\s/);
-      return parts.length === 2 && ((sameTeam(m.home.name, parts[0]) && sameTeam(m.away.name, parts[1])) || (sameTeam(m.home.name, parts[1]) && sameTeam(m.away.name, parts[0])));
+      const when = h.date ? new Date(h.date) : null;
+      if (when && !isNaN(when) && Math.abs(when - new Date(m.utcDate)) > 3.5 * 864e5) return false;
+      const title = String(h.title || '');
+      return teamInTitle(title, m.home.name) && teamInTitle(title, m.away.name);
     });
   }
   function highlightEl(h) {
     const box = el('div', { className: 'hl' }, el('h3', { textContent: 'Highlights' }));
     const frame = el('div', { className: 'hlf' }), btns = el('div', { className: 'chips' });
+    const videos = Array.isArray(h.videos) && h.videos.length ? h.videos : [];
     const show = (i) => {
-      const f = el('iframe', { src: h.videos[i].src, title: h.videos[i].title, allowFullscreen: true });
-      f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+      const v = videos[i]; if (!v) return;
+      const f = el('iframe', { src: v.src, title: v.title || 'Highlights', allowFullscreen: true });
+      f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture'); f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
       frame.replaceChildren(f);
       [...btns.children].forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
     };
-    h.videos.forEach((v, i) => btns.append(el('button', { className: 'chip', type: 'button', textContent: v.title, onclick: () => show(i) })));
-    box.append(frame, ...(h.videos.length > 1 ? [btns] : []), el('small', { textContent: 'Highlights from official sources, provided by ScoreBat.' }));
+    videos.forEach((v, i) => btns.append(el('button', { className: 'chip', type: 'button', textContent: v.title, onclick: () => show(i) })));
+    const watch = videos[0] && videos[0].url;
+    box.append(frame, ...(videos.length > 1 ? [btns] : []), el('small', {}, document.createTextNode('Highlights from YouTube. '),
+      ...(watch ? [el('a', { href: watch, target: '_blank', rel: 'noopener noreferrer', textContent: 'Watch on YouTube' })] : [])));
     show(0);
     return box;
   }
@@ -450,13 +473,13 @@
     const key = m.id + ':' + kind, hit = mcache[key];
     if (hit && (DONE.includes(m.status) || Date.now() - hit.at < 60000)) return hit.data;
     if (String(m.id).startsWith('fm_')) {
-      const id = String(m.id).slice(3);
+      const id = String(m.id).slice(3), q = '?s=' + encodeURIComponent(m.status || '');
       if (kind === 'media' || kind === 'odds') {
-        const response = await fetch('/api/fotmob/match/' + id + '/' + kind);
+        const response = await fetch('/api/fotmob/match/' + id + '/' + kind + q);
         if (!response.ok) throw new Error();
         const data = await response.json(); mcache[key] = { at: Date.now(), data }; return data;
       }
-      const response = await fetch('/api/fotmob/match/' + id + '/details');
+      const response = await fetch('/api/fotmob/match/' + id + '/details' + q);
       if (!response.ok) throw new Error();
       const raw = await response.json(), content = raw.content || raw;
       let data;
@@ -474,22 +497,37 @@
   const fmScalar = (value) => value && typeof value === 'object' ? (value.name || value.shortName || value.value || '') : value;
   const fmSide = (item) => item.home === true || item.isHome === true || /home/i.test(String(item.side || item.team || '')) ? 'home' : 'away';
   function fotmobFacts(content, match) {
-    const raw = content.matchFacts?.events || content.events || content.matchDetails?.events || [];
+    const rawBox = content.matchFacts?.events;
+    const raw = (Array.isArray(rawBox) ? rawBox : rawBox?.events || content.events || content.matchDetails?.events || []).filter((e) => e && typeof e === 'object');
     const events = raw.map((event) => {
-      const type = String(fmScalar(event.type) || event.event || event.eventType || '').toLowerCase();
-      const player = event.player || event.playerName || event.name;
-      const second = event.assist || event.relatedPlayer || event.playerOut || event.playerIn;
-      const time = event.time || {};
+      let type = String(fmScalar(event.type) || event.event || event.eventType || '').toLowerCase();
+      const time = event.time && typeof event.time === 'object' ? event.time : {};
+      let player = event.player || event.playerName || event.name || null;
+      let second = event.assist || event.relatedPlayer || event.playerOut || event.playerIn || null;
+      if (type === 'card') {
+        const card = String(fmScalar(event.card) || event.cardType || '').toLowerCase();
+        type = /red|second/.test(card) ? 'red card' : 'yellow card';
+      }
+      if (/sub/.test(type)) {
+        type = 'substitution';
+        if (Array.isArray(event.swap)) { player = event.swap[0] || player; second = event.swap[1] || second; } // FotMob page: [off, on]
+      } else if (/goal/.test(type)) {
+        if (event.ownGoal === true || event.isOwnGoal === true) type = 'own goal';
+        else if (event.isPenalty === true || /penalty/i.test(String(event.goalDescription || ''))) type = 'penalty goal';
+        else type = 'goal';
+      }
+      if (['half', 'addedtime', 'period', 'halftime', 'fulltime'].includes(type)) return null;
       return {
-        type, minute: Number(time.minute || event.minute || event.timeMin || 0), added: Number(time.addedTime || event.addedTime || 0),
+        type, minute: Number(time.minute ?? time.time ?? event.minute ?? event.time ?? 0) || 0, added: Number(time.addedTime ?? time.overload ?? event.addedTime ?? event.overloadTime ?? 0) || 0,
         side: event.home === true || event.isHome === true ? 'home' : event.home === false || event.isHome === false ? 'away' : fmSide(event),
         player: player ? { name: String(fmScalar(player.name || player)) } : null,
         second: second ? { name: String(fmScalar(second.name || second)) } : null,
-        ownGoal: !!event.isOwnGoal, penalty: !!event.isPenalty,
+        ownGoal: type === 'own goal' || event.ownGoal === true || event.isOwnGoal === true, penalty: type === 'penalty goal' || event.isPenalty === true,
       };
-    });
-    const info = content.matchFacts?.info || {};
-    return { events, info: { stadium: fmScalar(info.Stadium || info.stadium), referee: fmScalar(info.Referee || info.referee), round: match.competition.round } };
+    }).filter((event) => event && (event.player || /goal|card|sub/.test(event.type)));
+    const info = content.matchFacts?.info || {}, infobox = content.matchFacts?.infoBox || {};
+    const ref = info.Referee || info.referee || infobox.Referee || infobox.referee || {};
+    return { events, info: { stadium: fmScalar(info.Stadium || info.stadium || infobox.Stadium || infobox.stadium), referee: fmScalar(ref) || ref.text || '', round: match.competition.round } };
   }
   function fotmobLineups(content) {
     const lineup = content.lineup || content.matchFacts?.lineup || {};
@@ -497,24 +535,31 @@
       if (!value) return null;
       const players = value.players || value.starters || value.startingLineup || value.startXI || [];
       const bench = value.bench || value.substitutes || value.subs || [];
-      const player = (item) => ({
-        id: item.id, fotmobId: item.id, name: String(item.name || item.playerName || ''), number: item.shirt ?? item.shirtNumber ?? item.number ?? '',
-        pos: item.position || item.localizedPosition || '', rating: Number.isFinite(Number(item.rating?.num || item.rating)) ? Number(item.rating?.num || item.rating) : null,
-        captain: !!item.isCaptain, photo: item.imageUrl || item.photo || null,
-        pitch: item.positionX && item.positionY ? { x: Number(item.positionX), y: Number(item.positionY) } : null,
-      });
+      const player = (item) => {
+        const vl = item.verticalLayout, hasVl = vl && Number.isFinite(Number(vl.x)) && Number.isFinite(Number(vl.y));
+        const ratingRaw = item.rating && typeof item.rating === 'object' ? (item.rating.num ?? item.rating.value) : (item.rating ?? (item.performance && item.performance.rating));
+        const rating = Number(ratingRaw), fy = hasVl ? Number(vl.y) : null;
+        return {
+          id: item.id, fotmobId: item.id, name: String(item.name || item.playerName || ''), number: item.shirt ?? item.shirtNumber ?? item.number ?? '',
+          pos: item.position || item.localizedPosition || (fy == null ? '' : fy < 0.22 ? 'GK' : fy < 0.45 ? 'DEF' : fy < 0.7 ? 'MID' : 'FWD'),
+          rating: Number.isFinite(rating) && rating > 0 ? rating : null, captain: !!(item.isCaptain || item.captain),
+          photo: item.imageUrl || item.photo || (/^\d+$/.test(String(item.id || '')) ? FM_IMG + 'playerimages/' + item.id + '.png' : null),
+          pitch: item.positionX != null && item.positionY != null && Number(item.positionX) > 0 && Number(item.positionY) > 0 ? { x: Number(item.positionX), y: Number(item.positionY) } : null,
+          fm: hasVl ? { x: Number(vl.x), y: Number(vl.y) } : null, // FotMob page coordinates: y 0.1 = keeper, 0.87 = striker
+        };
+      };
       return {
         side: key, team: { name: value.name || (key === 'home' ? 'Home' : 'Away'), crest: value.imageUrl || null },
-        formation: value.formation || null, coach: value.coach?.name || value.coach || null, predicted: !!value.isPredicted,
+        formation: value.formation || null, coach: value.coach?.name || value.coach || null, predicted: !!(value.isPredicted || value.confirmed === false),
         startXI: players.map(player).filter((p) => p.name), subs: bench.map(player).filter((p) => p.name),
       };
     };
-    const teams = [side(lineup.homeTeam || lineup.home, 'home'), side(lineup.awayTeam || lineup.away, 'away')].filter(Boolean);
-    return { teams };
+    return { teams: [side(lineup.homeTeam || lineup.home, 'home'), side(lineup.awayTeam || lineup.away, 'away')].filter(Boolean) };
   }
   function fotmobStats(content) {
     const root = content.stats?.Periods || content.stats?.periods || content.stats || {};
     const periodEntries = Array.isArray(root) ? root.map((value, index) => [value.period || value.title || String(index), value]) : Object.entries(root);
+    const scalar = (v) => (v && typeof v === 'object' ? fmScalar(v.value ?? v.displayValue ?? v) : v);
     const periods = periodEntries.filter(([, value]) => value && typeof value === 'object').map(([period, value]) => {
       const groups = value.stats || value.groups || [];
       const groupList = Array.isArray(groups) ? groups : Object.values(groups);
@@ -525,29 +570,35 @@
           const values = Array.isArray(participants) ? participants : Object.values(participants);
           return {
             title: item.title || item.name || '',
-            home: fmScalar(values[0]?.value ?? item.home ?? item.homeValue ?? ''),
-            away: fmScalar(values[1]?.value ?? item.away ?? item.awayValue ?? ''),
+            home: scalar(values[0]?.value ?? values[0] ?? item.home ?? item.homeValue),
+            away: scalar(values[1]?.value ?? values[1] ?? item.away ?? item.awayValue),
           };
-        }),
-      })) };
+        }).filter((item) => item.title && ((item.home != null && item.home !== '') || (item.away != null && item.away !== ''))),
+      })).filter((g) => g.items.length) };
     }).filter((p) => p.groups.some((g) => g.items.length));
     return { periods };
   }
   function fotmobShots(content) {
+    const homeId = content.lineup?.homeTeam?.id ?? content.lineup?.home?.id, awayId = content.lineup?.awayTeam?.id ?? content.lineup?.away?.id;
     const raw = content.shotmap?.shots || content.shotMap?.shots || [];
     const shots = raw.map((shot) => {
       let x = Number(shot.x), y = Number(shot.y);
       if (x > 105 || y > 68) { x /= 10; y /= 10; }
+      const teamId = shot.teamId != null ? String(shot.teamId) : '';
+      const side = shot.home === true || shot.isHome === true || /^home$/i.test(String(shot.side || '')) ? 'home'
+        : shot.home === false || shot.isHome === false || /^away$/i.test(String(shot.side || '')) ? 'away'
+        : teamId && homeId != null && teamId === String(homeId) ? 'home' : teamId && awayId != null && teamId === String(awayId) ? 'away' : fmSide(shot);
+      const outcome = String(shot.eventType || shot.outcome || 'shot'), isGoal = /^goal/i.test(outcome) || shot.isGoal === true;
       return {
-        x, y, minute: Number(shot.min || shot.minute || 0), side: fmSide(shot),
+        x, y, minute: Number(shot.min ?? shot.minute ?? 0), side,
         player: shot.playerName ? { name: shot.playerName } : shot.player ? { name: shot.player.name } : null,
-        xg: Number(shot.expectedGoals || shot.xG || shot.xg || 0), onTarget: /on.?target|goal/i.test(String(shot.eventType || shot.outcome || '')),
-        outcome: shot.eventType || shot.outcome || 'shot', shotType: shot.situation || shot.shotType || '',
+        xg: Number(shot.expectedGoals ?? shot.xG ?? shot.xg ?? 0), onTarget: shot.isOnTarget === true || isGoal || /on.?target/i.test(outcome),
+        outcome, shotType: shot.situation || shot.shotType || '',
       };
     }).filter((shot) => Number.isFinite(shot.x) && Number.isFinite(shot.y));
     return { shots, info: {} };
   }
-  const infoLine = (i) => el('div', { className: 'info', textContent: [i && i.stadium, i && i.referee && 'Referee: ' + i.referee, i && i.round && 'Round ' + i.round].filter(Boolean).join(' \u00b7 ') });
+  const infoLine = (i) => el('div', { className: 'info', textContent: [i && i.stadium, i && i.referee && 'Referee: ' + i.referee, i && i.round && (/^round\b/i.test(i.round) ? i.round : 'Round ' + i.round)].filter(Boolean).join(' \u00b7 ') });
   const teamOf = (m, side) => (side === 'home' ? m.home : side === 'away' ? m.away : null);
 
   function pitchLines(w, hgt, vertical) {
@@ -566,21 +617,54 @@
     const svg = sv('svg', { viewBox: '0 0 68 105', role: 'img', 'aria-label': 'Starting formations' });
     svg.append(sv('rect', { width: 68, height: 105, rx: 3, fill: '#1e6b3a' }), pitchLines(68, 105, true));
     let any = false;
+    const draw = (p, cx, cy, home, labelAbove) => {
+      const color = home ? 'var(--accent)' : '#4c8dff';
+      cx = Math.min(59.5, Math.max(8.5, cx)); cy = Math.min(103, Math.max(2, cy));
+      const g = sv('g', { class: 'mk' });
+      g.append(sv('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 4.3, fill: 'rgba(3, 10, 6, .38)' }));
+      const c = sv('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 3.8, stroke: '#fff', 'stroke-width': '.7' }); c.style.fill = color;
+      g.append(c);
+      if (p.number !== '' && p.number != null) {
+        const num = sv('text', { x: cx.toFixed(1), y: (cy + 1.28).toFixed(1), 'text-anchor': 'middle', 'font-size': 3.55, 'font-weight': 800 }); num.style.fill = '#fff'; num.textContent = String(p.number); g.append(num);
+      }
+      const last = String(p.name || '').trim().split(/\s+/).slice(-1)[0].slice(0, 10);
+      if (last) {
+        const w = Math.min(17, Math.max(5.2, last.length * 1.42 + 1.9)), top = labelAbove ? cy - 6.95 : cy + 4;
+        g.append(sv('rect', { x: (cx - w / 2).toFixed(1), y: top.toFixed(1), width: w.toFixed(1), height: 2.95, rx: 1.48, fill: 'rgba(4, 14, 8, .78)' }));
+        const nm = sv('text', { x: cx.toFixed(1), y: (top + 2.2).toFixed(1), 'text-anchor': 'middle', 'font-size': 2.45, 'font-weight': 600 }); nm.style.fill = '#fff'; nm.textContent = last; g.append(nm);
+      }
+      svg.append(g);
+    };
     teams.forEach((t) => {
-      const home = t.side !== 'away';
+      const home = t.side !== 'away', fmPlayers = t.startXI.filter((p) => p.fm);
+      if (fmPlayers.length) {
+        any = true;
+        // FotMob's page gives each starter a depth (y: keeper 0.1 to striker 0.87). Group them into lines, at most five, and spread those evenly through the team's own half.
+        const levels = [...new Set(fmPlayers.map((p) => Number(p.fm.y.toFixed(2))))].sort((a, b) => a - b).map((y) => ({ y, n: fmPlayers.filter((p) => Number(p.fm.y.toFixed(2)) === y).length }));
+        while (levels.length > 5) {
+          let best = 0;
+          for (let i = 1; i < levels.length - 1; i++) if (levels[i + 1].y - levels[i].y < levels[best + 1].y - levels[best].y) best = i;
+          const a = levels[best], b = levels[best + 1];
+          levels.splice(best, 2, { y: (a.y * a.n + b.y * b.n) / (a.n + b.n), n: a.n + b.n });
+        }
+        fmPlayers.forEach((p) => {
+          let row = 0, dist = 9;
+          levels.forEach((lvl, i) => { const d = Math.abs(lvl.y - p.fm.y); if (d < dist) { dist = d; row = i; } });
+          const fx = levels.length > 1 ? 0.09 + row * (0.82 / (levels.length - 1)) : 0.09;
+          const cx = (home ? p.fm.x : 1 - p.fm.x) * 68, cy = home ? 105 - fx * 52.5 : fx * 52.5;
+          draw(p, cx, cy, home, row === 0 ? home : !home);
+        });
+        return;
+      }
       t.startXI.forEach((p) => {
         if (!p.pitch) return; any = true;
         const cx = home ? p.pitch.y * 68 : (1 - p.pitch.y) * 68, cy = home ? 105 - p.pitch.x * 52.5 : p.pitch.x * 52.5;
-        const c = sv('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 3.5, stroke: '#fff', 'stroke-width': '.5' });
-        c.style.fill = home ? 'var(--accent)' : '#4c8dff';
-        const num = sv('text', { x: cx.toFixed(1), y: (cy + 1.2).toFixed(1), 'text-anchor': 'middle', 'font-size': 3.4, 'font-weight': 700 }); num.style.fill = '#fff'; num.textContent = p.number ?? '';
-        const nm = sv('text', { x: cx.toFixed(1), y: (cy + 7).toFixed(1), 'text-anchor': 'middle', 'font-size': 2.6 }); nm.style.fill = '#fff'; nm.textContent = String(p.name || '').split(' ').slice(-1)[0];
-        svg.append(c, num, nm);
+        draw(p, cx, cy, home, cy > 94);
       });
     });
     if (!any) return null;
-    const wrap = el('div', { className: 'pw' }, el('div', { className: 'tn', textContent: (m.away.name) }), svg, el('div', { className: 'tn', textContent: m.home.name }));
-    return wrap;
+    const teamLabel = (side, name) => el('div', { className: 'tn' }, el('i', { className: 'dot ' + side }), el('span', { textContent: name }));
+    return el('div', { className: 'pw' }, teamLabel('away', m.away.name), svg, teamLabel('home', m.home.name));
   }
 
   function renderLineups(data, m, box) {
@@ -653,8 +737,23 @@
       el('div', { className: 'leg', textContent: m.home.name + ' attack right, ' + m.away.name + ' attack left. Bigger circle = bigger chance (xG). Filled = on target, white ring = goal.' }));
   }
 
-  function renderHighlightsTab(m, box) {
-    const h = findHighlight(m);
+  async function renderHighlightsTab(m, box) {
+    let h = findHighlight(m);
+    if (!h) { // not in the recent feed yet: ask YouTube for this exact match
+      box.replaceChildren(pad(el('div', { className: 'sk', style: 'margin:0' })));
+      try {
+        const r = await fetch('/api/highlights?home=' + encodeURIComponent(m.home.name) + '&away=' + encodeURIComponent(m.away.name) + '&date=' + encodeURIComponent(String(m.utcDate || '').slice(0, 10)));
+        if (r.status === 503) hlOff = true;
+        if (r.ok) {
+          const list = await r.json();
+          if (Array.isArray(list) && list.length) {
+            hlData = [...list.filter((x) => !hlData.some((y) => y.videoId && y.videoId === x.videoId)), ...hlData];
+            h = findHighlight(m) || null; // only a video whose title names both teams counts as this match
+          }
+        }
+      } catch {}
+      if ($('md').dataset.id !== String(m.id) || activeTab !== 'highlights') return;
+    }
     if (h) { box.replaceChildren(highlightEl(h)); return; }
     const go = el('button', { className: 'btn2', type: 'button', textContent: 'Browse all highlights' });
     go.onclick = () => { $('md').close(); view = 'highlights'; render(); };
@@ -715,14 +814,67 @@
     }
     box.replaceChildren(...(cards.length ? [el('div', { className: 'feature-grid' }, ...cards)] : [note('No ' + title.toLowerCase() + ' available', 'FotMob has not published this information yet. Try again later.')]));
   }
-  async function renderTransfers() {
-    out.replaceChildren(...skel().slice(0, 3));
+  let transfersPage = 1, transfersShown = 0, transfersHits = 0, transfersBusy = false;
+  const transferFee = (t) => {
+    const v = Number(t && t.fee && t.fee.value);
+    if (Number.isFinite(v) && v > 0) return v >= 1e9 ? '€' + (v / 1e9).toFixed(1) + 'bn' : v >= 1e6 ? '€' + (v / 1e6).toFixed(v >= 1e8 ? 0 : 1) + 'm' : '€' + Math.round(v / 1e3) + 'k';
+    const raw = (t && t.fee && (t.fee.feeText || t.fee.localizedFeeText)) || (t && t.transferType && t.transferType.text) || (t && t.onLoan ? 'On loan' : 'Transfer');
+    return String(raw).replace(/_/g, ' ');
+  };
+  const transferDate = (s) => { const d = new Date(s); return isNaN(d) ? '' : d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }); };
+  function transferCard(t) {
+    const id = t.playerId, name = String(t.name || 'Player');
+    const img = el('img', { src: FM_IMG + 'playerimages/' + id + '.png', alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
+    img.onerror = () => img.replaceWith(el('span', { className: 'tf-av', textContent: name.charAt(0).toUpperCase() }));
+    const club = (clubName, clubId, fullName) => el('span', { className: 'tf-club' }, ...(clubId ? [(() => { const c = el('img', { src: FM_IMG + 'logo/teamlogo/' + clubId + '.png', alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' }); c.onerror = () => c.remove(); return c; })()] : []),
+      el('span', { textContent: String(fullName || clubName || 'Unknown club').slice(0, 28) }));
+    const pos = t.position && typeof t.position === 'object' ? (t.position.label || t.position.key || '') : String(t.position || '');
+    const meta = el('div', { className: 'tf-meta' }, el('span', { className: 'tf-fee', textContent: transferFee(t) }));
+    const mv = Number(t.marketValue);
+    if (Number.isFinite(mv) && mv > 0) meta.append(el('span', { textContent: 'Market value ' + transferFee({ fee: { value: mv } }) }));
+    const card = el('article', { className: 'tf-card' },
+      el('div', { className: 'tf-top' }, img, el('span', { className: 'tf-who' }, el('b', { textContent: name }), el('small', { textContent: [pos, transferDate(t.transferDate)].filter(Boolean).join(' · ') }))),
+      el('div', { className: 'tf-move' }, club(t.fromClub, t.fromClubId, t.fromClubFullName), el('span', { className: 'tf-arrow', textContent: '→' }), club(t.toClub, t.toClubId, t.toClubFullName)), meta);
+    if (/^\d+$/.test(String(id || ''))) {
+      const go = el('button', { type: 'button', className: 'tf-profile', textContent: 'Player profile' });
+      go.onclick = () => openProfile('player', String(id), '', name, 'player', String(t.toClubFullName || t.toClub || ''));
+      card.append(go);
+    }
+    return card;
+  }
+  async function renderTransfers(append = false) {
+    if (transfersBusy) return; transfersBusy = true;
+    const page = append ? transfersPage + 1 : 1;
+    if (!append) { transfersShown = 0; transfersHits = 0; out.replaceChildren(...skel().slice(0, 3)); }
+    else { const b = out.querySelector('.tf-more .btn2'); if (b) { b.disabled = true; b.textContent = 'Loading…'; } }
     try {
-      const response = await fetch('/api/fotmob/transfers');
+      const response = await fetch('/api/fotmob/transfers' + (page > 1 ? '?page=' + page : ''));
       if (!response.ok) throw new Error();
       const data = await response.json();
-      if (view === 'transfers') renderFotmobExtra(data, out, 'Latest transfers');
-    } catch { if (view === 'transfers') out.replaceChildren(note('Transfers unavailable', 'FotMob could not load transfers right now. Please try again shortly.')); }
+      if (view !== 'transfers') return;
+      const list = Array.isArray(data && data.transfers) ? data.transfers : null;
+      if (!list) { if (!append) renderFotmobExtra(data, out, 'Latest transfers'); return; }
+      let section = append ? out.querySelector('.data-section') : null, grid = section ? section.querySelector('.tf-grid') : null;
+      if (!section || !grid) {
+        transfersShown = 0;
+        grid = el('div', { className: 'tf-grid' });
+        section = el('div', { className: 'data-section' }, el('h2', { textContent: 'Latest transfers' }), grid);
+        out.replaceChildren(section);
+      }
+      out.querySelector('.tf-more')?.remove();
+      list.forEach((t) => { if (t && typeof t === 'object') grid.append(transferCard(t)); });
+      transfersPage = page; transfersShown += list.length; transfersHits = Math.max(transfersShown, Number(data.hits) || 0);
+      if (!grid.childElementCount) { out.replaceChildren(note('No transfers right now', 'Check back soon for the latest confirmed moves.')); return; }
+      if (list.length && transfersShown < transfersHits && page < 60) {
+        const more = el('button', { type: 'button', className: 'btn2', textContent: 'Load more transfers' });
+        more.onclick = () => renderTransfers(true);
+        section.append(el('div', { className: 'tf-more' }, more));
+      }
+    } catch {
+      if (view !== 'transfers') return;
+      if (append) { const b = out.querySelector('.tf-more .btn2'); if (b) { b.disabled = false; b.textContent = 'Try again'; b.onclick = () => renderTransfers(true); } }
+      else out.replaceChildren(note('Transfers unavailable', 'FotMob could not load transfers right now. Please try again shortly.'));
+    } finally { transfersBusy = false; }
   }
   // ----- News -----
   const FM_IMG = 'https://images.fotmob.com/image_resources/';
@@ -750,8 +902,11 @@
 
   // ----- Team of the week -----
   const seasonOf = (id) => { const t = TABLES.find((x) => x[0] === Number(id)); return t && t[2] ? String(t[2]) : euSeason + '/' + (euSeason + 1); };
-  const pname = (p) => String(p.name || p.playerName || p.shortName || (p.player && p.player.name) || '');
-  const pid = (p) => p.id || p.playerId || (p.player && p.player.id);
+  const pname = (p) => {
+    const n = p.name || p.playerName || p.shortName || (p.player && p.player.name) || '';
+    return typeof n === 'object' && n ? String(n.fullName || [n.firstName, n.lastName].filter(Boolean).join(' ') || n.name || '') : String(n);
+  };
+  const pid = (p) => p.id ?? p.playerId ?? (p.player && p.player.id) ?? p.participantId;
   function findSquad(node, depth = 0) { // the list of about eleven players, wherever it sits in FotMob's answer
     if (!node || typeof node !== 'object' || depth > 5) return null;
     if (Array.isArray(node)) {
@@ -775,21 +930,36 @@
   function totwPitch(data, leagueId) {
     const squad = findSquad(data);
     if (!squad) return null;
-    let lines = [[], [], [], []];
-    squad.forEach((p) => { const l = lineOf(p); if (l >= 0) lines[l].push(p); });
-    if (squad.some((p) => lineOf(p) < 0) || lines.some((l) => !l.length)) lines = [squad.slice(0, 1), squad.slice(1, 5), squad.slice(5, 8), squad.slice(8, 11)];
     const card = (p) => {
       const id = pid(p), raw = p.rating && typeof p.rating === 'object' ? (p.rating.num ?? p.rating.value) : p.rating, r = Number(raw);
       const img = el('img', { src: FM_IMG + 'playerimages/' + id + '.png', alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' });
       img.onerror = () => img.replaceWith(el('span', { className: 'av0', textContent: pname(p).charAt(0) }));
-      const b = el('button', { className: 'tp', type: 'button' }, el('span', { className: 'tpi' }, img, ...(r > 0 ? [el('span', { className: 'rt ' + (r >= 7.5 ? 'r3' : r >= 6.5 ? 'r2' : 'r1'), textContent: r.toFixed(1) })] : [])),
+      const b = el('button', { className: 'tp', type: 'button' }, el('span', { className: 'tpi' + (p.potw ? ' potw' : '') }, img, ...(r > 0 ? [el('span', { className: 'rt ' + (r >= 7.5 ? 'r3' : r >= 6.5 ? 'r2' : 'r1'), textContent: r.toFixed(1) })] : [])),
         el('b', { textContent: pname(p).split(' ').slice(-1)[0] }), el('small', { textContent: String(p.teamName || (p.team && p.team.name) || '') }));
       b.onclick = () => openProfile('player', id, leagueId, pname(p), 'player', String(p.teamName || (p.team && p.team.name) || ''));
       return b;
     };
+    const posOf = (p) => p.verticalLayout && Number.isFinite(Number(p.verticalLayout.x)) && Number.isFinite(Number(p.verticalLayout.y)) ? { x: Number(p.verticalLayout.x), y: Number(p.verticalLayout.y) } : null;
+    if (squad.filter(posOf).length >= 9) { // FotMob's own pitch coordinates, with the goalkeeper at the bottom like before
+      return el('div', { className: 'totw-pitch has-layout' }, ...squad.map((p) => {
+        const pos = posOf(p) || { x: 0.5, y: 0.5 }, b = card(p);
+        b.style.left = (7 + Math.min(1, Math.max(0, pos.x)) * 86).toFixed(1) + '%';
+        b.style.top = (7 + (1 - Math.min(1, Math.max(0, pos.y))) * 86).toFixed(1) + '%';
+        return b;
+      }));
+    }
+    let lines = [[], [], [], []];
+    squad.forEach((p) => { const l = lineOf(p); if (l >= 0) lines[l].push(p); });
+    if (squad.some((p) => lineOf(p) < 0) || lines.some((l) => !l.length)) lines = [squad.slice(0, 1), squad.slice(1, 5), squad.slice(5, 8), squad.slice(8, 11)];
     return el('div', { className: 'totw-pitch' }, ...[3, 2, 1, 0].map((i) => el('div', { className: 'tl-row' }, ...lines[i].map(card))));
   }
-  const roundLabel = (r, i) => { const k = String(r.localizedKey || ''), n = k.match(/\d+/); return r.name || r.title || (n ? 'Round ' + n[0] : k ? k.replace(/[_-]+/g, ' ') : 'Round ' + (i + 1)); };
+  const roundLabel = (r, i) => {
+    const named = r.name || r.title || r.roundName || r.label;
+    if (named) return String(named);
+    const id = r.roundId ?? r.round ?? r.roundNumber ?? r.number ?? r.id;
+    const n = String(id ?? '').replace(/[^\d]/g, '');
+    return n ? 'Round ' + n : 'Round ' + (i + 1);
+  };
   async function renderTeamOfWeek() {
     const leagueId = Number(comp === 'ALL' ? 47 : comp) || 47;
     out.replaceChildren(...skel().slice(0, 3));
@@ -804,7 +974,8 @@
       if (!list.length) return unavailable();
       const keyOf = (r) => String(r.link || r.roundId || r.id);
       const done = list.filter((r) => r.isCompleted !== false);
-      const picked = list.find((r) => keyOf(r) === selectedRound) || done[done.length - 1] || list[list.length - 1];
+      const lastKey = rd && !Array.isArray(rd) && rd.last ? keyOf(rd.last) : '';
+      const picked = list.find((r) => keyOf(r) === selectedRound) || (lastKey && list.find((r) => keyOf(r) === lastKey)) || done[0] || list[0];
       selectedRound = keyOf(picked);
       const sel = el('select', { className: 'country-select' }, ...list.map((r, i) => el('option', { value: keyOf(r), textContent: roundLabel(r, i), selected: keyOf(r) === selectedRound })));
       sel.setAttribute('aria-label', 'Round'); sel.onchange = () => { selectedRound = sel.value; renderTeamOfWeek(); };
@@ -935,7 +1106,7 @@
     const d = $('md'), myId = String(m.id), box = $('ml'); activeTab = kind;
     box.replaceChildren(el('div', { className: 'sk', style: 'margin:0 1.2rem' }));
     try {
-      if (kind === 'highlights') { await loadHighlights(); if (d.dataset.id !== myId || activeTab !== kind) return; renderHighlightsTab(m, box); return; }
+      if (kind === 'highlights') { await loadHighlights(); if (d.dataset.id !== myId || activeTab !== kind) return; await renderHighlightsTab(m, box); return; }
       const data = await getTab(m, kind);
       if (d.dataset.id !== myId || activeTab !== kind) return;
       RENDER[kind](data, m, box);
